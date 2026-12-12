@@ -4,8 +4,10 @@ A voice assistant on the glasses. Tap, ask a question out loud, tap
 again; the phone hears it, asks an AI agent and shows the answer on the
 glasses. The chats are kept on the phone and can be picked up again.
 
-Frame only: the app has no Halo part, so the phone neither uploads it to
-Halo nor lists it there ([DEVICES.md](../../docs/DEVICES.md)).
+Frame and Halo (`assistant.frame.lua` / `assistant.halo.lua`): mic and
+draw go through the part ([DEVICES.md](../../docs/DEVICES.md)). Halo
+clips long lines on the round panel. Spoken answers still use phone
+headphones; glasses speaker beep is on the Remote tab.
 
 ## Screenshots
 

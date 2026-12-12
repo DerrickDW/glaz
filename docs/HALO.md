@@ -17,9 +17,8 @@ gets a Halo part next to its Frame one. The app's menu, top bar, taps and
 sleep have one already, and so do a few simple modules. The phone finds
 Halo, names it, and uploads to it the app and the apps that run there,
 which are also all its Menu tab lists. It offers Halo no firmware, since
-Frame's is never offered to Halo and the app has none for Halo yet. All
-of it has been tried in Brilliant Labs' Halo emulator, none of it on a
-Halo yet.
+Frame's is never offered to Halo and the app has none for Halo yet. Tried in Brilliant Labs' Halo emulator and on physical Halo hardware
+(upload/menu after the GATT 512 fix; see [HALO_PORT.md](HALO_PORT.md)).
 
 Sources, cited below by these short names:
 
@@ -187,10 +186,11 @@ What has a Halo part (docs/DEVICES.md):
   become the same colours as numbers. Text is folded to printable ASCII.
   Every screen starts from `clear()`, since Halo keeps what was drawn.
   Taps come whole from Halo's firmware, `'single'`, `'double'` or
-  `'triple'`, and go to the same gestures as Frame's counted ones. Sleep is
-  `standby()`, which keeps Bluetooth and wakes on a tap or the button;
-  `sleep()` would wake on the button only. The tap callback is set again
-  after standby, as Santos does.
+  `'triple'`, and go to the same gestures as Frame's counted ones. The
+  temple button matches them: single / double / long → 1 / 2 / 3 taps
+  (long opens the menu). Sleep is `standby()`, which keeps Bluetooth and
+  wakes on a tap or the button; `sleep()` would wake on the button only.
+  Tap and button callbacks are set again after standby, as Santos does.
 - **The host's break** is `"interrupted"` on Halo and `"break signal"`
   on Frame, raised once on both (Frame's `luaport.c` sets its hook back
   to the watchdog's before raising it). glaz_boot's part says which (`D.BREAK`), `glaz_break(e)` tells
@@ -198,13 +198,20 @@ What has a Halo part (docs/DEVICES.md):
   (`try` in `glaz.lua`). Otherwise the phone could not stop the app for an
   upload, and glaz_boot would take the break for a crash and restart it.
 - **Modules.** About, Battery, Bluetooth, Firmware, Uptime, Stopwatch,
-  Weather and Notifications (Settings) use only what both pairs of glasses
-  have, so each has an empty Halo part.
+  Weather, Notifications (Settings), Sleep, Notifications (list), Tilt,
+  Brightness, Files, Recorder, Camera, Time series, Factchecker,
+  Assistant and Translate run on Halo too (empty or thin Halo parts; see
+  [HALO_PORT.md](HALO_PORT.md)). Draw-heavy apps (tuner, reader, scales,
+  …) are still Frame-only.
 - **Upload.**
   - Text only: Halo's `require()` refuses bytecode.
   - The picture on the glasses while it runs is a line of text and the
     progress (`HaloPicture`): the eye does not fit the round panel.
-  - There is no room check: Halo's firmware has no `frame.file.space()`.
+  - Room: Halo's firmware has no `frame.file.space()`. Upload estimates
+    1 KB LittleFS blocks against 128 KB `/lfs` and refuses an oversized
+    set (`ensureHaloRoom`) instead of dying mid-write with `-28`. Turn
+    apps off in Glaz > Menu to shrink the set. A full Menu with every
+    Halo module as source does not fit.
 
 ## Trying it without a Halo
 
@@ -254,12 +261,12 @@ than the firmware's today (`lua_file.c`, 0.8.22):
    - The sign of `frame.imu.direction().roll`.
    - How Android reports a full REPL ring.
 3. **The app on Halo**, in `glaz.lua` and its parts:
-   - The button.
+   - The temple button is wired (single/double/long as taps).
    - The eye before sleep (`glaz_blink`, Frame's only).
    - Module text is cut to the round rows; modules that draw for
      themselves need Halo parts.
 4. **Modules, one by one.**
-   - The camera first: Photo, Translate's photos, the remote's
-     (`glaz_photo`, Frame's only).
+   - Camera and Time series are on Halo (`glaz_cam` / `glaz_photo` parts).
+   - Draw-heavy mic apps next (tuner, translate, assistant, factcheck).
    - Then Halo's own: firmware updates over SMP, answers spoken on its
-     speaker.
+     speaker (`Link.writeHaloAudio` + `frame.speaker.start`).

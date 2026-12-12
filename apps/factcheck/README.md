@@ -6,8 +6,9 @@ tap, an AI agent picks out the claims in it and checks each, and they come
 back to the glasses as a list: true in green, false in red, partly true in
 yellow, unknown in grey. Tap one to read why.
 
-Frame only: the app has no Halo part, so the phone neither uploads it to
-Halo nor lists it there ([DEVICES.md](../../docs/DEVICES.md)).
+Frame and Halo (`factcheck.frame.lua` / `factcheck.halo.lua`): mic and
+draw go through the part ([DEVICES.md](../../docs/DEVICES.md)). Halo
+clips long lines on the round panel.
 
 ## Screenshots
 

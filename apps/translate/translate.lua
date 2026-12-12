@@ -38,6 +38,10 @@
 -- ask again, and say again that they listen.
 --
 -- The mode picked last is kept on the glasses (_M.host.pref 'mode').
+--
+-- Capture and draw are the part's (Frame: microphone + display.text;
+-- Halo: PCM mic + centred round-panel text). Photo uses glaz_photo.
+local D = select(2, ...)
 local _M = {}
 
 _M.label = 'Translate'
@@ -57,15 +61,14 @@ local PHOTO_QUALITY = 4   -- HIGH, of 1..5
 local RATE = 8000
 local BITS = 16           -- or 8; Glaz > Menu > Translate
 local MAX_LISTEN = 1800   -- s; then it pauses by itself
-local ROWS = 4            -- log rows; the fifth is the status
+local ROWS = D.ROWS       -- log rows; status under them
 local BEFORE = 4          -- lines asked for above the first on screen
 local ASK = 8             -- lines asked for when scrolling back
 local RETRY = 5           -- s without an answer before asking again
 
--- Layout: rows under the top bar, the cursor left of the text
-local LEFT_X, TEXT_X = 60, 88
-local TOP_Y, ROW_H = 65, 55
-local STATUS_Y = TOP_Y + ROW_H * 4
+local LEFT_X, TEXT_X = D.LEFT_X, D.TEXT_X
+local TOP_Y, ROW_H = D.TOP_Y, D.ROW_H
+local STATUS_Y = D.STATUS_Y
 local COLORS = { T = 'WHITE', S = 'GREY', P = 'GREY', I = 'SKYBLUE',
                  E = 'RED' }
 local MODES = { 'voice', 'photo' }
@@ -105,7 +108,7 @@ end
 local function drain()
   local done = 0
   while done < per_second * 2 do
-    local ok, s = pcall(frame.microphone.read, size)
+    local ok, s = pcall(D.read_mic, size)
     if not ok or s == nil or s == '' then return end
     done = done + #s
     if not send(string.char(AUDIO) .. s) then lost = lost + #s end
@@ -120,7 +123,8 @@ end
 local function finish()
   _M.rec = false
   if not started then return end
-  pcall(frame.microphone.stop)
+  drain()
+  pcall(D.stop_mic)
   drain()
   send(string.char(AUDIO_END))
   started = nil
@@ -157,12 +161,11 @@ local function listen()
   if size % 2 == 1 then size = size - 1 end
   per_second = RATE * bits // 8
   lost = 0
-  pcall(frame.microphone.stop)
-  if not pcall(frame.microphone.start, { sample_rate = RATE,
-                                         bit_depth = bits })
+  pcall(D.stop_mic)
+  if not pcall(D.start_mic, bits, RATE)
      or not send(string.char(REC_START, bits, RATE // 1000, FOR_TRANSLATE))
   then
-    pcall(frame.microphone.stop)
+    pcall(D.stop_mic)
     note = 'no microphone'
     return
   end
@@ -205,7 +208,7 @@ end
 -- nothing.
 local function close()
   if started then finish() end
-  if state == 'photo' then pcall(frame.camera.power_save, true) end
+  if state == 'photo' then pcall(D.sleep_camera) end
   if opened then req(0, 0, 0) end
   opened, lines, state, _M.rec = false, {}, 'choose', false
 end
@@ -407,32 +410,29 @@ function _M.draw()
     for r = 1, #MODES do
       local y = TOP_Y + ROW_H * (r - 1)
       if r == sel then
-        frame.display.text('>', LEFT_X, y, { color = 'YELLOW' })
+        D.text('>', LEFT_X, y, 'YELLOW')
       end
-      frame.display.text(LABELS[r], TEXT_X, y,
-                         { color = r == sel and 'YELLOW' or 'WHITE' })
+      D.text(LABELS[r], TEXT_X, y, r == sel and 'YELLOW' or 'WHITE')
     end
-    frame.display.text(_M.host.setting('from', 'en') .. ' > ' ..
-                       _M.host.setting('to', 'ru'), TEXT_X, TOP_Y + ROW_H * 2,
-                       { color = 'GREY' })
+    D.text(_M.host.setting('from', 'en') .. ' > ' ..
+           _M.host.setting('to', 'ru'), TEXT_X, TOP_Y + ROW_H * 2, 'GREY')
     if note ~= '' then
-      frame.display.text(note, TEXT_X, TOP_Y + ROW_H * 3, { color = 'ORANGE' })
+      D.text(note, TEXT_X, TOP_Y + ROW_H * 3, 'ORANGE')
     end
-    frame.display.text('tap = pick', LEFT_X, STATUS_Y, { color = 'GREY' })
+    D.text('tap = pick', LEFT_X, STATUS_Y, 'GREY')
     return
   end
   if total == nil or not view_loaded() then
-    frame.display.text('loading..', TEXT_X, TOP_Y + ROW_H, { color = 'GREY' })
+    D.text('loading..', TEXT_X, TOP_Y + ROW_H, 'GREY')
   elseif total == 0 then
-    frame.display.text(state == 'photo' and 'tap = photo' or
-                       (started and 'listening..' or 'paused, tap to listen'),
-                       TEXT_X, TOP_Y + ROW_H, { color = 'GREY' })
+    D.text(state == 'photo' and 'tap = photo' or
+           (started and 'listening..' or 'paused, tap to listen'),
+           TEXT_X, TOP_Y + ROW_H, 'GREY')
   else
     for r = 0, ROWS - 1 do
       local l = lines[top + r]
       if l and l[2] ~= '' then
-        frame.display.text(l[2], LEFT_X, TOP_Y + ROW_H * r,
-                           { color = COLORS[l[1]] or 'WHITE' })
+        D.text(l[2], LEFT_X, TOP_Y + ROW_H * r, COLORS[l[1]] or 'WHITE')
       end
     end
   end
@@ -440,13 +440,13 @@ function _M.draw()
   -- wider ' of ' cut 'lost NK' off the end of a long status
   local pos = total and total > 0 and
               (math.min(top + ROWS, total) .. ':' .. total) or '-'
-  frame.display.text(pos .. '  ' ..
-                     (note ~= '' and note or
-                      (state == 'photo' and 'tap = photo' or
-                       (started and 'listening' or 'paused'))) ..
-                     (follow and '' or '  ^') ..
-                     (lost > 0 and ('  lost ' .. lost // 1024 .. 'K') or ''),
-                     LEFT_X, STATUS_Y, { color = 'GREY' })
+  D.text(pos .. '  ' ..
+         (note ~= '' and note or
+          (state == 'photo' and 'tap = photo' or
+           (started and 'listening' or 'paused'))) ..
+         (follow and '' or '  ^') ..
+         (lost > 0 and ('  lost ' .. lost // 1024 .. 'K') or ''),
+         LEFT_X, STATUS_Y, 'GREY')
 end
 
 return _M

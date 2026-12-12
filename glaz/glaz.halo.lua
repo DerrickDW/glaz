@@ -112,25 +112,41 @@ function D.release_hardware()
 end
 
 -- Taps: the firmware counts them and says the gesture whole, 'single',
--- 'double' or 'triple' (gesture; see tap_gesture in glaz.lua).
+-- 'double' or 'triple' (gesture; see tap_gesture in glaz.lua). The temple
+-- button does the same: single = 1 tap, double = 2, long = menu (3).
 local TAPS = { single = 1, double = 2, triple = 3 }
 local on_tap = nil   -- the callback, wired again after standby
+local on_button = nil
+
+local function wire_input()
+  if on_tap then pcall(frame.imu.tap_callback, on_tap) end
+  if on_button then
+    pcall(frame.button.single, on_button.single)
+    pcall(frame.button.double, on_button.double)
+    pcall(frame.button.long, on_button.long)
+  end
+end
 
 function D.taps(_, gesture)
   on_tap = function(kind)
     local n = TAPS[kind]
     if n then gesture(n) end
   end
-  frame.imu.tap_callback(on_tap)
+  on_button = {
+    single = function() gesture(1) end,
+    double = function() gesture(2) end,
+    long = function() gesture(3) end,
+  }
+  wire_input()
 end
 
 -- Sleep that a tap wakes from: standby() keeps Bluetooth and returns on a
 -- tap, the button or sound. sleep() would drop Bluetooth, and only the
--- button would wake the glasses. The tap callback is set again after it:
--- Santos (docs/HALO.md) found taps gone after waking from standby.
+-- button would wake the glasses. Tap and button callbacks are set again
+-- after it: Santos (docs/HALO.md) found taps gone after waking from standby.
 function D.sleep()
   frame.standby()
-  if on_tap then pcall(frame.imu.tap_callback, on_tap) end
+  wire_input()
 end
 
 -- '<glaz>' centred, the brackets in a second colour: one width for every

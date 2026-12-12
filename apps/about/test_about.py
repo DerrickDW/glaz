@@ -229,13 +229,15 @@ def test_halo_shows_every_line_whole_on_the_round_screen(halo):
     halo.assert_ok()
 
 
-def test_halo_button_does_nothing_to_it(halo):
+def test_halo_button_is_a_tap(halo):
+    # glaz.halo.lua: single keeps an info module; double is back; long is menu
     halo.open_app("about")
     halo.clear_sent()
-    for kind in ("single", "double", "long"):
-        halo.button(kind)
+    halo.button("single")
     assert shown(halo) == LINES["halo"]
     assert not halo.sent(APP_STOP)
+    halo.button("double")
+    assert halo.sent(APP_STOP)
     halo.assert_ok()
 
 

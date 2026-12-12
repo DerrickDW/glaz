@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../frame/link.dart';
+import '../frame/model.dart';
 import '../frame/parts.dart';
 import '../frame/upload.dart';
 import '../settings.dart';
@@ -110,6 +111,9 @@ class AppCheck extends ChangeNotifier {
     final files = await luaFiles(rootBundle, settings.installed, model: model);
     final parts = await GlassesParts.load(rootBundle);
     final sent = parts.sentTo(model, settings.installed);
+    // Halo: refuse before the task starts so the dialog/snackbar can show
+    // the size error without stopping the running app first.
+    if (model == GlassesModel.halo) ensureHaloRoom(files);
     await link.runTask('Upload', (device, report) async {
       needBytecode(files, model);
       link.taskDone =

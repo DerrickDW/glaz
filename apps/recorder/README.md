@@ -5,7 +5,8 @@ tap stops it. The sound goes to the phone as it is recorded, and the phone
 saves it as a WAV file in its Voice tab. A recording goes on with the app
 off screen.
 
-Apps > Recorder. Frame only.
+Apps > Recorder. Frame and Halo (`recorder.halo.lua` starts PCM with
+`encoder = 'pcm'`; the phone wire protocol is the same).
 
 ## Screens
 

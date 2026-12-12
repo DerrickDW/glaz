@@ -392,15 +392,23 @@ class RecordingStore extends ChangeNotifier {
   }
 
   Future<void> delete(Recording r) async {
-    await r.file.delete();
+    if (await r.file.exists()) await r.file.delete();
     for (final f in [transcriptOf(r.file), _note(r.file)]) {
       if (f == null) continue;
       for (final g in [f, _language(f)]) {
         if (await g.exists()) await g.delete();
       }
     }
+    // Day folder: only when empty. Android can leave siblings or race the
+    // listing; never throw — the recording itself is already gone.
     final dir = r.file.parent;
-    if (await dir.list().isEmpty) await dir.delete();
+    try {
+      if (await dir.exists() && await dir.list().isEmpty) {
+        await dir.delete();
+      }
+    } on FileSystemException {
+      // not empty, or already removed
+    }
     notifyListeners();
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../frame/link.dart';
 import '../frame/model.dart';
@@ -493,29 +494,75 @@ class _GlassesAppCard extends StatelessWidget {
   }
 
   Future<void> _upload(BuildContext context, FrameLink link) async {
+    HaloRoomEstimate? haloRoom;
+    if (link.model == GlassesModel.halo) {
+      final files = await luaFiles(
+        rootBundle,
+        Services.instance.settings.installed,
+        model: GlassesModel.halo,
+      );
+      haloRoom = estimateHaloRoom(files);
+    }
+    if (!context.mounted) return;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Upload to the glasses?'),
-        content: const Text(
-          'The app on the glasses stops, the glasses restart, and main.lua '
-          'with the apps switched on in Menu is written to them. Takes a '
-          'minute or two; keep the glasses close.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+      builder: (context) {
+        final fits = haloRoom?.fits ?? true;
+        return AlertDialog(
+          title: const Text('Upload to the glasses?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'The app on the glasses stops, the glasses restart, and '
+                'main.lua with the apps switched on in Menu is written to '
+                'them. Takes a minute or two; keep the glasses close.',
+              ),
+              if (haloRoom != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  haloRoom.summary,
+                  style: TextStyle(
+                    color: fits ? FrameColors.grey : FrameColors.red,
+                  ),
+                ),
+                if (!fits)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Too big for Halo\'s 128 KB file store. Switch off '
+                      'large apps in Menu (Assistant, Factchecker, '
+                      'Translate, …), then try again.',
+                    ),
+                  ),
+              ],
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Upload'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: fits ? () => Navigator.pop(context, true) : null,
+              child: const Text('Upload'),
+            ),
+          ],
+        );
+      },
     );
     if (ok != true) return;
-    await Services.instance.appCheck.upload();
+    try {
+      await Services.instance.appCheck.upload();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e')),
+        );
+      }
+      return;
+    }
     // the card says it too, but may be scrolled away
     final done = link.taskDone;
     if (done != null && context.mounted) {

@@ -136,14 +136,22 @@ class Glasses:
             self.emu.settle()
         self.advance(settle)
 
+    def set_direction(self, roll: float = 0.0, pitch: float = 0.0,
+                      heading: float = 0.0):
+        """The head's orientation for Tilt and the like. Frame and Halo
+        emulators name the setter differently."""
+        if self.device == "frame":
+            self.emu.set_direction(roll, pitch, heading)
+        else:
+            # Halo: (pitch, roll, heading) -- matches tilt()'s roll-only call
+            self.emu.set_imu_direction(pitch, roll, heading)
+
     def tilt(self, step: int = 1, roll: float = 20.0):
         """The head tilted and brought back: the cursor a row down (step
         1, tilted right) or up (-1)."""
-        set_roll = (self.emu.set_direction if self.device == "frame"
-                    else lambda r: self.emu.set_imu_direction(0, r, 0))
-        set_roll(-roll if step > 0 else roll)
+        self.set_direction(roll=-roll if step > 0 else roll)
         self.advance(0.4)
-        set_roll(0.0)
+        self.set_direction(0.0)
         self.advance(0.4)
 
     def button(self, kind: str = "single"):
@@ -239,6 +247,28 @@ class Glasses:
         """The strings on the screen now, a line each, top to bottom."""
         return "\n".join(t.text for t in sorted(
             self.texts(), key=lambda t: (t.y, t.x)))
+
+    def module_lines(self) -> list[str]:
+        """The module's own rows under the top bar. Frame draws crumb,
+        clock and battery as three lines; Halo draws clock+battery then
+        crumb (docs/HALO.md)."""
+        lines = self.screen_text().split("\n")
+        return lines[2:] if self.device == "halo" else lines[3:]
+
+    @property
+    def asleep(self) -> bool:
+        """Deep sleep / standby. Frame's emulator exposes .asleep; Halo's
+        blanks the panel (no flag in halo-emulator 2.3)."""
+        if self.device == "frame":
+            return bool(self.emu.asleep)
+        return self.lit() == 0
+
+    def mic_push(self, data: bytes):
+        """Bytes for the next microphone.read(), Frame or Halo emulator."""
+        if self.device == "frame":
+            self.emu.mic_data.extend(data)
+        else:
+            self.emu.inject_microphone_data(data)
 
     def image(self):
         if self.device == "frame":

@@ -18,8 +18,10 @@
 -- default on every open -- the scale showing it while the panel is not, and
 -- a cancel setting the panel to it. Nor in a global: glaz_boot clears the
 -- app's globals after a crash and starts it again without a reboot, the
--- panel still at the kept level. So it is kept in frame.display, which was
--- there before glaz_boot looked: it lives as long as the panel's register.
+-- panel still at the kept level. So it is kept on the display object via
+-- the part (D.get_level / D.set_level), which lives as long as the panel's
+-- register. Halo and Frame both use set_brightness(-2..2) through D.
+local D = select(2, ...)
 local _M = {}
 
 _M.label = 'Brightness'
@@ -29,16 +31,18 @@ _M.background = false  -- sleeps: stopped as soon as it leaves the screen
 local MIN, MAX = -2, 2
 local BOOT = 1   -- the level the firmware starts the panel at, see above
 
-local level = frame.display.glaz_brightness or BOOT   -- the confirmed level
+local level = D.get_level() or BOOT   -- the confirmed level
 local preview = level    -- the level being shown while the picker is open
 local picked = false
 
 local function apply(l)
-  frame.display.set_brightness(l)
+  D.set_brightness(l)
 end
 
--- '-2  -1  [0]  1  2' -- the brackets mark the level being previewed
+-- '-2  -1  [0]  1  2' -- the brackets mark the level being previewed;
+-- Halo's part may use a shorter line (D.scale_text).
 local function scale()
+  if D.scale_text then return D.scale_text(preview, MIN, MAX) end
   local parts = {}
   for l = MIN, MAX do
     if l == preview then
@@ -69,7 +73,7 @@ end
 
 function _M.on_tap()
   level = preview
-  frame.display.glaz_brightness = level
+  D.set_level(level)
   picked = true
   return nil, true   -- done: the menu comes straight back
 end

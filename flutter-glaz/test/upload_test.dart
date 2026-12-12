@@ -17,8 +17,8 @@ void main() {
     final names = files.map((f) => f.$1).toList();
     expect(names.take(2), ['camera.min.lua', 'data.min.lua']);
     expect(names, contains('photo.lua'));
-    // an empty part stays behind: every file takes a block on Frame
-    expect(names, isNot(contains('photo.frame.lua')));
+    // a part with code goes up; an empty one (return {}) stays behind
+    expect(names, contains('photo.frame.lua'));
     expect(
       names,
       containsAll(['glaz_blink.frame.lua', 'glaz_photo.frame.lua']),
@@ -72,10 +72,28 @@ void main() {
     expect(names, isNot(contains('reader.lua')));
     // Frame-only parts of the app stay off
     expect(names, isNot(contains('glaz_blink.frame.lua')));
+    // Frame's camera library stays off; Halo uses glaz_cam
+    expect(names, isNot(contains('camera.min.lua')));
+    expect(names, contains('glaz_cam.halo.lua'));
     // Halo's require() takes text only: no bytecode
     for (final (name, _, code) in files) {
       expect(code, isNull, reason: name);
     }
+  });
+
+  test('Halo LittleFS budget refuses an oversized full Menu', () {
+    // synthetic: many 2 KB files blow the 100 KB usable budget
+    final fat = [
+      for (var i = 0; i < 60; i++) ('f$i.lua', 'x' * 2000, null),
+    ];
+    final est = estimateHaloRoom(fat);
+    expect(est.fits, isFalse);
+    expect(est.needBytes, greaterThan(haloUsableBytes));
+    expect(est.summary, contains('Halo files'));
+    expect(
+      () => ensureHaloRoom(fat),
+      throwsA(predicate((e) => '$e'.contains('not enough room on Halo'))),
+    );
   });
 
   test('an empty part is told from one with something in it', () {
@@ -235,9 +253,14 @@ void main() {
 
     // checkHelper itself, on Lua 5.4, with frame.file as the firmware's
     // file.c has it; skipped without a lua 5.4 on PATH (devenv has one)
-    final lua = Process.runSync('lua', ['-v']);
-    final hasLua =
-        lua.exitCode == 0 && '${lua.stdout}${lua.stderr}'.contains('5.4');
+    var hasLua = false;
+    try {
+      final lua = Process.runSync('lua', ['-v']);
+      hasLua =
+          lua.exitCode == 0 && '${lua.stdout}${lua.stderr}'.contains('5.4');
+    } on ProcessException {
+      hasLua = false;
+    }
     test('the glasses work out the same hash', () {
       final dir = Directory.systemTemp.createTempSync('glaz_check');
       addTearDown(() => dir.deleteSync(recursive: true));

@@ -1,5 +1,17 @@
--- brightness.lua's part for Frame: nothing of its own. brightness is Frame's only for
--- now -- brightness.lua uses Frame's API as it is -- so it has no Halo part, and
--- the phone neither uploads it to Halo nor lists it there
--- (docs/DEVICES.md). ASCII only.
-return {}
+-- brightness.lua's part for Frame: panel brightness via set_brightness.
+-- ASCII only.
+local D = {}
+
+function D.get_level()
+  return frame.display.glaz_brightness
+end
+
+function D.set_level(level)
+  frame.display.glaz_brightness = level
+end
+
+function D.set_brightness(level)
+  frame.display.set_brightness(level)
+end
+
+return D

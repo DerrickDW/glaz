@@ -1,7 +1,8 @@
-"""Settings > Brightness (apps/brightness/brightness.lua), Frame only: a tilt
-previews the next or previous level live, a tap keeps it, and leaving any
-other way -- a double tap, the timeout, three taps, the menu, another app
--- puts the last kept level back.
+"""Settings > Brightness (apps/brightness/brightness.lua), Frame and Halo:
+a tilt previews the next or previous level live, a tap keeps it, and
+leaving any other way -- a double tap, the timeout, three taps, the menu,
+another app -- puts the last kept level back. Panel reads/writes in the
+deeper tests use the Frame emulator (frame fixture).
 
 Until a level is kept the module takes the panel to be at the level the
 firmware starts it at, 1: display_configuration.h writes 0xCB to register
@@ -37,19 +38,19 @@ def keep(frame, level):
     assert frame.emu.display.brightness == level
 
 
-def test_goes_to_frame_only():
+def test_on_frame_and_halo():
     assert has_module("frame", "brightness")
-    assert not has_module("halo", "brightness")
+    assert has_module("halo", "brightness")
 
 
-def test_halo_ignores_the_phone_opening_it(halo):
-    before = halo.screen_text()
+def test_halo_opens_the_scale(halo):
     halo.clear_sent()
     halo.open_app("brightness")
     halo.advance(1)
-    assert not halo.sent(APP_START)
-    assert "Brightness" not in halo.screen_text()
-    assert halo.screen_text() == before
+    assert halo.sent(APP_START)
+    text = halo.screen_text()
+    assert "Brightness" in text
+    assert "1 (-2..2)" in text
     halo.assert_ok()
 
 
@@ -59,7 +60,10 @@ def test_opens_on_the_scale_at_the_boot_level(glasses):
     assert glasses.sent(APP_START)
     text = glasses.screen_text()
     assert "Brightness" in text
-    assert AT_BOOT in text
+    if glasses.device == "halo":
+        assert "1 (-2..2)" in text
+    else:
+        assert AT_BOOT in text
     glasses.screenshot("brightness")
     glasses.assert_ok()
 

@@ -109,7 +109,8 @@ Halo by moving what differs into its parts and adding `name.halo.lua`.
 Modules that only use what both pairs of glasses have (the clock, the
 battery, Bluetooth, text through the app) have an empty Halo part already:
 About, Battery, Bluetooth, Firmware, Uptime, Stopwatch, Weather,
-Notifications (Settings).
+Notifications (Settings), Sleep, Notifications (list), Tilt. Brightness
+and Files use thin Halo parts for API differences ([HALO_PORT.md](HALO_PORT.md)).
 
 An empty part stays on the phone: Upload does not send it, and
 `require` does without it. On Frame every file takes at least a 4 KB block,

@@ -12,7 +12,8 @@
 --
 -- glaz.lua passes start() a table with the background module's label
 -- (or nil), and treats 'sleep' as on_tap()'s "done" value as a request for
--- deep sleep.
+-- deep sleep. Halo's part shortens the lines for the round panel.
+local D = select(2, ...) or {}
 local _M = {}
 
 _M.label = 'Sleep'
@@ -25,13 +26,14 @@ local warning = ''
 function _M.start(app)
   local name = app and app.background
   if name then
-    warning = 'will stop: ' .. name
+    warning = D.busy and D.busy(name) or ('will stop: ' .. name)
   else
-    warning = 'nothing in background'
+    warning = D.idle and D.idle() or 'nothing in background'
   end
 end
 
 function _M.tick()
+  if D.prompt then return D.prompt(warning) end
   return 'sleep now?\n' .. warning .. '\ntap = sleep, 2 taps = back'
 end
 

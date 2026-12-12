@@ -1,4 +1,4 @@
-"""Factchecker (apps/factcheck/factcheck.lua) on Frame, the only glasses that
+"""Factchecker (apps/factcheck/factcheck.lua) on Frame, the only frame that
 have it: it listens from the start, the sound streamed to the phone; a tap
 on the bottom row cuts the conversation there for the phone to check; the
 facts the phone keeps shown four at a time, each window asked for as the
@@ -47,7 +47,7 @@ def check_window(ident, v, lines, start):
 
 
 def asked(g, op):
-    """The last FACTS the glasses sent with op: (a, b)."""
+    """The last FACTS the frame sent with op: (a, b)."""
     for m in reversed(g.sent(FACTS)):
         if m[1] == op:
             return struct.unpack(">HH", m[2:6])
@@ -55,7 +55,7 @@ def asked(g, op):
 
 
 def answer(g, session, pending=0):
-    """The phone answers the glasses' last ask for the list."""
+    """The phone answers the frame' last ask for the list."""
     g.call("factcheck", window(session, asked(g, 3)[0], pending))
 
 
@@ -82,382 +82,382 @@ def cursor_row(g):
 
 # ---------------------------------------------------------------- devices
 
-def test_only_frame_has_it():
+def test_on_frame_and_halo():
     assert has_module("frame", "factcheck")
-    assert not has_module("halo", "factcheck")
+    assert has_module("halo", "factcheck")
 
 
 # ---------------------------------------------------------------- listening
 
-def test_opens_listening_and_asking_for_the_list(glasses):
-    glasses.clear_sent()
-    glasses.open_app("factcheck")
-    sent = glasses.sent()
-    assert glasses.sent(APP_START)
+def test_opens_listening_and_asking_for_the_list(frame):
+    frame.clear_sent()
+    frame.open_app("factcheck")
+    sent = frame.sent()
+    assert frame.sent(APP_START)
     assert bytes([REC_START, 16, 8, 4]) in sent and facts(3) in sent
-    assert glasses.emu._mic_on
-    assert glasses.emu._mic_fmt == (8000, 16)
-    text = glasses.screen_text()
+    assert frame.emu._mic_on
+    assert frame.emu._mic_fmt == (8000, 16)
+    text = frame.screen_text()
     assert "Tap when you hear" in text and "a claim to check" in text
     assert "0:00  tap = check" in text
-    glasses.screenshot("factcheck-empty")
-    glasses.assert_ok()
+    frame.screenshot("factcheck-empty")
+    frame.assert_ok()
 
 
-def test_the_sound_streams_to_the_phone(glasses):
-    opened(glasses)
+def test_the_sound_streams_to_the_phone(frame):
+    opened(frame)
     sound = bytes(range(256)) * 13 + b"\x01\x37"
-    glasses.emu.mic_data.extend(sound)
-    glasses.advance(1)
-    audio = glasses.sent(AUDIO)
+    frame.emu.mic_data.extend(sound)
+    frame.advance(1)
+    audio = frame.sent(AUDIO)
     assert audio
     assert all(len(m) <= 245 and (len(m) - 1) % 2 == 0 for m in audio)
     assert b"".join(m[1:] for m in audio) == sound
-    assert not glasses.sent(AUDIO_END)
+    assert not frame.sent(AUDIO_END)
 
 
-def test_the_clock_counts_minutes_and_seconds(glasses):
-    opened(glasses)
-    glasses.advance(137)
-    text = glasses.screen_text()
+def test_the_clock_counts_minutes_and_seconds(frame):
+    opened(frame)
+    frame.advance(137)
+    text = frame.screen_text()
     assert "2:17  tap = check" in text or "2:18  tap = check" in text
 
 
-def test_eight_bit_sound_when_set(glasses):
-    glasses.settings({"factcheck.bits": "8"})
-    opened(glasses)
-    assert glasses.sent(REC_START)[-1] == bytes([REC_START, 8, 8, 4])
+def test_eight_bit_sound_when_set(frame):
+    frame.settings({"factcheck.bits": "8"})
+    opened(frame)
+    assert frame.sent(REC_START)[-1] == bytes([REC_START, 8, 8, 4])
 
 
-def test_listening_keeps_it_open_past_the_minute(glasses):
-    opened(glasses)
-    glasses.clear_sent()
-    glasses.advance(137)                         # past APP_TIMEOUT, 60 s
-    assert not glasses.sent(APP_STOP)
-    assert glasses.emu._mic_on
-    glasses.assert_ok()
+def test_listening_keeps_it_open_past_the_minute(frame):
+    opened(frame)
+    frame.clear_sent()
+    frame.advance(137)                         # past APP_TIMEOUT, 60 s
+    assert not frame.sent(APP_STOP)
+    assert frame.emu._mic_on
+    frame.assert_ok()
 
 
-def test_pauses_by_itself_after_half_an_hour(glasses):
-    opened(glasses)
+def test_pauses_by_itself_after_half_an_hour(frame):
+    opened(frame)
     for _ in range(30):                          # a minute at a time: each
-        glasses.advance(60)                      # advance() waits 30 s at most
-    glasses.advance(1)                           # past MAX_LISTEN
-    assert not glasses.emu._mic_on
-    text = glasses.screen_text()
+        frame.advance(60)                      # advance() waits 30 s at most
+    frame.advance(1)                           # past MAX_LISTEN
+    assert not frame.emu._mic_on
+    text = frame.screen_text()
     assert "paused (30 min)" in text
-    glasses.advance(13.7)                        # it stays: not a note
-    assert "paused (30 min)" in glasses.screen_text()
-    glasses.clear_sent()
-    glasses.tap(1)                               # listens again
-    assert glasses.emu._mic_on
-    assert glasses.sent(REC_START)
-    glasses.assert_ok()
+    frame.advance(13.7)                        # it stays: not a note
+    assert "paused (30 min)" in frame.screen_text()
+    frame.clear_sent()
+    frame.tap(1)                               # listens again
+    assert frame.emu._mic_on
+    assert frame.sent(REC_START)
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- checking
 
-def test_a_tap_on_the_bottom_row_cuts_and_shows_it_at_once(glasses):
-    opened(glasses)
-    glasses.clear_sent()
-    glasses.tap(1)
-    assert glasses.sent(FACTS) == [facts(1)]
-    assert glasses.emu._mic_on                   # it goes on listening
-    assert not glasses.sent(AUDIO_END)
-    assert "reading..  tap = check" in glasses.screen_text()
-    glasses.call("factcheck", window(FOUR, 0))   # the phone has read it
-    assert "reading.." not in glasses.screen_text()
-    glasses.assert_ok()
+def test_a_tap_on_the_bottom_row_cuts_and_shows_it_at_once(frame):
+    opened(frame)
+    frame.clear_sent()
+    frame.tap(1)
+    assert frame.sent(FACTS) == [facts(1)]
+    assert frame.emu._mic_on                   # it goes on listening
+    assert not frame.sent(AUDIO_END)
+    assert "reading..  tap = check" in frame.screen_text()
+    frame.call("factcheck", window(FOUR, 0))   # the phone has read it
+    assert "reading.." not in frame.screen_text()
+    frame.assert_ok()
 
 
-def test_the_facts_are_marked_and_coloured_by_verdict(glasses):
-    opened(glasses)
+def test_the_facts_are_marked_and_coloured_by_verdict(frame):
+    opened(frame)
     for text, color in (("+ Water boils at 100 C", "GREEN"),
                         ("x Minsk has 137k people", "RED"),
                         ("~ Coffee dehydrates", "YELLOW"),
                         (". Everest is 8849 m", "WHITE")):
-        assert color_of(glasses, text) == color
+        assert color_of(frame, text) == color
     five = FOUR + [("U", "Cats sleep 16 h")]
-    glasses.call("factcheck", window(five, 0))
-    assert color_of(glasses, "? Cats sleep 16 h") == "GREY"
-    glasses.tilt(-1)
-    glasses.tilt(-1)
-    glasses.screenshot("factcheck-list")
-    glasses.assert_ok()
+    frame.call("factcheck", window(five, 0))
+    assert color_of(frame, "? Cats sleep 16 h") == "GREY"
+    frame.tilt(-1)
+    frame.tilt(-1)
+    frame.screenshot("factcheck-list")
+    frame.assert_ok()
 
 
-def test_opening_asks_for_the_newest_four_only(glasses):
-    glasses.clear_sent()
-    opened(glasses, numbered(137))
-    assert asked(glasses, 3) == (0, 0)           # the newest, followed
-    text = glasses.screen_text()
+def test_opening_asks_for_the_newest_four_only(frame):
+    frame.clear_sent()
+    opened(frame, numbered(137))
+    assert asked(frame, 3) == (0, 0)           # the newest, followed
+    text = frame.screen_text()
     assert "Fact 133" not in text
     for i in (134, 135, 136, 137):
         assert f"+ Fact {i}" in text
-    assert cursor_row(glasses).endswith("tap = check")
-    assert color_of(glasses, cursor_row(glasses)) == "YELLOW"
-    glasses.assert_ok()
+    assert cursor_row(frame).endswith("tap = check")
+    assert color_of(frame, cursor_row(frame)) == "YELLOW"
+    frame.assert_ok()
 
 
-def test_tilting_up_asks_for_the_facts_above(glasses):
+def test_tilting_up_asks_for_the_facts_above(frame):
     session = numbered(137)
-    opened(glasses, session)
+    opened(frame, session)
     for _ in range(4):
-        glasses.tilt(-1)
-    assert cursor_row(glasses) == "+ Fact 134"
-    glasses.clear_sent()
-    glasses.tilt(-1)                             # off the top of the window
-    assert asked(glasses, 3) == (133, 0)
-    assert cursor_row(glasses) == ".."           # not here yet
-    answer(glasses, session)
-    assert cursor_row(glasses) == "+ Fact 133"
-    assert "Fact 137" not in glasses.screen_text()
-    glasses.assert_ok()
+        frame.tilt(-1)
+    assert cursor_row(frame) == "+ Fact 134"
+    frame.clear_sent()
+    frame.tilt(-1)                             # off the top of the window
+    assert asked(frame, 3) == (133, 0)
+    assert cursor_row(frame) == ".."           # not here yet
+    answer(frame, session)
+    assert cursor_row(frame) == "+ Fact 133"
+    assert "Fact 137" not in frame.screen_text()
+    frame.assert_ok()
 
 
-def test_tilting_back_down_follows_the_newest_again(glasses):
+def test_tilting_back_down_follows_the_newest_again(frame):
     session = numbered(137)
-    opened(glasses, session)
+    opened(frame, session)
     for _ in range(5):
-        glasses.tilt(-1)
-    answer(glasses, session)
+        frame.tilt(-1)
+    answer(frame, session)
     for _ in range(5):
-        glasses.tilt(1)
-    assert asked(glasses, 3) == (0, 0)
-    answer(glasses, session)
-    assert cursor_row(glasses).endswith("tap = check")
-    assert "+ Fact 137" in glasses.screen_text()
-    glasses.tilt(1)                              # no further
-    assert cursor_row(glasses).endswith("tap = check")
-    glasses.assert_ok()
+        frame.tilt(1)
+    assert asked(frame, 3) == (0, 0)
+    answer(frame, session)
+    assert cursor_row(frame).endswith("tap = check")
+    assert "+ Fact 137" in frame.screen_text()
+    frame.tilt(1)                              # no further
+    assert cursor_row(frame).endswith("tap = check")
+    frame.assert_ok()
 
 
-def test_a_window_for_a_view_since_left_is_ignored(glasses):
+def test_a_window_for_a_view_since_left_is_ignored(frame):
     session = numbered(137)
-    opened(glasses, session)
+    opened(frame, session)
     for _ in range(5):
-        glasses.tilt(-1)
-    glasses.call("factcheck", window(session, 0))   # the tail, too late
-    assert cursor_row(glasses) == ".."
-    answer(glasses, session)
-    assert cursor_row(glasses) == "+ Fact 133"
+        frame.tilt(-1)
+    frame.call("factcheck", window(session, 0))   # the tail, too late
+    assert cursor_row(frame) == ".."
+    answer(frame, session)
+    assert cursor_row(frame) == "+ Fact 133"
 
 
-def test_the_cursor_stays_on_its_fact_as_the_list_grows(glasses):
-    opened(glasses)
-    glasses.tilt(-1)
-    glasses.tilt(-1)
-    assert cursor_row(glasses) == "~ Coffee dehydrates"
+def test_the_cursor_stays_on_its_fact_as_the_list_grows(frame):
+    opened(frame)
+    frame.tilt(-1)
+    frame.tilt(-1)
+    assert cursor_row(frame) == "~ Coffee dehydrates"
     five = FOUR + [("P", "Cats sleep 16 h")]
-    glasses.call("factcheck", window(five, 1))   # its window, sent again
-    assert cursor_row(glasses) == "~ Coffee dehydrates"
-    glasses.assert_ok()
+    frame.call("factcheck", window(five, 1))   # its window, sent again
+    assert cursor_row(frame) == "~ Coffee dehydrates"
+    frame.assert_ok()
 
 
-def test_new_facts_follow_with_the_cursor_below(glasses):
-    opened(glasses)
+def test_new_facts_follow_with_the_cursor_below(frame):
+    opened(frame)
     five = FOUR + [("P", "Cats sleep 16 h")]
-    glasses.call("factcheck", window(five, 0))
-    text = glasses.screen_text()
+    frame.call("factcheck", window(five, 0))
+    text = frame.screen_text()
     assert ". Cats sleep 16 h" in text and "Water boils" not in text
-    assert cursor_row(glasses).endswith("tap = check")
+    assert cursor_row(frame).endswith("tap = check")
 
 
-def test_tilts_with_no_facts_do_nothing(glasses):
-    opened(glasses, [])
-    glasses.tilt(-1)
-    assert cursor_row(glasses).endswith("tap = check")
-    glasses.assert_ok()
+def test_tilts_with_no_facts_do_nothing(frame):
+    opened(frame, [])
+    frame.tilt(-1)
+    assert cursor_row(frame).endswith("tap = check")
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- one fact
 
-def test_a_tap_on_a_fact_opens_its_check(glasses):
-    opened(glasses)
-    glasses.tilt(-1)
-    glasses.tilt(-1)
-    glasses.tilt(-1)
-    assert cursor_row(glasses) == "x Minsk has 137k people"
-    glasses.clear_sent()
-    glasses.tap(1)
-    assert glasses.sent(FACTS) == [facts(2, 2, 1)]
-    assert "loading.." in glasses.screen_text()
-    glasses.call("factcheck", check_window(2, "F", CHECK, 1))
-    text = glasses.screen_text()
+def test_a_tap_on_a_fact_opens_its_check(frame):
+    opened(frame)
+    frame.tilt(-1)
+    frame.tilt(-1)
+    frame.tilt(-1)
+    assert cursor_row(frame) == "x Minsk has 137k people"
+    frame.clear_sent()
+    frame.tap(1)
+    assert frame.sent(FACTS) == [facts(2, 2, 1)]
+    assert "loading.." in frame.screen_text()
+    frame.call("factcheck", check_window(2, "F", CHECK, 1))
+    text = frame.screen_text()
     assert "FALSE" in text and "Minsk has 137 thousand" in text
     assert "Minsk." not in text                  # four lines only
-    assert color_of(glasses, "FALSE") == "RED"
-    assert color_of(glasses, "people.") == "WHITE"
+    assert color_of(frame, "FALSE") == "RED"
+    assert color_of(frame, "people.") == "WHITE"
     assert "tap = back  v" in text
-    glasses.screenshot("factcheck-fact")
-    glasses.assert_ok()
+    frame.screenshot("factcheck-fact")
+    frame.assert_ok()
 
 
-def test_a_check_asks_for_the_next_lines_as_it_scrolls(glasses):
-    opened(glasses)
+def test_a_check_asks_for_the_next_lines_as_it_scrolls(frame):
+    opened(frame)
     for _ in range(3):
-        glasses.tilt(-1)
-    glasses.tap(1)
-    glasses.call("factcheck", check_window(2, "F", CHECK, 1))
-    glasses.clear_sent()
-    glasses.tilt(1)
-    assert glasses.sent(FACTS) == [facts(2, 2, 3)]   # a screen on, 3 rows
-    assert "loading.." in glasses.screen_text()
-    glasses.call("factcheck", check_window(2, "F", CHECK, 3))
-    text = glasses.screen_text()
+        frame.tilt(-1)
+    frame.tap(1)
+    frame.call("factcheck", check_window(2, "F", CHECK, 1))
+    frame.clear_sent()
+    frame.tilt(1)
+    assert frame.sent(FACTS) == [facts(2, 2, 3)]   # a screen on, 3 rows
+    assert "loading.." in frame.screen_text()
+    frame.call("factcheck", check_window(2, "F", CHECK, 3))
+    text = frame.screen_text()
     assert "FALSE" not in text and "belstat.gov.by" in text
     assert "tap = back  ^" in text
-    glasses.tilt(-1)
-    assert glasses.sent(FACTS)[-1] == facts(2, 2, 1)
-    glasses.call("factcheck", check_window(2, "F", CHECK, 1))
-    assert color_of(glasses, "FALSE") == "RED"
-    glasses.assert_ok()
+    frame.tilt(-1)
+    assert frame.sent(FACTS)[-1] == facts(2, 2, 1)
+    frame.call("factcheck", check_window(2, "F", CHECK, 1))
+    assert color_of(frame, "FALSE") == "RED"
+    frame.assert_ok()
 
 
-def test_a_check_for_another_fact_is_ignored(glasses):
-    opened(glasses)
+def test_a_check_for_another_fact_is_ignored(frame):
+    opened(frame)
     for _ in range(3):
-        glasses.tilt(-1)
-    glasses.tap(1)
-    glasses.call("factcheck", check_window(3, "M", ["PARTLY TRUE"], 1))
-    assert "PARTLY TRUE" not in glasses.screen_text()
-    assert "loading.." in glasses.screen_text()
+        frame.tilt(-1)
+    frame.tap(1)
+    frame.call("factcheck", check_window(3, "M", ["PARTLY TRUE"], 1))
+    assert "PARTLY TRUE" not in frame.screen_text()
+    assert "loading.." in frame.screen_text()
 
 
-def test_tap_or_double_tap_goes_back_to_the_list(glasses):
-    opened(glasses)
-    glasses.tilt(-1)
-    glasses.tap(1)
-    glasses.call("factcheck",
+def test_tap_or_double_tap_goes_back_to_the_list(frame):
+    opened(frame)
+    frame.tilt(-1)
+    frame.tap(1)
+    frame.call("factcheck",
                  check_window(4, "P", ["CHECKING..", "Everest is 8849 m"], 1))
-    glasses.clear_sent()
-    glasses.tap(1)
-    assert asked(glasses, 3) == (1, 0)           # its window again
-    answer(glasses, FOUR)
-    assert cursor_row(glasses) == ". Everest is 8849 m"
-    glasses.tap(1)
-    glasses.clear_sent()
-    glasses.tap(2)
-    assert not glasses.sent(APP_STOP)            # back, not out
-    assert cursor_row(glasses) == ". Everest is 8849 m"
-    assert glasses.emu._mic_on
-    glasses.assert_ok()
+    frame.clear_sent()
+    frame.tap(1)
+    assert asked(frame, 3) == (1, 0)           # its window again
+    answer(frame, FOUR)
+    assert cursor_row(frame) == ". Everest is 8849 m"
+    frame.tap(1)
+    frame.clear_sent()
+    frame.tap(2)
+    assert not frame.sent(APP_STOP)            # back, not out
+    assert cursor_row(frame) == ". Everest is 8849 m"
+    assert frame.emu._mic_on
+    frame.assert_ok()
 
 
-def kb(glasses):
+def kb(frame):
     """The Lua heap in use, after a full collection, in KB."""
-    glasses.send(0x30, b"\x07" + b"collectgarbage('collect') "
+    frame.send(0x30, b"\x07" + b"collectgarbage('collect') "
                  b"print(collectgarbage('count'))")
-    glasses.advance(0.2)
-    return float(glasses.joined(0x09)[-1][1].lstrip(b"+").split()[0])
+    frame.advance(0.2)
+    return float(frame.joined(0x09)[-1][1].lstrip(b"+").split()[0])
 
 
-def test_a_long_session_takes_no_more_memory(glasses):
-    """The glasses hold four facts whatever the phone has: memory after
+def test_a_long_session_takes_no_more_memory(frame):
+    """The frame hold four facts whatever the phone has: memory after
     paging through 137 is what it was after the first four."""
     def kb():
-        return globals()["kb"](glasses)
+        return globals()["kb"](frame)
 
     session = numbered(137)
-    opened(glasses, session[:4])
-    glasses.tilt(-1)
+    opened(frame, session[:4])
+    frame.tilt(-1)
     before = kb()
-    glasses.tilt(1)
+    frame.tilt(1)
     opened_at = kb()
     for _ in range(140):
-        glasses.tilt(-1)
-        if asked(glasses, 3)[0] != 0:
-            answer(glasses, session)
-    assert cursor_row(glasses) == "+ Fact 1"
+        frame.tilt(-1)
+        if asked(frame, 3)[0] != 0:
+            answer(frame, session)
+    assert cursor_row(frame) == "+ Fact 1"
     after = kb()
     assert after - min(before, opened_at) < 4    # KB
-    glasses.assert_ok()
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- notes
 
-def test_a_note_is_grey_and_goes_by_itself(glasses):
-    opened(glasses)
-    glasses.call("factcheck", "n:No facts in that")
-    assert color_of(glasses, "No facts in that") == "GREY"
-    glasses.advance(6)                           # past NOTE_TIME
-    assert "No facts in that" not in glasses.screen_text()
-    assert "tap = check" in glasses.screen_text()
+def test_a_note_is_grey_and_goes_by_itself(frame):
+    opened(frame)
+    frame.call("factcheck", "n:No facts in that")
+    assert color_of(frame, "No facts in that") == "GREY"
+    frame.advance(6)                           # past NOTE_TIME
+    assert "No facts in that" not in frame.screen_text()
+    assert "tap = check" in frame.screen_text()
 
 
-def test_an_error_is_red(glasses):
-    opened(glasses)
-    glasses.call("factcheck", "e:Set up the agent")
-    assert color_of(glasses, "Set up the agent") == "RED"
-    glasses.screenshot("factcheck-error")
-    glasses.assert_ok()
+def test_an_error_is_red(frame):
+    opened(frame)
+    frame.call("factcheck", "e:Set up the agent")
+    assert color_of(frame, "Set up the agent") == "RED"
+    frame.screenshot("factcheck-error")
+    frame.assert_ok()
 
 
-def test_a_late_answer_does_not_start_it_listening(glasses):
-    glasses.clear_sent()
-    glasses.call("factcheck", window(FOUR, 0))   # not running
-    assert not glasses.emu._mic_on
-    assert not glasses.sent(REC_START)
-    assert not glasses.sent(FACTS)
-    glasses.assert_ok()
+def test_a_late_answer_does_not_start_it_listening(frame):
+    frame.clear_sent()
+    frame.call("factcheck", window(FOUR, 0))   # not running
+    assert not frame.emu._mic_on
+    assert not frame.sent(REC_START)
+    assert not frame.sent(FACTS)
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- the link
 
-def test_the_link_lost_stops_listening_and_back_listens_again(glasses):
-    opened(glasses)
-    glasses.emu.connected = False
-    glasses.advance(1)
-    assert not glasses.emu._mic_on
-    assert color_of(glasses, "no phone") == "RED"
-    glasses.advance(13.7)                        # it stays: not a note
-    assert "no phone" in glasses.screen_text()
-    glasses.clear_sent()
-    glasses.emu.connected = True
-    glasses.advance(1)
-    assert glasses.emu._mic_on
-    sent = glasses.sent()
+def test_the_link_lost_stops_listening_and_back_listens_again(frame):
+    opened(frame)
+    frame.emu.connected = False
+    frame.advance(1)
+    assert not frame.emu._mic_on
+    assert color_of(frame, "no phone") == "RED"
+    frame.advance(13.7)                        # it stays: not a note
+    assert "no phone" in frame.screen_text()
+    frame.clear_sent()
+    frame.emu.connected = True
+    frame.advance(1)
+    assert frame.emu._mic_on
+    sent = frame.sent()
     assert bytes([REC_START, 16, 8, 4]) in sent and facts(3) in sent
-    assert "no phone" not in glasses.screen_text()
-    glasses.assert_ok()
+    assert "no phone" not in frame.screen_text()
+    frame.assert_ok()
 
 
-def test_asks_for_the_list_again_until_it_comes(glasses):
-    glasses.open_app("factcheck")
-    glasses.clear_sent()
-    glasses.advance(3)
-    assert not glasses.sent(FACTS)
-    glasses.advance(3)                           # past RETRY, 5 s
-    assert glasses.sent(FACTS) == [facts(3)]
-    glasses.call("factcheck", window([], 0))
-    glasses.clear_sent()
-    glasses.advance(13.7)
-    assert not glasses.sent(FACTS)
+def test_asks_for_the_list_again_until_it_comes(frame):
+    frame.open_app("factcheck")
+    frame.clear_sent()
+    frame.advance(3)
+    assert not frame.sent(FACTS)
+    frame.advance(3)                           # past RETRY, 5 s
+    assert frame.sent(FACTS) == [facts(3)]
+    frame.call("factcheck", window([], 0))
+    frame.clear_sent()
+    frame.advance(13.7)
+    assert not frame.sent(FACTS)
 
 
 # ---------------------------------------------------------------- leaving
 
-def test_a_double_tap_from_the_list_leaves_and_tells_the_phone(glasses):
-    opened(glasses)
-    glasses.clear_sent()
-    glasses.tap(2)
-    assert glasses.sent(APP_STOP)
-    assert facts(0) in glasses.sent()
-    assert not glasses.sent(REC_DROP)            # that is the Assistant's
-    assert not glasses.emu._mic_on
-    assert "Glaz > Apps" in glasses.screen_text()
-    glasses.assert_ok()
+def test_a_double_tap_from_the_list_leaves_and_tells_the_phone(frame):
+    opened(frame)
+    frame.clear_sent()
+    frame.tap(2)
+    assert frame.sent(APP_STOP)
+    assert facts(0) in frame.sent()
+    assert not frame.sent(REC_DROP)            # that is the Assistant's
+    assert not frame.emu._mic_on
+    assert "Glaz > Apps" in frame.screen_text()
+    frame.assert_ok()
 
 
-def test_opened_again_it_starts_over(glasses):
-    opened(glasses)
-    glasses.tap(2)
-    glasses.clear_sent()
-    glasses.open_app("factcheck")
-    assert "Water boils" not in glasses.screen_text()
-    assert "0:00  tap = check" in glasses.screen_text()
-    assert glasses.sent(FACTS) == [facts(3)]
-    glasses.assert_ok()
+def test_opened_again_it_starts_over(frame):
+    opened(frame)
+    frame.tap(2)
+    frame.clear_sent()
+    frame.open_app("factcheck")
+    assert "Water boils" not in frame.screen_text()
+    assert "0:00  tap = check" in frame.screen_text()
+    assert frame.sent(FACTS) == [facts(3)]
+    frame.assert_ok()
 
 
 def test_opened_without_a_phone_it_waits_for_one(frame):
@@ -497,3 +497,13 @@ def test_a_microphone_that_does_not_start_says_so(frame):
     assert bytes([REC_START, 16, 8, 4]) in frame.sent()
     assert "no microphone" not in frame.screen_text()
     frame.assert_ok()
+
+def test_halo_opens_listening(halo):
+    halo.clear_sent()
+    halo.open_app("factcheck")
+    assert halo.sent(APP_START)
+    assert halo.sent(REC_START)
+    text = halo.screen_text()
+    # round panel clips the Frame phrases (D.fit)
+    assert "Tap when you" in text or "tap = ch" in text
+    halo.assert_ok()

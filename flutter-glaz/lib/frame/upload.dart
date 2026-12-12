@@ -115,8 +115,13 @@ Future<List<LuaFile>> luaFiles(
     ].where((f) => !emptyPart(f)).toList();
   }
 
+  // camera.min is Frame's capture library; Halo uses glaz_cam (its part).
+  // Shipping camera.min to Halo burns ~3 KB of a 128 KB LittleFS for nothing.
+  bool libOk(String stem) =>
+      model != GlassesModel.halo || stem != 'camera.min';
+
   return [
-    ...await under('lib'),
+    ...await under('lib', libOk),
     // parts of glaz.lua in files of their own (glaz_host.lua...); the
     // loader's part goes up as main.lua, last
     ...(await under('glaz')).where(
@@ -497,6 +502,9 @@ Future<void> _upload(
   UploadSteps steps,
   GlassesModel model,
 ) async {
+  // Before break/reset: a too-big Halo set must not take main.lua aside.
+  if (model == GlassesModel.halo) ensureHaloRoom(files);
+
   final repl = Repl(device);
 
   steps.start('stopping');
@@ -564,12 +572,13 @@ Future<void> _upload(
   // halfway leaves the glasses with no app (main.lua is already aside).
   // Free space now, and what clearing old files frees, against what goes
   // up, each file in whole blocks. frame.file.space is the glaz firmware's;
-  // without it the upload goes ahead unchecked.
+  // Halo has none, so [_haloRoom] estimates against its 128 KB LittleFS.
   try {
-    await _room(repl, [
+    final writes = [
       for (final f in files)
         if (!same.contains(f.$1)) f,
-    ]);
+    ];
+    await _room(repl, writes);
   } catch (_) {
     // nothing cleared yet: the old app goes back, and starts
     await repl.run(
@@ -654,6 +663,13 @@ Future<void> _upload(
 /// directory's own.
 const fileBlock = 4096;
 
+/// Halo's LittleFS (`/lfs`): 128 KB total (docs/HALO.md). Files take 1 KB
+/// blocks. Leave headroom for directory pages, `glaz_sums.txt`, and
+/// rewrite COW so a full set of Menu apps does not die mid-write (-28).
+const haloFileBlock = 1024;
+const haloLfsBytes = 128 * 1024;
+const haloUsableBytes = 100 * 1024;
+
 /// Blocks to spare beyond the files: littlefs writes a directory anew
 /// elsewhere as it grows.
 const _spareBlocks = 1;
@@ -663,6 +679,65 @@ int blocksFor(Iterable<LuaFile> files) => files.fold(0, (n, f) {
   final size = uploadedBytes(f).length;
   return n + (size <= 32 ? 0 : (size + fileBlock - 1) ~/ fileBlock * fileBlock);
 });
+
+/// Halo: every non-empty file costs whole 1 KB blocks (Brilliant docs).
+int haloBlocksFor(Iterable<LuaFile> files) => files.fold(0, (n, f) {
+  final size = uploadedBytes(f).length;
+  if (size == 0) return n;
+  return n + (size + haloFileBlock - 1) ~/ haloFileBlock * haloFileBlock;
+});
+
+/// How much a Halo upload would take on `/lfs` (1 KB blocks + spare).
+class HaloRoomEstimate {
+  const HaloRoomEstimate({
+    required this.needBytes,
+    required this.usableBytes,
+    required this.totalBytes,
+    required this.files,
+  });
+
+  final int needBytes;
+  final int usableBytes;
+  final int totalBytes;
+  final int files;
+
+  bool get fits => needBytes <= usableBytes;
+
+  /// One line for the Upload dialog / log.
+  String get summary =>
+      'Halo files ~${needBytes ~/ 1024} KB of '
+      '${usableBytes ~/ 1024} KB usable '
+      '(${totalBytes ~/ 1024} KB LittleFS, $files files)';
+}
+
+/// Preflight size for Halo (no `frame.file.space()` on the glasses).
+HaloRoomEstimate estimateHaloRoom(List<LuaFile> files) => HaloRoomEstimate(
+      needBytes: haloBlocksFor(files) + 2 * haloFileBlock, // sums + spare
+      usableBytes: haloUsableBytes,
+      totalBytes: haloLfsBytes,
+      files: files.length,
+    );
+
+/// Throws when the full Halo upload (not only the delta) would not fit
+/// `/lfs`. Call before stopping the app so a too-big Menu never leaves
+/// the glasses without main.lua. Halo has no `frame.file.space()`, so
+/// Upload used to die mid-write with `error writing to file: -28`.
+void ensureHaloRoom(List<LuaFile> files) {
+  final est = estimateHaloRoom(files);
+  glazLog(LogKind.task, 'Upload: ${est.summary}');
+  if (est.fits) return;
+  throw Exception(
+    'not enough room on Halo: this upload needs about '
+    '${est.needBytes ~/ 1024} KB and LittleFS is only '
+    '${est.totalBytes ~/ 1024} KB '
+    '(keep ~${est.usableBytes ~/ 1024} KB free). '
+    'In Glaz > Menu switch off large apps (Assistant, Factchecker, '
+    'Translate, Camera, Time series), Upload again, then turn a few back '
+    'on. If the glasses already look full or hung: hold the temple button '
+    'while plugging the charger for 10+ s until the LED blinks once a '
+    'second (erases /lfs; forget the bond on the phone and re-pair).',
+  );
+}
 
 /// Throws, before anything is cleared, when [writes] would not fit. Run
 /// after [_unchanged]: its helper has glaz_room(), and its glaz_keep says
@@ -675,7 +750,7 @@ Future<void> _room(Repl repl, List<LuaFile> writes) async {
     match: (l) => l.startsWith('room '),
   );
   final room = int.tryParse(said.lastOrNull?.substring(5) ?? '') ?? -1;
-  if (room < 0) return; // cannot tell: go ahead
+  if (room < 0) return; // cannot tell: Halo path uses _haloRoom
   // and a block for sumsFile, removed when the check read it
   final need = blocksFor(writes) + (_spareBlocks + 1) * fileBlock;
   glazLog(

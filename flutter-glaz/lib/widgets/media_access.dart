@@ -42,7 +42,12 @@ class _MediaAccessState extends State<MediaAccess> {
               trailing: TextButton(
                 onPressed: () async {
                   final ok = await widget.check(request: true);
-                  setState(() => _granted = Future.value(ok));
+                  // Block body: `() => expr` would return the Future from
+                  // setState and trip "setState() callback argument returned
+                  // a Future".
+                  setState(() {
+                    _granted = Future.value(ok);
+                  });
                   if (ok) widget.onGranted();
                 },
                 child: const Text('Allow'),

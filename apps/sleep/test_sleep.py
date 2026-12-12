@@ -1,8 +1,9 @@
-"""Sleep (apps/sleep/sleep.lua), Settings > Sleep, on Frame, the only glasses
-that have it: it says which background module it would stop, a tap puts
-the glasses into deep sleep at once -- connected or not, the background
-module stopped -- two taps go back with nothing done, and a tap after
-waking brings back what ran before, never Sleep itself."""
+"""Sleep (apps/sleep/sleep.lua), Settings > Sleep, on Frame and Halo: it
+says which background module it would stop, a tap puts the glasses into
+deep sleep at once -- connected or not, the background module stopped --
+two taps go back with nothing done, and a tap after waking brings back
+what ran before, never Sleep itself. Frame blinks the eye first; Halo
+uses standby (D.sleep)."""
 import pytest
 
 from glasses import APP_BACKGROUND, APP_START, APP_STOP, has_module
@@ -11,13 +12,13 @@ pytestmark = pytest.mark.module("sleep")
 
 
 def until_asleep(g, timeout=5.0):
-    """Lets time pass until frame.sleep() parks the glasses: the eye
+    """Lets time pass until deep sleep parks the glasses: on Frame the eye
     blinks for about a second first."""
     waited = 0.0
-    while not g.emu.asleep and waited < timeout:
+    while not g.asleep and waited < timeout:
         g.advance(0.1)
         waited += 0.1
-    return g.emu.asleep
+    return g.asleep
 
 
 def with_stopwatch_in_background(g):
@@ -28,9 +29,9 @@ def with_stopwatch_in_background(g):
     assert g.sent(APP_BACKGROUND)
 
 
-def test_only_frame_has_it():
+def test_on_frame_and_halo():
     assert has_module("frame", "sleep")
-    assert not has_module("halo", "sleep")
+    assert has_module("halo", "sleep")
 
 
 def test_opens_asking_with_nothing_in_background(glasses):
@@ -40,9 +41,10 @@ def test_opens_asking_with_nothing_in_background(glasses):
     text = glasses.screen_text()
     assert "Sleep" in text
     assert "sleep now?" in text
-    assert "nothing in background" in text
-    assert "tap = sleep, 2 taps = back" in text
-    assert not glasses.emu.asleep
+    # Frame: full lines; Halo: short part (none in bg / tap = sleep)
+    assert ("nothing in background" in text or "none in bg" in text)
+    assert "tap = sleep" in text
+    assert not glasses.asleep
     glasses.screenshot("sleep")
     glasses.assert_ok()
 
@@ -82,7 +84,7 @@ def test_two_taps_go_back_and_nothing_sleeps(frame):
     assert len(frame.sent(APP_STOP)) == 1        # Sleep itself, only
     assert "sleep now?" not in frame.screen_text()
     frame.advance(5)
-    assert not frame.emu.asleep
+    assert not frame.asleep
     frame.open_app("stopwatch")                  # still counting
     assert "paused" not in frame.screen_text()
     assert "0:0" in frame.screen_text()
@@ -97,7 +99,7 @@ def test_a_tap_puts_the_glasses_to_sleep(frame):
     assert frame.lit() == 0                      # the display is off
     assert frame.screen_text() == ""
     frame.advance(137)
-    assert frame.emu.asleep                      # until a tap
+    assert frame.asleep                      # until a tap
     assert frame.emu.boots == 1
     frame.assert_ok()
 
@@ -125,7 +127,7 @@ def test_a_tap_wakes_them_into_the_menu_when_nothing_ran(frame):
     frame.tap(1, settle=0)
     assert until_asleep(frame)
     frame.tap(1)                                 # a reset, woken by a tap
-    assert not frame.emu.asleep
+    assert not frame.asleep
     assert frame.emu.boots == 2
     text = frame.screen_text()
     assert "sleep now?" not in text              # not Sleep again
@@ -156,7 +158,7 @@ def test_left_alone_it_closes_without_sleeping(frame):
     assert frame.sent(APP_STOP)
     assert "sleep now?" not in frame.screen_text()
     frame.advance(30 + 5)                        # SLEEP_AFTER, but connected
-    assert not frame.emu.asleep
+    assert not frame.asleep
     frame.assert_ok()
 
 
@@ -180,18 +182,18 @@ def test_picked_from_settings_in_the_menu(frame):
     frame.tap(1)
     assert frame.sent(APP_START)
     assert "sleep now?" in frame.screen_text()
-    assert not frame.emu.asleep
+    assert not frame.asleep
     frame.assert_ok()
 
 
-def test_halo_settings_have_no_sleep(halo):
+def test_halo_settings_list_sleep(halo):
     halo.tap(2)                                  # the menu
     halo.tilt(1)
     halo.tilt(1)                                 # Settings
     halo.tap(1)
     text = halo.screen_text()
     assert "Glaz > Settings" in text
-    assert "Sleep" not in text
+    assert "Sleep" in text
     halo.assert_ok()
 
 
@@ -213,7 +215,7 @@ def test_the_eye_closes_before_the_screen_goes_dark(frame):
         frame.advance(0.05)
         waited += 0.05
     frame.advance(0.3)                           # into the blink
-    assert not frame.emu.asleep
+    assert not frame.asleep
     assert frame.lit() > 0                       # not just a dark screen
     assert "sleep now?" not in frame.screen_text()
     frame.screenshot("sleep-goodnight")
@@ -231,7 +233,7 @@ def test_tilting_does_nothing_on_it(frame):
     assert "sleep now?" in frame.screen_text()
     assert not frame.sent(APP_STOP)
     frame.advance(5)
-    assert not frame.emu.asleep
+    assert not frame.asleep
     frame.assert_ok()
 
 
@@ -246,7 +248,7 @@ def test_the_phone_cannot_call_it(frame):
     frame.call("sleep", "137")                   # on screen: still nothing
     frame.advance(5)
     assert "sleep now?" in frame.screen_text()
-    assert not frame.emu.asleep
+    assert not frame.asleep
     frame.assert_ok()
 
 
@@ -293,7 +295,7 @@ def test_a_tap_that_dismisses_a_notification_does_not_sleep(frame):
     assert "Ann" in frame.screen_text()
     frame.tap(1)                                 # the notice goes, only
     frame.advance(2)
-    assert not frame.emu.asleep
+    assert not frame.asleep
     assert "sleep now?" in frame.screen_text()
     frame.tap(1, settle=0)                       # now it sleeps
     assert until_asleep(frame)
@@ -317,7 +319,7 @@ def test_the_phones_double_tap_goes_back_and_nothing_sleeps(frame):
     assert frame.sent(APP_STOP)
     assert "sleep now?" not in frame.screen_text()
     frame.advance(5)
-    assert not frame.emu.asleep
+    assert not frame.asleep
     frame.assert_ok()
 
 
@@ -329,7 +331,7 @@ def test_closed_by_itself_a_tap_does_not_bring_it_back(frame):
     frame.tap(1)                                 # the blank screen
     assert not frame.sent(APP_START)             # not Sleep, nothing ran
     assert "sleep now?" not in frame.screen_text()
-    assert not frame.emu.asleep
+    assert not frame.asleep
     frame.assert_ok()
 
 

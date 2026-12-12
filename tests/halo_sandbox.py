@@ -249,6 +249,73 @@ def emulator(sandbox: Path, print_handler=print):
 
     display.text, display.clear = text, cleared
 
+    # ---- camera (halo-emulator has none; glaz's photo/timeseries need it)
+    import io
+
+    from PIL import Image
+
+    cam_state = {
+        "awake": True,
+        "jpeg": b"",
+        "pos": 0,
+        "picture": Image.new("RGB", (64, 64), (40, 80, 120)),
+    }
+    emu._camera_awake = True
+    emu.picture = cam_state["picture"]
+
+    def install_camera():
+        """frame.camera for Halo tests: capture / image_ready / read /
+        power_save, JPEG chunks like the firmware."""
+        rt = emu._lua
+        qualities = {
+            "VERY_LOW": 10, "LOW": 25, "MEDIUM": 50,
+            "HIGH": 75, "VERY_HIGH": 90,
+        }
+
+        def power_save(on):
+            cam_state["awake"] = not bool(on)
+            emu._camera_awake = cam_state["awake"]
+
+        def capture(cfg=None):
+            if not cam_state["awake"]:
+                raise RuntimeError("camera is asleep")
+            q = 50
+            if cfg is not None:
+                try:
+                    name = cfg.quality
+                except AttributeError:
+                    name = None
+                if name is not None:
+                    q = qualities.get(str(name), 50)
+            pic = getattr(emu, "picture", None) or cam_state["picture"]
+            buf = io.BytesIO()
+            pic.resize((64, 64)).convert("RGB").save(buf, "JPEG", quality=q)
+            cam_state["jpeg"] = buf.getvalue()
+            cam_state["pos"] = 0
+
+        def image_ready():
+            if not cam_state["awake"]:
+                raise RuntimeError("camera is asleep")
+            return bool(cam_state["jpeg"])
+
+        def read(n):
+            n = int(n)
+            jpeg, pos = cam_state["jpeg"], cam_state["pos"]
+            if pos >= len(jpeg):
+                cam_state["jpeg"] = b""
+                return None
+            chunk = jpeg[pos:pos + n]
+            cam_state["pos"] = pos + len(chunk)
+            return chunk.decode("latin-1")
+
+        cam = rt.table()
+        cam.power_save = power_save
+        cam.capture = capture
+        cam.image_ready = image_ready
+        cam.read = read
+        cam.read_raw = read
+        rt.globals().frame.camera = cam
+
     # ---- the runtime, with all of the above
     build = emu._build_runtime
 
@@ -256,6 +323,7 @@ def emulator(sandbox: Path, print_handler=print):
         build()
         files._runtime = emu._lua
         emu._lua.execute(WRAP)
+        install_camera()
 
     emu._build_runtime = build_with_files
 

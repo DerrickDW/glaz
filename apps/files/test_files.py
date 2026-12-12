@@ -1,8 +1,8 @@
-"""Files (apps/files/files.lua), Apps > Files on Frame: the files on the
-glasses in a window of three around the cursor, a tilt to move it, a tap
-to preview the file under it (name, size, first two lines), a tap or a
-double tap back to the list, and a double tap from the list out of the
-app. Halo has no Files: files.lua uses Frame's file API as it is.
+"""Files (apps/files/files.lua), Apps > Files on Frame and Halo: the files
+on the glasses in a window of three around the cursor, a tilt to move it,
+a tap to preview the file under it (name, size, first two lines), a tap
+or a double tap back to the list, and a double tap from the list out of
+the app. Parts pick the list root (Frame '/', Halo '.').
 """
 import pytest
 
@@ -27,9 +27,9 @@ def put(g, name, data):
 
 def body(g):
     """The module's lines on the screen, under the top bar."""
-    lines = g.screen_text().split("\n")
-    assert lines[0] == ".. > Files", lines
-    return lines[3:]                     # under breadcrumb, clock, battery
+    text = g.screen_text()
+    assert "Files" in text, text
+    return g.module_lines()
 
 
 def open_files(g, **files):
@@ -49,28 +49,28 @@ def leave(g):
 
 
 @pytest.fixture
-def listed(glasses):
+def listed(frame):
     """Files open on three files of our own at the top of the list."""
-    put(glasses, FIRST, "first line 137\nsecond line\nthird line\n")
-    (glasses.sandbox / "Adir").mkdir()
-    put(glasses, "B137.bin", b"x" * 1370)
-    open_files(glasses)
-    return glasses
+    put(frame, FIRST, "first line 137\nsecond line\nthird line\n")
+    (frame.sandbox / "Adir").mkdir()
+    put(frame, "B137.bin", b"x" * 1370)
+    open_files(frame)
+    return frame
 
 
 # ---------------------------------------------------------------- devices
 
-def test_files_goes_to_frame_only():
+def test_on_frame_and_halo():
     assert has_module("frame", "files")
-    assert not has_module("halo", "files")
+    assert has_module("halo", "files")
 
 
-def test_halo_ignores_the_phone_opening_files(halo):
+def test_halo_opens_files(halo):
     halo.clear_sent()
     halo.open_app("files")
     halo.advance(1)
-    assert not halo.sent(APP_START)
-    assert "Files" not in halo.screen_text()
+    assert halo.sent(APP_START)
+    assert "Files" in halo.screen_text()
     halo.assert_ok()
 
 
@@ -83,18 +83,18 @@ def test_opens_on_the_list_sorted_by_name_with_sizes(listed):
     listed.assert_ok()
 
 
-def test_the_list_holds_the_uploaded_files_too(glasses):
-    names = sorted(p.name for p in glasses.sandbox.iterdir())
+def test_the_list_holds_the_uploaded_files_too(frame):
+    names = sorted(p.name for p in frame.sandbox.iterdir())
     assert "files.lua" in names and "glaz_app.lua" in names
-    open_files(glasses)
-    assert body(glasses)[0].startswith(f"> {names[0]}  ")
-    glasses.tilt(-1)                     # wraps round to the last
-    assert body(glasses)[2].startswith(f"> {names[-1]}  ")
-    glasses.assert_ok()
+    open_files(frame)
+    assert body(frame)[0].startswith(f"> {names[0]}  ")
+    frame.tilt(-1)                     # wraps round to the last
+    assert body(frame)[2].startswith(f"> {names[-1]}  ")
+    frame.assert_ok()
 
 
-def test_sizes_in_bytes_then_kilobytes(glasses):
-    rows = open_files(glasses, **{"A0": b"", "A1": b"x" * 1023,
+def test_sizes_in_bytes_then_kilobytes(frame):
+    rows = open_files(frame, **{"A0": b"", "A1": b"x" * 1023,
                                   "A2": b"x" * 1024})
     assert rows == ["> A0  0 B", "  A1  1023 B", "  A2  1.0K"]
 
@@ -112,15 +112,15 @@ def test_a_tilt_moves_the_cursor_and_the_window_follows(listed):
     listed.assert_ok()
 
 
-def test_tilting_back_from_the_first_wraps_to_the_last(glasses):
-    open_files(glasses, **{FIRST: "a", LAST: "z"})
-    glasses.tilt(-1)
-    rows = body(glasses)
+def test_tilting_back_from_the_first_wraps_to_the_last(frame):
+    open_files(frame, **{FIRST: "a", LAST: "z"})
+    frame.tilt(-1)
+    rows = body(frame)
     assert len(rows) == 3
     assert rows[2] == f"> {LAST}  1 B"         # at the end: the bottom row
-    glasses.tilt(1)
-    assert body(glasses)[0] == f"> {FIRST}  1 B"
-    glasses.assert_ok()
+    frame.tilt(1)
+    assert body(frame)[0] == f"> {FIRST}  1 B"
+    frame.assert_ok()
 
 
 def test_the_phones_remote_moves_the_cursor(listed):
@@ -130,9 +130,9 @@ def test_the_phones_remote_moves_the_cursor(listed):
     assert body(listed)[0] == "> A137.txt  38 B"
 
 
-def test_long_names_are_clipped(glasses):
+def test_long_names_are_clipped(frame):
     name = "A" + "long" * 10 + ".txt"
-    rows = open_files(glasses, **{name: "137"})
+    rows = open_files(frame, **{name: "137"})
     assert rows[0] == "> " + (name + "  3 B")[:24] + ".."
 
 
@@ -217,37 +217,37 @@ def test_long_lines_are_clipped_in_the_preview(listed):
     listed.assert_ok()
 
 
-def test_utf8_lines_are_clipped_by_characters(glasses):
-    open_files(glasses, **{FIRST: "Привет мир " * 5 + "\n137\n"})
-    glasses.tap(1)
-    rows = body(glasses)
+def test_utf8_lines_are_clipped_by_characters(frame):
+    open_files(frame, **{FIRST: "Привет мир " * 5 + "\n137\n"})
+    frame.tap(1)
+    rows = body(frame)
     assert rows[1] == ("Привет мир " * 5)[:24] + ".."
     assert rows[2] == "137"
-    glasses.assert_ok()
+    frame.assert_ok()
 
 
-def test_an_empty_file_previews_its_name_alone(glasses):
-    open_files(glasses, **{FIRST: b""})
-    glasses.tap(1)
-    assert body(glasses) == [f"{FIRST}  0 B"]
-    glasses.assert_ok()
+def test_an_empty_file_previews_its_name_alone(frame):
+    open_files(frame, **{FIRST: b""})
+    frame.tap(1)
+    assert body(frame) == [f"{FIRST}  0 B"]
+    frame.assert_ok()
 
 
-def test_empty_lines_count_as_the_first_two(glasses):
-    open_files(glasses, **{FIRST: "\n\n137\n"})
-    glasses.tap(1)
-    assert body(glasses) == [f"{FIRST}  6 B"]
-    glasses.assert_ok()
+def test_empty_lines_count_as_the_first_two(frame):
+    open_files(frame, **{FIRST: "\n\n137\n"})
+    frame.tap(1)
+    assert body(frame) == [f"{FIRST}  6 B"]
+    frame.assert_ok()
 
 
-def test_a_binary_file_previews_without_errors(glasses):
-    open_files(glasses, **{FIRST: bytes(range(256))})
-    glasses.tap(1)
-    rows = body(glasses)
+def test_a_binary_file_previews_without_errors(frame):
+    open_files(frame, **{FIRST: bytes(range(256))})
+    frame.tap(1)
+    rows = body(frame)
     assert rows[0] == f"{FIRST}  256 B"
     assert len(rows) > 1
-    assert not glasses.emu.files.handles
-    glasses.assert_ok()
+    assert not frame.emu.files.handles
+    frame.assert_ok()
 
 
 def test_a_file_gone_since_the_list_cannot_be_opened(listed):
@@ -261,25 +261,25 @@ def test_a_file_gone_since_the_list_cannot_be_opened(listed):
 
 # ---------------------------------------------------------------- no files
 
-def test_without_a_listing_it_says_no_files(glasses):
+def test_without_a_listing_it_says_no_files(frame):
     def fails(path):
         raise LuaError("directory not found")
-    glasses.emu.files.listdir = fails
-    assert open_files(glasses) == ["no files"]
-    glasses.tap(1)
-    glasses.tilt(1)
-    assert body(glasses) == ["no files"]
-    glasses.screenshot("files-empty")
-    glasses.assert_ok()
+    frame.emu.files.listdir = fails
+    assert open_files(frame) == ["no files"]
+    frame.tap(1)
+    frame.tilt(1)
+    assert body(frame) == ["no files"]
+    frame.screenshot("files-empty")
+    frame.assert_ok()
 
 
-def test_dot_entries_alone_are_no_files(glasses):
-    glasses.emu.files.listdir = lambda path: [(".", 0, 2), ("..", 0, 2)]
-    assert open_files(glasses) == ["no files"]
-    glasses.clear_sent()
-    glasses.tap(2)
-    assert glasses.sent(APP_STOP)
-    glasses.assert_ok()
+def test_dot_entries_alone_are_no_files(frame):
+    frame.emu.files.listdir = lambda path: [(".", 0, 2), ("..", 0, 2)]
+    assert open_files(frame) == ["no files"]
+    frame.clear_sent()
+    frame.tap(2)
+    assert frame.sent(APP_STOP)
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- leaving
@@ -328,7 +328,7 @@ def test_left_in_the_preview_it_closes_too(listed):
 # ---------------------------------------------------------------- the window
 
 def only(g, *entries):
-    """The glasses' listing, as littlefs gives it: '.' and '..' first,
+    """The frame' listing, as littlefs gives it: '.' and '..' first,
     then (name, size, type) each, type 2 a directory."""
     g.emu.files.listdir = lambda path: [(".", 0, 2), ("..", 0, 2), *entries]
 
@@ -337,46 +337,46 @@ def names(g):
     return [row[2:].split()[0] for row in body(g)]
 
 
-def test_kilobytes_keep_one_decimal(glasses):
-    only(glasses, ("A", 137 * 1024, 1), ("B", 1536, 1),
+def test_kilobytes_keep_one_decimal(frame):
+    only(frame, ("A", 137 * 1024, 1), ("B", 1536, 1),
          ("C", 1370 * 1024, 1))
-    assert open_files(glasses) == ["> A  137.0K", "  B  1.5K", "  C  1370.0K"]
-    glasses.assert_ok()
+    assert open_files(frame) == ["> A  137.0K", "  B  1.5K", "  C  1370.0K"]
+    frame.assert_ok()
 
 
-def test_one_file_alone_wraps_onto_itself(glasses):
-    only(glasses, ("A137.txt", 137, 1))
-    assert open_files(glasses) == ["> A137.txt  137 B"]
-    glasses.tilt(1)
-    assert body(glasses) == ["> A137.txt  137 B"]
-    glasses.tilt(-1)
-    assert body(glasses) == ["> A137.txt  137 B"]
-    glasses.assert_ok()
+def test_one_file_alone_wraps_onto_itself(frame):
+    only(frame, ("A137.txt", 137, 1))
+    assert open_files(frame) == ["> A137.txt  137 B"]
+    frame.tilt(1)
+    assert body(frame) == ["> A137.txt  137 B"]
+    frame.tilt(-1)
+    assert body(frame) == ["> A137.txt  137 B"]
+    frame.assert_ok()
 
 
-def test_two_files_fill_two_rows(glasses):
-    only(glasses, ("B", 2, 1), ("A", 1, 1))       # sorted on the glasses
-    assert open_files(glasses) == ["> A  1 B", "  B  2 B"]
-    glasses.tilt(1)
-    assert body(glasses) == ["  A  1 B", "> B  2 B"]
-    glasses.tilt(1)                               # wraps to the first
-    assert body(glasses) == ["> A  1 B", "  B  2 B"]
-    glasses.assert_ok()
+def test_two_files_fill_two_rows(frame):
+    only(frame, ("B", 2, 1), ("A", 1, 1))       # sorted on the glasses
+    assert open_files(frame) == ["> A  1 B", "  B  2 B"]
+    frame.tilt(1)
+    assert body(frame) == ["  A  1 B", "> B  2 B"]
+    frame.tilt(1)                               # wraps to the first
+    assert body(frame) == ["> A  1 B", "  B  2 B"]
+    frame.assert_ok()
 
 
-def test_the_window_scrolls_one_row_at_a_time(glasses):
-    only(glasses, *[(f"F{i}", 137, 1) for i in range(1, 6)])
-    open_files(glasses)
+def test_the_window_scrolls_one_row_at_a_time(frame):
+    only(frame, *[(f"F{i}", 137, 1) for i in range(1, 6)])
+    open_files(frame)
     seen = []
     for _ in range(5):
-        seen.append((names(glasses), body(glasses).index(
-            next(r for r in body(glasses) if r.startswith(">")))))
-        glasses.tilt(1)
+        seen.append((names(frame), body(frame).index(
+            next(r for r in body(frame) if r.startswith(">")))))
+        frame.tilt(1)
     assert seen == [(["F1", "F2", "F3"], 0), (["F1", "F2", "F3"], 1),
                     (["F2", "F3", "F4"], 1), (["F3", "F4", "F5"], 1),
                     (["F3", "F4", "F5"], 2)]
-    assert body(glasses)[0] == "> F1  137 B"     # wrapped round
-    glasses.assert_ok()
+    assert body(frame)[0] == "> F1  137 B"     # wrapped round
+    frame.assert_ok()
 
 
 def test_the_phones_up_and_down_move_the_cursor_too(listed):
@@ -391,51 +391,51 @@ def test_the_phones_up_and_down_move_the_cursor_too(listed):
 
 # ---------------------------------------------------------------- more previews
 
-def test_a_file_of_one_line_previews_that_line(glasses):
-    open_files(glasses, **{FIRST: "137"})          # no line break at the end
-    glasses.tap(1)
-    assert body(glasses) == [f"{FIRST}  3 B", "137"]
-    assert not glasses.emu.files.handles
-    glasses.assert_ok()
+def test_a_file_of_one_line_previews_that_line(frame):
+    open_files(frame, **{FIRST: "137"})          # no line break at the end
+    frame.tap(1)
+    assert body(frame) == [f"{FIRST}  3 B", "137"]
+    assert not frame.emu.files.handles
+    frame.assert_ok()
 
 
-def test_the_last_file_previews_after_wrapping(glasses):
-    open_files(glasses, **{FIRST: "a", LAST: "z 137\n"})
-    glasses.tilt(-1)
-    glasses.tap(1)
-    assert body(glasses) == [f"{LAST}  6 B", "z 137"]
-    glasses.tap(1)
-    assert body(glasses)[2] == f"> {LAST}  6 B"
-    glasses.assert_ok()
+def test_the_last_file_previews_after_wrapping(frame):
+    open_files(frame, **{FIRST: "a", LAST: "z 137\n"})
+    frame.tilt(-1)
+    frame.tap(1)
+    assert body(frame) == [f"{LAST}  6 B", "z 137"]
+    frame.tap(1)
+    assert body(frame)[2] == f"> {LAST}  6 B"
+    frame.assert_ok()
 
 
-def test_a_long_directory_name_is_clipped(glasses):
+def test_a_long_directory_name_is_clipped(frame):
     name = "A" + "dir" * 10
-    (glasses.sandbox / name).mkdir()
-    rows = open_files(glasses)
+    (frame.sandbox / name).mkdir()
+    rows = open_files(frame)
     assert rows[0] == "> " + (name + "/  ")[:24] + ".."
-    glasses.tap(1)
-    assert body(glasses) == [(name + "/")[:24] + "..", "(directory)"]
-    glasses.assert_ok()
+    frame.tap(1)
+    assert body(frame) == [(name + "/")[:24] + "..", "(directory)"]
+    frame.assert_ok()
 
 
-def test_a_long_name_in_the_preview_hides_the_size(glasses):
+def test_a_long_name_in_the_preview_hides_the_size(frame):
     name = "A" + "long" * 10 + ".txt"
-    open_files(glasses, **{name: "137\n"})
-    glasses.tap(1)
-    assert body(glasses) == [name[:24] + "..", "137"]
-    glasses.assert_ok()
+    open_files(frame, **{name: "137\n"})
+    frame.tap(1)
+    assert body(frame) == [name[:24] + "..", "137"]
+    frame.assert_ok()
 
 
-def test_lines_that_are_not_utf8_are_clipped_by_bytes(glasses):
-    open_files(glasses, **{FIRST: b"\xff" * 30 + b"\n137\n"})
-    glasses.tap(1)
-    rows = body(glasses)
+def test_lines_that_are_not_utf8_are_clipped_by_bytes(frame):
+    open_files(frame, **{FIRST: b"\xff" * 30 + b"\n137\n"})
+    frame.tap(1)
+    rows = body(frame)
     assert rows[0] == f"{FIRST}  35 B"
     assert rows[1].endswith("..") and len(rows[1]) < 30
     assert rows[2] == "137"
-    assert not glasses.emu.files.handles
-    glasses.assert_ok()
+    assert not frame.emu.files.handles
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- the phone
@@ -470,11 +470,11 @@ def test_opening_files_again_keeps_the_cursor(listed):
     listed.assert_ok()
 
 
-def test_an_argument_from_the_phone_still_opens_the_list(glasses):
-    put(glasses, FIRST, "137")
-    glasses.open_app("files", "137")
-    assert body(glasses)[0] == f"> {FIRST}  3 B"
-    glasses.assert_ok()
+def test_an_argument_from_the_phone_still_opens_the_list(frame):
+    put(frame, FIRST, "137")
+    frame.open_app("files", "137")
+    assert body(frame)[0] == f"> {FIRST}  3 B"
+    frame.assert_ok()
 
 
 def test_another_app_from_the_phone_stops_files(listed):
@@ -502,52 +502,52 @@ def test_a_notification_over_the_list_leaves_it_as_it_was(listed):
 
 # ---------------------------------------------------------------- edges
 
-def test_a_line_of_26_characters_fits_and_27_are_clipped(glasses):
-    open_files(glasses, **{FIRST: "x" * 26 + "\n" + "y" * 27 + "\n"})
-    glasses.tap(1)
-    assert body(glasses)[1:] == ["x" * 26, "y" * 24 + ".."]
-    glasses.assert_ok()
+def test_a_line_of_26_characters_fits_and_27_are_clipped(frame):
+    open_files(frame, **{FIRST: "x" * 26 + "\n" + "y" * 27 + "\n"})
+    frame.tap(1)
+    assert body(frame)[1:] == ["x" * 26, "y" * 24 + ".."]
+    frame.assert_ok()
 
 
-def test_26_cyrillic_letters_fit_too(glasses):
-    open_files(glasses, **{FIRST: "Ж" * 26 + "\n" + "Ж" * 27 + "\n"})
-    glasses.tap(1)
-    assert body(glasses)[1:] == ["Ж" * 26, "Ж" * 24 + ".."]
-    glasses.assert_ok()
+def test_26_cyrillic_letters_fit_too(frame):
+    open_files(frame, **{FIRST: "Ж" * 26 + "\n" + "Ж" * 27 + "\n"})
+    frame.tap(1)
+    assert body(frame)[1:] == ["Ж" * 26, "Ж" * 24 + ".."]
+    frame.assert_ok()
 
 
-def test_a_letter_cut_in_two_by_a_512_byte_read_is_dropped(glasses):
+def test_a_letter_cut_in_two_by_a_512_byte_read_is_dropped(frame):
     # 'a' and 300 two-byte letters: the read stops after 512 bytes, in the
     # middle of the 256th letter; its second byte starts the next piece
-    open_files(glasses, **{FIRST: "a" + "Ж" * 300 + "\n"})
-    glasses.tap(1)
-    rows = body(glasses)
+    open_files(frame, **{FIRST: "a" + "Ж" * 300 + "\n"})
+    frame.tap(1)
+    rows = body(frame)
     assert rows[1] == "a" + "Ж" * 23 + ".."
     assert rows[2] == "Ж" * 24 + ".."
     assert all("�" not in r for r in rows)
-    glasses.assert_ok()
+    frame.assert_ok()
 
 
-def test_a_short_piece_after_a_cut_letter_is_shown_whole(glasses):
-    open_files(glasses, **{FIRST: "a" + "Ж" * 255 + "Ж137\n"})
-    glasses.tap(1)
-    assert body(glasses)[2] == "137"             # the letter's half gone
-    glasses.assert_ok()
+def test_a_short_piece_after_a_cut_letter_is_shown_whole(frame):
+    open_files(frame, **{FIRST: "a" + "Ж" * 255 + "Ж137\n"})
+    frame.tap(1)
+    assert body(frame)[2] == "137"             # the letter's half gone
+    frame.assert_ok()
 
 
-def test_37_files_wrap_round_at_both_ends(glasses):
+def test_37_files_wrap_round_at_both_ends(frame):
     # Frame's flash holds about 40 files of a 4 KB block each
-    only(glasses, *[(f"F{i:03}", i, 1) for i in range(1, 38)])
-    open_files(glasses)
-    glasses.tilt(-1)                             # from the first to the last
-    assert names(glasses) == ["F035", "F036", "F037"]
-    assert body(glasses)[2] == "> F037  37 B"
-    glasses.tilt(-1)
-    assert body(glasses)[1] == "> F036  36 B"
-    glasses.tilt(1)
-    glasses.tilt(1)                              # from the last to the first
-    assert body(glasses)[0] == "> F001  1 B"
-    glasses.assert_ok()
+    only(frame, *[(f"F{i:03}", i, 1) for i in range(1, 38)])
+    open_files(frame)
+    frame.tilt(-1)                             # from the first to the last
+    assert names(frame) == ["F035", "F036", "F037"]
+    assert body(frame)[2] == "> F037  37 B"
+    frame.tilt(-1)
+    assert body(frame)[1] == "> F036  36 B"
+    frame.tilt(1)
+    frame.tilt(1)                              # from the last to the first
+    assert body(frame)[0] == "> F001  1 B"
+    frame.assert_ok()
 
 
 def test_woken_after_sleep_it_lists_again(frame):

@@ -34,6 +34,10 @@
 -- was taken ('reading..' before the phone says); notes go after
 -- NOTE_TIME; the list keeps to the newest fact while the cursor is on the
 -- bottom row.
+--
+-- Capture and draw are the part's (Frame: microphone + display.text;
+-- Halo: PCM mic + centred round-panel text).
+local D = select(2, ...)
 local _M = {}
 
 _M.label = 'Factchecker'
@@ -49,14 +53,12 @@ local FOR_FACTCHECK = 4   -- REC_START's fourth byte
 local RATE = 8000
 local BITS = 16           -- or 8; Glaz > Menu > Factchecker
 local MAX_LISTEN = 1800   -- s; then it pauses by itself
-local ROWS = 4            -- rows of facts; the fifth is the bottom row
+local ROWS = D.ROWS       -- fact rows; the status is under them
 local RETRY = 5           -- s without an answer before asking again
 local NOTE_TIME = 5       -- s a note shows; the link's and pauses stay
 
--- Layout, as Assistant's: rows under the top bar, the cursor left of the
--- text
-local LEFT_X, TEXT_X = 60, 88
-local TOP_Y, ROW_H = 65, 55
+local LEFT_X, TEXT_X = D.LEFT_X, D.TEXT_X
+local TOP_Y, ROW_H = D.TOP_Y, D.ROW_H
 local BOTTOM_Y = TOP_Y + ROW_H * ROWS
 local COLORS = { T = 'GREEN', F = 'RED', M = 'YELLOW', U = 'GREY',
                  P = 'WHITE' }
@@ -89,7 +91,7 @@ local tailing = false     -- the list asked for is the newest, followed
 local asked_at = 0        -- utc() it was sent
 
 local function txt(text, x, y, color)
-  frame.display.text(text, x, y, { color = color })
+  D.text(text, x, y, color)
 end
 
 local function say(text, is_red)
@@ -119,7 +121,7 @@ end
 local function drain()
   local done = 0
   while done < per_second * 2 do
-    local ok, s = pcall(frame.microphone.read, size)
+    local ok, s = pcall(D.read_mic, size)
     if not ok or s == nil or s == '' then return end
     done = done + #s
     if not send(string.char(AUDIO) .. s) then lost = lost + #s end
@@ -131,11 +133,13 @@ local function drain()
 end
 
 -- No AUDIO_END: the sound is not a whole, the phone keeps what it has
--- heard until the next cut.
+-- heard until the next cut. Drain while streaming first: Halo's stop()
+-- clears the ring (Brilliant mic docs).
 local function hush()
   _M.rec = false
   if not started then return end
-  pcall(frame.microphone.stop)
+  drain()
+  pcall(D.stop_mic)
   started = nil
 end
 
@@ -152,12 +156,11 @@ local function listen()
   if size % 2 == 1 then size = size - 1 end
   per_second = RATE * bits // 8
   lost = 0
-  pcall(frame.microphone.stop)
-  if not pcall(frame.microphone.start, { sample_rate = RATE,
-                                         bit_depth = bits })
+  pcall(D.stop_mic)
+  if not pcall(D.start_mic, bits, RATE)
      or not send(string.char(REC_START, bits, RATE // 1000, FOR_FACTCHECK))
   then
-    pcall(frame.microphone.stop)
+    pcall(D.stop_mic)
     say('no microphone', true)
     return
   end

@@ -5,8 +5,8 @@ scroll, and each one to open and read in full. Apps > Notifications.
 How they pop up is set elsewhere, in Settings > Notifications
 ([notifyset](../notifyset/README.md)).
 
-Frame only: the app has no Halo part, so the phone neither uploads it to
-Halo nor lists it there ([DEVICES.md](../../docs/DEVICES.md)).
+On Frame and Halo ([DEVICES.md](../../docs/DEVICES.md)): empty parts; the
+list is phone protocol only.
 
 ## Screenshots
 

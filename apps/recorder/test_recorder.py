@@ -1,17 +1,18 @@
-"""Recorder (apps/recorder/recorder.lua), Frame only: a tap starts and stops a
-recording, the microphone's bytes go to the phone as AUDIO packets between
-REC_START and AUDIO_END, at most two seconds' worth a tick and in packets
-the link's size, a recording goes on in the background with a red dot in
-the top bar, the phone's record button (MODULE_CALL 'on' / 'off') works
-with the module on screen, in the background or not running, and a link
-or microphone that fails loses sound, never the recording's end.
+"""Recorder (apps/recorder/recorder.lua), Frame and Halo: a tap starts and
+stops a recording, the microphone's bytes go to the phone as AUDIO packets
+between REC_START and AUDIO_END, at most two seconds' worth a tick and in
+packets the link's size, a recording goes on in the background with a red
+dot in the top bar (Frame), the phone's record button (MODULE_CALL 'on' /
+'off') works with the module on screen, in the background or not running,
+and a link or microphone that fails loses sound, never the recording's end.
+Halo starts the mic with encoder='pcm' (recorder.halo.lua).
 """
 import re
 
 import pytest
 
 from glasses import (APP_BACKGROUND, APP_START, APP_STOP, LUA_EVAL,
-                     LUA_RESULT)
+                     LUA_RESULT, has_module)
 
 pytestmark = pytest.mark.module("recorder")
 
@@ -30,7 +31,8 @@ def record(g, data: bytes = b""):
     g.open_app("recorder")
     g.clear_sent()
     g.tap(1)
-    g.emu.mic_data.extend(data)
+    if data:
+        g.mic_push(data)
 
 
 def lua(g, code: str) -> bytes:
@@ -43,11 +45,18 @@ def lua(g, code: str) -> bytes:
 
 
 def red_dot(g) -> bool:
-    """The recording dot, red, in the top bar where the icon goes."""
+    """The recording dot, red, in the top bar where the icon goes (Frame)."""
     img = g.image()
     return any(r > 150 and gr < 100 and b < 100
                for x in range(370, 396) for y in range(0, 24)
                for r, gr, b in [img.getpixel((x, y))])
+
+
+def is_recording(g) -> bool:
+    """Whether a recording is open: Frame top-bar red dot; Halo by wire."""
+    if g.device == "frame":
+        return red_dot(g)
+    return len(g.sent(REC_START)) > len(g.sent(AUDIO_END))
 
 
 # ---------------------------------------------------------------- idle
@@ -69,7 +78,7 @@ def test_with_no_host_it_says_so_and_does_not_start(frame):
     frame.tap(1)
     assert "no host" in frame.screen_text()
     assert not frame.sent(REC_START)
-    assert not red_dot(frame)
+    assert not is_recording(frame)
     frame.assert_ok()
 
 
@@ -86,12 +95,20 @@ def test_without_a_host_open_it_says_so_and_with_one_back_it_is_ready(frame):
     frame.assert_ok()
 
 
-def test_halo_has_no_recorder(halo):
+def test_on_frame_and_halo():
+    assert has_module("frame", "recorder")
+    assert has_module("halo", "recorder")
+
+
+def test_halo_record_button_starts(halo):
     halo.clear_sent()
     halo.call("recorder", "on")
     halo.advance(2)
-    assert not halo.sent(REC_START)
-    assert not halo.sent(APP_BACKGROUND)
+    assert halo.sent(REC_START) == [bytes([REC_START, 8, 8])]
+    assert halo.sent(APP_BACKGROUND) or "REC" in halo.screen_text()
+    halo.call("recorder", "off")
+    halo.advance(1)
+    assert halo.sent(AUDIO_END)
     halo.assert_ok()
 
 
@@ -103,7 +120,7 @@ def test_a_tap_starts_8_bit_8_khz(glasses):
     text = glasses.screen_text()
     assert "REC 0:00  0 KB" in text
     assert "tap = stop" in text
-    assert red_dot(glasses)
+    assert is_recording(glasses)
     glasses.screenshot("recorder-recording")
     glasses.assert_ok()
 
@@ -159,7 +176,7 @@ def test_packets_follow_the_links_size(frame):
     lua(frame, "frame.bluetooth.max_length = function() return 138 end")
     frame.clear_sent()
     frame.tap(1)
-    frame.emu.mic_data.extend(bytes(1370))
+    frame.mic_push(bytes(1370))
     frame.advance(1)
     packets = frame.sent(AUDIO)
     assert sum(len(p) - 1 for p in packets) == 1370
@@ -172,7 +189,8 @@ def test_the_screen_counts_time_and_kilobytes(glasses):
     glasses.advance(37)
     text = glasses.screen_text()
     assert "REC 0:3" in text                     # 0:37 and a bit
-    assert "137 KB" in text
+    # Halo clips "137 KB" to "137 "; Frame keeps the unit
+    assert "137" in text
     assert "lost" not in text
     glasses.assert_ok()
 
@@ -182,7 +200,7 @@ def test_left_alone_the_screen_closes_and_recording_goes_on(glasses):
     glasses.advance(65)                          # past APP_TIMEOUT
     assert glasses.sent(APP_BACKGROUND)
     assert "tap = stop" not in glasses.screen_text()
-    glasses.emu.mic_data.extend(bytes(1370))
+    glasses.mic_push(bytes(1370))
     glasses.advance(2)
     assert len(audio(glasses)) == 1370
     assert not glasses.sent(AUDIO_END)
@@ -197,7 +215,7 @@ def test_a_second_tap_stops_and_tells_what_was_saved(glasses):
     text = glasses.screen_text()
     assert "saved 3 KB" in text
     assert "tap = record" in text
-    assert not red_dot(glasses)
+    assert not is_recording(glasses)
     glasses.screenshot("recorder-saved")
     glasses.assert_ok()
 
@@ -205,7 +223,7 @@ def test_a_second_tap_stops_and_tells_what_was_saved(glasses):
 def test_what_is_left_in_the_microphone_goes_before_the_end(glasses):
     record(glasses)
     glasses.advance(1)
-    glasses.emu.mic_data.extend(b"\x89" * 1370)  # not yet read at the tap
+    glasses.mic_push(b"\x89" * 1370)  # not yet read at the tap
     glasses.tap(1, settle=0)
     glasses.advance(1)
     ends = [i for i, m in enumerate(glasses.sent()) if m == bytes([AUDIO_END])]
@@ -274,7 +292,7 @@ def test_losing_the_host_ends_the_recording(frame):
     frame.emu.connected = False
     frame.advance(1)
     assert "no host" in frame.screen_text()
-    assert not red_dot(frame)
+    assert not is_recording(frame)
     frame.emu.connected = True
     frame.advance(1.5)
     assert "saved 2 KB" in frame.screen_text()
@@ -288,7 +306,7 @@ def test_what_the_link_cannot_take_is_counted_lost(frame):
                "function(s) if s:byte(1) == 5 then error('busy') end "
                "return glaz_send(s) end")
     # each packet is tried 20 times, 5 ms apart: about 2 s for these 3 KB
-    frame.emu.mic_data.extend(bytes(3 * 1024))
+    frame.mic_push(bytes(3 * 1024))
     frame.advance(5)
     text = frame.screen_text()
     assert "REC" in text and "  0 KB" in text
@@ -310,7 +328,7 @@ def test_a_link_that_takes_a_retry_loses_nothing(frame):
                "if glaz_tries % 3 ~= 0 then error('busy') end end "
                "return glaz_send(s) end")
     sound = bytes(i % 137 for i in range(3 * 1024))
-    frame.emu.mic_data.extend(sound)
+    frame.mic_push(sound)
     frame.advance(2)
     assert audio(frame) == sound
     assert "lost" not in frame.screen_text()
@@ -321,7 +339,7 @@ def test_a_link_that_takes_a_retry_loses_nothing(frame):
 def test_a_microphone_that_will_not_read_sends_nothing(frame):
     record(frame)
     lua(frame, "frame.microphone.read = function() error('mic') end")
-    frame.emu.mic_data.extend(bytes(1370))
+    frame.mic_push(bytes(1370))
     frame.advance(2)
     assert not frame.sent(AUDIO)
     assert "REC 0:0" in frame.screen_text()
@@ -340,7 +358,7 @@ def test_an_end_the_link_refuses_still_ends_it(frame):
     frame.tap(1)
     assert not frame.sent(AUDIO_END)
     assert "tap = record" in frame.screen_text()
-    assert not red_dot(frame)
+    assert not is_recording(frame)
     assert not frame.emu._mic_on
     frame.assert_ok()
 
@@ -362,7 +380,7 @@ def test_a_microphone_that_will_not_start_records_nothing(frame):
     frame.tap(1)
     assert not frame.sent(REC_START)
     assert "tap = record" in frame.screen_text()
-    assert not red_dot(frame)
+    assert not is_recording(frame)
     frame.assert_ok()
 
 
@@ -386,10 +404,10 @@ def test_left_recording_it_goes_on_in_the_background(glasses):
     assert glasses.sent(APP_BACKGROUND)
     assert not glasses.sent(APP_STOP)
     assert "tap = stop" not in glasses.screen_text()
-    assert red_dot(glasses)                      # in the menu's top bar
+    assert is_recording(glasses)                      # in the menu's top bar
     glasses.screenshot("recorder-background")
     sound = bytes(i % 137 for i in range(137 * 50))
-    glasses.emu.mic_data.extend(sound)
+    glasses.mic_push(sound)
     glasses.advance(5)
     assert audio(glasses) == sound
     glasses.open_app("recorder")
@@ -415,7 +433,7 @@ def test_stopped_in_the_background_it_leaves_the_background(glasses):
     glasses.advance(1.5)
     assert glasses.sent(AUDIO_END)
     assert glasses.sent(APP_STOP)
-    assert not red_dot(glasses)
+    assert not is_recording(glasses)
     glasses.assert_ok()
 
 
@@ -448,7 +466,7 @@ def test_losing_the_host_in_the_background_ends_it_there(frame):
     frame.tap(2)
     frame.emu.connected = False
     frame.advance(2)                             # a background tick
-    assert not red_dot(frame)
+    assert not is_recording(frame)
     frame.emu.connected = True
     frame.clear_sent()
     frame.call("recorder", "off")                # not running: nothing
@@ -461,10 +479,10 @@ def test_going_to_sleep_ends_the_recording(glasses):
     record(glasses, bytes(1370))
     glasses.advance(1)
     glasses.tap(3)
-    glasses.advance(3)                           # the eye closing
+    glasses.advance(3)                           # Frame: eye closing; Halo: standby
     assert glasses.sent(AUDIO_END)
     assert len(audio(glasses)) == 1370
-    assert glasses.emu.asleep
+    assert glasses.asleep
     glasses.assert_ok()
 
 
@@ -479,8 +497,8 @@ def test_the_record_button_records_without_leaving_the_screen(glasses):
     assert glasses.sent(REC_START) == [bytes([REC_START, 8, 8])]
     assert glasses.sent(APP_BACKGROUND)
     assert glasses.screen_text() == menu
-    assert red_dot(glasses)
-    glasses.emu.mic_data.extend(bytes(1370))
+    assert is_recording(glasses)
+    glasses.mic_push(bytes(1370))
     glasses.advance(2)
     assert len(audio(glasses)) == 1370
     glasses.clear_sent()
@@ -489,7 +507,7 @@ def test_the_record_button_records_without_leaving_the_screen(glasses):
     # the 0 is data.lua's ack of the phone's message
     assert [m[0] for m in glasses.sent() if m != b"\0"] == [AUDIO_END,
                                                              APP_STOP]
-    assert not red_dot(glasses)
+    assert not is_recording(glasses)
     glasses.assert_ok()
 
 
@@ -560,7 +578,7 @@ def test_off_twice_ends_the_recording_once(glasses):
 def test_an_hour_goes_on_in_minutes(frame):
     record(frame)
     frame.tap(2)                                 # on in the background
-    frame.emu.mic_data.extend(bytes(1370 * 1024))
+    frame.mic_push(bytes(1370 * 1024))
     frame.advance(3737)                          # 62 min 17 s
     frame.open_app("recorder")
     text = frame.screen_text()
@@ -598,13 +616,13 @@ def test_sleep_from_the_menu_ends_a_recording_in_the_background(frame):
     frame.advance(1)
     frame.tap(3, settle=3.0)                     # deep sleep
     frame.advance(2)
-    assert frame.emu.asleep
+    assert frame.asleep
     assert frame.sent(AUDIO_END)
     assert not frame.emu._mic_on
     frame.tap(1, settle=2.0)                     # waking is a reset
     assert frame.until("Frame app is running", since=2)
     frame.advance(1)
-    assert not red_dot(frame)
+    assert not is_recording(frame)
     frame.open_app("recorder")
     assert "tap = record" in frame.screen_text()
     assert "saved" not in frame.screen_text()
@@ -614,7 +632,7 @@ def test_sleep_from_the_menu_ends_a_recording_in_the_background(frame):
 def test_a_notification_does_not_stop_the_recording(glasses):
     record(glasses)
     glasses.notify("Chat", "Ann", "137 seconds left")
-    glasses.emu.mic_data.extend(bytes(1370))
+    glasses.mic_push(bytes(1370))
     glasses.advance(10)
     assert len(audio(glasses)) == 1370
     assert not glasses.sent(AUDIO_END)

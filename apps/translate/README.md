@@ -4,8 +4,9 @@ Shows, translated, what the other person says, or the text on a photo
 the glasses take. The phone does the hearing, reading and translating;
 the glasses show the log.
 
-Frame only: the app has no Halo part, so the phone neither uploads it to
-Halo nor lists it there ([DEVICES.md](../../docs/DEVICES.md)).
+Frame and Halo (`translate.frame.lua` / `translate.halo.lua`): mic, camera
+sleep and draw go through the part ([DEVICES.md](../../docs/DEVICES.md)).
+Halo clips long lines on the round panel.
 
 ## Screenshots
 

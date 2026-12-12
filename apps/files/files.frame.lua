@@ -1,5 +1,12 @@
--- files.lua's part for Frame: nothing of its own. files is Frame's only for
--- now -- files.lua uses Frame's API as it is -- so it has no Halo part, and
--- the phone neither uploads it to Halo nor lists it there
--- (docs/DEVICES.md). ASCII only.
-return {}
+-- files.lua's part for Frame: list the root as '/'. ASCII only.
+local D = {}
+
+function D.listdir()
+  return frame.file.listdir('/')
+end
+
+function D.open(name, mode)
+  return frame.file.open(name, mode)
+end
+
+return D

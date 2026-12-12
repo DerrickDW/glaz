@@ -40,6 +40,10 @@
 -- <id> (the phone answers 't:', its newest lines), 3 a new chat, sent
 -- just before listening, 4 the chat's lines from line <from> (from 1; 0
 -- the newest, followed), asked again after RETRY until they come.
+--
+-- Capture and draw are the part's (Frame: microphone + display.text;
+-- Halo: PCM mic + centred round-panel text).
+local D = select(2, ...)
 local _M = {}
 
 _M.label = 'Assistant'
@@ -59,15 +63,13 @@ local BITS = 16           -- or 8; Glaz > Menu > Assistant
 local MAX_LISTEN = 120    -- s; only so a forgotten one does not run on
 local MAX_THINK = 360     -- s waited for an answer: the agent's three
                           -- rounds of 120 s (flutter-glaz agent.dart)
-local ROWS = 5            -- the chats' rows
-local LOG_ROWS = 4        -- the chat's rows; the fifth is the status
+local ROWS = D.ROWS       -- the chats' rows
+local LOG_ROWS = D.LOG_ROWS
 local RETRY = 5           -- s without an answer before asking again
 
--- Layout, as Translate's: rows under the top bar, the cursor left of the
--- text
-local LEFT_X, TEXT_X = 60, 88
-local TOP_Y, ROW_H = 65, 55
-local STATUS_Y = TOP_Y + ROW_H * LOG_ROWS
+local LEFT_X, TEXT_X = D.LEFT_X, D.TEXT_X
+local TOP_Y, ROW_H = D.TOP_Y, D.ROW_H
+local STATUS_Y = D.STATUS_Y
 local COLORS = { Q = 'SKYBLUE', T = 'ORANGE', A = 'WHITE', C = 'GREY',
                  E = 'RED' }
 
@@ -109,7 +111,7 @@ end
 local function drain()
   local done = 0
   while done < per_second * 2 do
-    local ok, s = pcall(frame.microphone.read, size)
+    local ok, s = pcall(D.read_mic, size)
     if not ok or s == nil or s == '' then return end
     done = done + #s
     if not send(string.char(AUDIO) .. s) then lost = lost + #s end
@@ -122,7 +124,9 @@ end
 
 local function finish()
   if not started then return end
-  pcall(frame.microphone.stop)
+  -- Drain while streaming first: Halo's stop() clears the ring.
+  drain()
+  pcall(D.stop_mic)
   drain()
   send(string.char(AUDIO_END))
   started = nil
@@ -151,12 +155,11 @@ local function listen()
   if size % 2 == 1 then size = size - 1 end
   per_second = RATE * bits // 8
   lost = 0
-  pcall(frame.microphone.stop)
-  if not pcall(frame.microphone.start, { sample_rate = RATE,
-                                         bit_depth = bits })
+  pcall(D.stop_mic)
+  if not pcall(D.start_mic, bits, RATE)
      or not send(string.char(REC_START, bits, RATE // 1000, FOR_ASSISTANT))
   then
-    pcall(frame.microphone.stop)
+    pcall(D.stop_mic)
     note = 'no microphone'
     return
   end
@@ -343,23 +346,21 @@ end
 function _M.draw()
   if view == 'chats' then
     if not chats then
-      frame.display.text(frame.bluetooth.is_connected() and 'loading..'
-                         or 'no phone, tap = ask', TEXT_X, TOP_Y,
-                         { color = 'GREY' })
+      D.text(frame.bluetooth.is_connected() and 'loading..'
+             or 'no phone, tap = ask', TEXT_X, TOP_Y, 'GREY')
       return
     end
     for i = ctop, math.min(ctop + ROWS - 1, #chats) do
       local y = TOP_Y + ROW_H * (i - ctop)
       if i == sel then
-        frame.display.text('>', LEFT_X, y, { color = 'YELLOW' })
+        D.text('>', LEFT_X, y, 'YELLOW')
       end
-      frame.display.text(i == 0 and 'New chat' or chats[i][2], TEXT_X, y,
-                         { color = i == sel and 'YELLOW' or
-                                   (i == 0 and 'GREY' or 'WHITE') })
+      D.text(i == 0 and 'New chat' or chats[i][2], TEXT_X, y,
+             i == sel and 'YELLOW' or (i == 0 and 'GREY' or 'WHITE'))
     end
     return
   end
-  -- the errors under the chat's lines, the last four of both shown
+  -- the errors under the chat's lines, the last LOG_ROWS of both shown
   local shown = math.max(0, math.min(LOG_ROWS, total - top + 1))
   local skip = math.max(0, shown + #errs - LOG_ROWS)
   for r = 0, LOG_ROWS - 1 do
@@ -371,14 +372,12 @@ function _M.draw()
       l = e and { 'E', e }
     end
     if l and l[2] ~= '' then
-      frame.display.text(l[2], LEFT_X, TOP_Y + ROW_H * r,
-                         { color = COLORS[l[1]] or 'WHITE' })
+      D.text(l[2], LEFT_X, TOP_Y + ROW_H * r, COLORS[l[1]] or 'WHITE')
     end
   end
-  frame.display.text(status() .. (follow and '' or '  ^'), LEFT_X, STATUS_Y,
-                     { color = (note ~= '' and note ~= 'loading..'
-                                and not started and not busy)
-                               and 'RED' or 'GREY' })
+  D.text(status() .. (follow and '' or '  ^'), LEFT_X, STATUS_Y,
+         (note ~= '' and note ~= 'loading..'
+          and not started and not busy) and 'RED' or 'GREY')
 end
 
 -- Going back to the chats or leaving drops the question: the sound is not
@@ -386,7 +385,7 @@ end
 -- way is thrown away.
 local function drop()
   if started or busy then
-    if started then pcall(frame.microphone.stop) end
+    if started then pcall(D.stop_mic) end
     started, busy = nil, false
     send(string.char(REC_DROP))
   end

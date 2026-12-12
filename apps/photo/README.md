@@ -4,8 +4,10 @@ Takes a photo with the glasses' camera at a tap and sends it to the phone,
 which keeps it in its Photos tab. A yellow cross shows where the middle of
 the photo will be.
 
-Apps > Camera. Frame only. The file is `photo.lua`, not `camera.lua`, so
-it is not confused with the camera library it uses (`camera.min`).
+Apps > Camera. Frame and Halo (`photo.frame.lua` / `photo.halo.lua`). The
+file is `photo.lua`, not `camera.lua`, so it is not confused with Frame's
+`camera.min`. Halo captures through `glaz_cam` at 640 px and skips the
+aim cross on the round panel.
 
 ## Screens
 
@@ -32,10 +34,11 @@ makes sense with the phone: it goes over Bluetooth and the phone saves it.
 | tap | take a photo and send it |
 | double tap | back to the menu (`glaz.lua`) |
 
-**Opening.** `start()` powers the camera up (`frame.camera.power_save(false)`)
-and notes the time. Every tick (4 a second) runs the camera's auto
-exposure, so the picture is not dark. A tap within 1.5 s of opening
-(`WARMUP`) first runs auto exposure until that time has passed.
+**Opening.** `start()` calls the part's `D.wake()` (Frame:
+`frame.camera.power_save(false)`; Halo: `glaz_cam.wake`) and notes the
+time. Every tick (4 a second) runs `D.warmup_step` (Frame auto exposure;
+Halo is a no-op). A tap within 1.5 s of opening (`WARMUP`) first warms
+up until that time has passed.
 
 **A tap.** With no phone connected the screen says `no host` and nothing is
 taken. Otherwise the module sends `PHOTO_FROM` `[0x1A, 0]` (0: a single

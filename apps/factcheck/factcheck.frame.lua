@@ -1,4 +1,24 @@
--- factcheck.lua's part for Frame: nothing of its own. Factchecker is Frame's
--- only for now, as Assistant is: it has no Halo part, so the phone neither
--- uploads it to Halo nor lists it there (docs/DEVICES.md). ASCII only.
-return {}
+-- factcheck.lua's part for Frame: microphone + Frame display layout.
+-- ASCII only.
+local D = {}
+
+D.LEFT_X, D.TEXT_X = 60, 88
+D.TOP_Y, D.ROW_H, D.ROWS = 65, 55, 4
+
+function D.start_mic(bits, rate)
+  frame.microphone.start({ sample_rate = rate, bit_depth = bits })
+end
+
+function D.read_mic(n)
+  return frame.microphone.read(n)
+end
+
+function D.stop_mic()
+  frame.microphone.stop()
+end
+
+function D.text(text, x, y, color)
+  frame.display.text(text, x, y, { color = color })
+end
+
+return D

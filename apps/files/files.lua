@@ -11,9 +11,12 @@
 -- three files around the cursor, and a preview shows the name and size and
 -- then the first lines of the file.
 --
--- frame.file.listdir() returns { name, size, type } per entry; type 2 is a
--- directory (littlefs). The root is flat in practice: the host uploads
--- everything there.
+-- The part lists and opens files (D.listdir / D.open): Frame uses '/',
+-- Halo lists '.' under /lfs (docs/HALO.md, docs/DEVICES.md). listdir
+-- returns { name, size, type } per entry; type 2 is a directory
+-- (littlefs). The root is flat in practice: the host uploads everything
+-- there.
+local D = select(2, ...)
 local _M = {}
 
 _M.label = 'Files'
@@ -57,7 +60,7 @@ end
 
 local function load_list()
   files = {}
-  local ok, entries = pcall(frame.file.listdir, '/')
+  local ok, entries = pcall(D.listdir)
   if not ok then return end
   for _, e in ipairs(entries) do
     if e.name ~= '.' and e.name ~= '..' then
@@ -69,7 +72,7 @@ end
 
 -- The first `count` lines of a file, clipped to the screen width.
 local function head(name, count)
-  local ok, fh = pcall(frame.file.open, name, 'read')
+  local ok, fh = pcall(D.open, name, 'read')
   if not ok then return { 'cannot open' } end
   local out = {}
   while #out < count do

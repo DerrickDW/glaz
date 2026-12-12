@@ -1,5 +1,17 @@
--- recorder.lua's part for Frame: nothing of its own. recorder is Frame's only for
--- now -- recorder.lua uses Frame's API as it is -- so it has no Halo part, and
--- the phone neither uploads it to Halo nor lists it there
--- (docs/DEVICES.md). ASCII only.
-return {}
+-- recorder.lua's part for Frame: microphone start/read/stop.
+-- ASCII only.
+local D = {}
+
+function D.start_mic(bits, rate)
+  frame.microphone.start({ sample_rate = rate, bit_depth = bits })
+end
+
+function D.read_mic(n)
+  return frame.microphone.read(n)
+end
+
+function D.stop_mic()
+  frame.microphone.stop()
+end
+
+return D

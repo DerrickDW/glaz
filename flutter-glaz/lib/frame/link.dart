@@ -187,6 +187,10 @@ class FrameLink extends ChangeNotifier {
   /// From the connected glasses' characteristics; null until connected.
   GlassesModel? _gattModel;
 
+  /// Halo AUDIO RX (speaker stream from the host); null on Frame or when
+  /// the characteristic was not discovered.
+  BluetoothCharacteristic? _haloAudio;
+
   /// Called with what to keep across restarts: the glasses' id, and
   /// whether the link is wanted.
   void Function(String? id, String? name, bool wanted)? onRemember;
@@ -686,10 +690,20 @@ Future<void> _bring(BluetoothDevice dev) async {
   /// name only hinted at it; when the two disagree, the glasses win, and
   /// the log says so.
   void _modelOf(BluetoothDevice dev) {
-    final gatt = GlassesModel.fromGatt([
+    final chars = [
       for (final s in dev.servicesList)
-        for (final c in s.characteristics) c.characteristicUuid.str128,
+        for (final c in s.characteristics) c,
+    ];
+    final gatt = GlassesModel.fromGatt([
+      for (final c in chars) c.characteristicUuid.str128,
     ]);
+    _haloAudio = null;
+    for (final c in chars) {
+      if (c.characteristicUuid.str128.toLowerCase() == GlassesModel.haloAudio) {
+        _haloAudio = c;
+        break;
+      }
+    }
     if (gatt == null) return;
     final named = GlassesModel.fromName(name);
     if (named != null && named != gatt) {
@@ -839,6 +853,7 @@ Future<void> _bring(BluetoothDevice dev) async {
     if (_device != null) downSince = DateTime.now();
     upSince = null;
     rssi = null;
+    _haloAudio = null;
     _statusTimer?.cancel();
     _statusTimer = null;
     _handsOffTimer?.cancel();
@@ -972,6 +987,24 @@ Future<void> _bring(BluetoothDevice dev) async {
   /// as when recording is started on the glasses.
   Future<void> remoteRecord(bool on) =>
       callModule('recorder', on ? 'on' : 'off');
+
+  /// Whether Halo's speaker AUDIO RX characteristic is available.
+  bool get hasHaloAudio => _haloAudio != null;
+
+  /// Writes [chunk] to Halo's speaker (GATT AUDIO RX). No-op when the
+  /// characteristic is missing. The glasses must have called
+  /// `frame.speaker.start` first (e.g. `require('glaz_speaker').start_pcm()`
+  /// via LUA_EVAL). MTU-sized chunks are fine; frames may split across writes
+  /// (halo-firmware PROTOCOL.md).
+  Future<void> writeHaloAudio(Uint8List chunk) async {
+    final c = _haloAudio;
+    if (c == null || chunk.isEmpty) return;
+    final job = _tail.then((_) async {
+      await c.write(chunk, withoutResponse: true);
+    });
+    _tail = job.catchError((_) {});
+    return job;
+  }
 
   /// The wall clock for the top bar: unix time and the UTC offset.
   /// [log]: false keeps the minute's resend out of the log.

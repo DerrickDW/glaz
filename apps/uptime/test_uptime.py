@@ -255,11 +255,13 @@ def test_frame_needs_no_phone(frame):
     frame.assert_ok()
 
 
-def test_halos_button_leaves_it_on_screen(halo):
+def test_halos_button_keeps_it_on_screen_like_a_tap(halo):
+    # single is a tap: an info module stays (double would go back)
     halo.open_app("uptime")
     before = halo.screen_text()
     halo.button("single")
     assert halo.screen_text() == before
+    assert not halo.sent(APP_STOP)
     halo.assert_ok()
 
 

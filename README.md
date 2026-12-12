@@ -14,8 +14,9 @@ Labs.
 Initial support for
 [Brilliant Labs Halo](https://brilliant.xyz/products/halo) is implemented.
 The phone app finds Halo, tells it from Frame, and uploads to it the menu
-and the apps that run there. It has been tried in Brilliant Labs' Halo
-emulator, not yet on a Halo. See [docs/HALO.md](docs/HALO.md).
+and the apps that run there. Tried in Brilliant Labs' Halo emulator and on
+physical Halo (upload/menu and the apps listed in
+[docs/HALO_PORT.md](docs/HALO_PORT.md)). See [docs/HALO.md](docs/HALO.md).
 
 **Support:** ask questions and report problems in the
 [support channel on Discord](https://discord.com/channels/963222352534048818/1561508870554259476).
@@ -307,6 +308,8 @@ rebuild.
   glasses.
 - [docs/HALO.md](docs/HALO.md): Brilliant Labs Halo: its hardware,
   Bluetooth and Lua next to Frame's, and what of glaz runs on it.
+- [docs/HALO_PORT.md](docs/HALO_PORT.md): Halo app port progress — what
+  changed, why Frame stays operational, what is still Frame-only.
 - [docs/DEVICES.md](docs/DEVICES.md): more than one kind of glasses: each
   file's parts for Frame and Halo, and what goes to which.
 - [flutter-glaz/README.md](flutter-glaz/README.md): the phone app.

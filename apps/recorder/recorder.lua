@@ -17,10 +17,14 @@
 -- second, so recording goes on with the screen elsewhere. Whatever the link
 -- cannot take is dropped, never kept here: there is no room for it.
 --
+-- Mic start/read/stop are the part's (Frame bit_depth; Halo adds encoder
+-- = 'pcm'). Wire protocol is the same on both.
+--
 -- Messages, Frame -> Host:
 --   REC_START [0x1F, bits, rate / 1000]  a recording begins
 --   AUDIO     [0x05, samples...]         the frame_msg audio library's codes
 --   AUDIO_END [0x06, samples...]         the last part; the recording ends
+local D = select(2, ...)
 local _M = {}
 
 _M.label = 'Recorder'
@@ -50,6 +54,7 @@ end
 -- What the microphone has gathered, sent. After stop() the firmware hands
 -- out what is left, then nil. At most two seconds' worth a call: should the
 -- link be slower than the microphone, the loop still gets its turn.
+-- Halo's read does not wait: empty means leave until the next tick.
 --
 -- Every packet is a step of the garbage collector. Left alone it waits for
 -- the heap to double, and the glasses have about 30 KB free: two or three
@@ -60,7 +65,7 @@ local function drain()
   local most = per_second * 2
   local done = 0
   while done < most do
-    local ok, s = pcall(frame.microphone.read, size)
+    local ok, s = pcall(D.read_mic, size)
     if not ok or s == nil or s == '' then return end
     done = done + #s
     if send(string.char(AUDIO) .. s) then
@@ -96,13 +101,12 @@ local function begin()
   size = frame.bluetooth.max_length() - 1
   if size % 2 == 1 then size = size - 1 end
   per_second = RATE * bits // 8
-  pcall(frame.microphone.stop)   -- left running by someone else
-  if not pcall(frame.microphone.start, { sample_rate = RATE,
-                                         bit_depth = bits }) then
+  pcall(D.stop_mic)   -- left running by someone else
+  if not pcall(D.start_mic, bits, RATE) then
     return
   end
   if not send(string.char(REC_START, bits, RATE // 1000)) then
-    pcall(frame.microphone.stop)
+    pcall(D.stop_mic)
     return
   end
   started = frame.time.utc()
@@ -112,7 +116,10 @@ end
 
 local function finish()
   if not started then return end
-  pcall(frame.microphone.stop)
+  -- Drain while still streaming first: Halo's stop() clears the ring
+  -- (Brilliant mic docs). Frame may still hand leftover after stop.
+  drain()
+  pcall(D.stop_mic)
   drain()
   send(string.char(AUDIO_END))
   started = nil

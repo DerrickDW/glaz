@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../frame/halo_speaker.dart';
 import '../frame/link.dart';
+import '../frame/model.dart';
 import '../services/services.dart';
 import '../settings.dart';
 import '../theme.dart';
@@ -78,10 +80,19 @@ class RemoteScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 28),
-        _PhotoButton(link: link, enabled: on),
+        if (Services.instance.parts.has('photo', link.model)) ...[
+          _PhotoButton(link: link, enabled: on),
+          const SizedBox(height: 12),
+        ],
+        if (Services.instance.parts.has('recorder', link.model)) ...[
+          const RecordRow(),
+          const SizedBox(height: 12),
+        ],
+        if (link.model == GlassesModel.halo) ...[
+          _HaloBeepButton(enabled: on),
+          const SizedBox(height: 12),
+        ],
         const SizedBox(height: 12),
-        const RecordRow(),
-        const SizedBox(height: 24),
         Text(
           'Up and left go back one item, down and right forward one -- the '
           'glasses scroll by tilting toward a shoulder, one axis. OK is a '
@@ -207,6 +218,45 @@ class _GestureButton extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Halo only: a short tone through the glasses' speaker (AUDIO RX or a
+/// Lua preset), to check the path before Assistant TTS uses it.
+class _HaloBeepButton extends StatefulWidget {
+  const _HaloBeepButton({required this.enabled});
+  final bool enabled;
+
+  @override
+  State<_HaloBeepButton> createState() => _HaloBeepButtonState();
+}
+
+class _HaloBeepButtonState extends State<_HaloBeepButton> {
+  bool _busy = false;
+
+  Future<void> _beep() async {
+    if (_busy || !widget.enabled) return;
+    setState(() => _busy = true);
+    HapticFeedback.selectionClick();
+    try {
+      final s = Services.instance;
+      await HaloSpeaker(s.link, s.lua).beep();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+        onPressed: widget.enabled && !_busy ? _beep : null,
+        icon: Icon(_busy ? Icons.hourglass_top : Icons.volume_up),
+        label: Text(_busy ? 'Playing...' : 'Speaker beep'),
+      );
 }
 
 /// A photo from the glasses' camera: one button, and next to it a small

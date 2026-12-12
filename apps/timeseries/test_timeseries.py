@@ -1,9 +1,10 @@
-"""Apps > Timeseries (apps/timeseries/timeseries.lua), Frame only: a photo every
-few seconds, sent to the phone. A tilt picks the interval on the scale, a
-tap starts and stops the series, and leaving a running series keeps it
-shooting in the background. Each photo goes out as PHOTO_FROM [0x1A,
-series] and the JPEG in 0x07 chunks and a final 0x08; the phone's settings
-give the size, the quality and the interval a series starts at.
+"""Apps > Timeseries (apps/timeseries/timeseries.lua): a photo every few
+seconds, sent to the phone. Frame and Halo share the module; capture is
+the part's (camera.min / glaz_cam). Layout and size-exact tests stay on
+Frame; Halo has a smoke open/start. A tilt picks the interval, a tap
+starts and stops, and leaving a running series keeps it shooting in the
+background. Each photo goes out as PHOTO_FROM [0x1A, series] and JPEG
+0x07/0x08 chunks; phone settings give size, quality and start interval.
 """
 import io
 
@@ -63,131 +64,131 @@ def start(frame, settings=None):
 
 # ---------------------------------------------------------------- where
 
-def test_goes_to_frame_only():
+def test_on_frame_and_halo():
     assert has_module("frame", "timeseries")
-    assert not has_module("halo", "timeseries")
+    assert has_module("halo", "timeseries")
 
 
 # ---------------------------------------------------------------- stopped
 
-def test_opens_stopped_at_four_seconds(glasses):
-    glasses.clear_sent()
-    glasses.open_app("timeseries")
-    assert glasses.sent(APP_START)
-    text = glasses.screen_text()
+def test_opens_stopped_at_four_seconds(frame):
+    frame.clear_sent()
+    frame.open_app("timeseries")
+    assert frame.sent(APP_START)
+    text = frame.screen_text()
     assert "1 2 [4] 8 10 20 30 40 60 s" in text
     assert "stopped, tap = start" in text
     assert "sent 0  failed 0" in text
-    glasses.screenshot("timeseries")
-    glasses.advance(10)
-    assert not photos(glasses)                   # nothing shot while stopped
-    glasses.assert_ok()
+    frame.screenshot("timeseries")
+    frame.advance(10)
+    assert not photos(frame)                   # nothing shot while stopped
+    frame.assert_ok()
 
 
-def test_a_tilt_moves_along_the_scale(glasses):
-    glasses.open_app("timeseries")
-    glasses.tilt(1)
-    assert "1 2 4 [8] 10 20 30 40 60 s" in glasses.screen_text()
-    glasses.tilt(-1)
-    glasses.tilt(-1)
-    assert "1 [2] 4 8 10 20 30 40 60 s" in glasses.screen_text()
-    glasses.assert_ok()
+def test_a_tilt_moves_along_the_scale(frame):
+    frame.open_app("timeseries")
+    frame.tilt(1)
+    assert "1 2 4 [8] 10 20 30 40 60 s" in frame.screen_text()
+    frame.tilt(-1)
+    frame.tilt(-1)
+    assert "1 [2] 4 8 10 20 30 40 60 s" in frame.screen_text()
+    frame.assert_ok()
 
 
-def test_the_scale_stops_at_its_ends(glasses):
-    glasses.open_app("timeseries")
+def test_the_scale_stops_at_its_ends(frame):
+    frame.open_app("timeseries")
     for _ in range(4):
-        glasses.tilt(-1)
-    assert chosen(glasses) == 1
+        frame.tilt(-1)
+    assert chosen(frame) == 1
     for _ in range(len(SCALE) + 2):
-        glasses.tilt(1)
-    assert chosen(glasses) == 60
-    assert "[60] s" in glasses.screen_text()
-    glasses.assert_ok()
+        frame.tilt(1)
+    assert chosen(frame) == 60
+    assert "[60] s" in frame.screen_text()
+    frame.assert_ok()
 
 
-def test_the_remote_tilts_too(glasses):
-    glasses.open_app("timeseries")
-    glasses.remote(2, 1)
-    assert chosen(glasses) == 8
-    glasses.remote(2, 255)
-    glasses.remote(2, 255)
-    assert chosen(glasses) == 2
-    glasses.assert_ok()
+def test_the_remote_tilts_too(frame):
+    frame.open_app("timeseries")
+    frame.remote(2, 1)
+    assert chosen(frame) == 8
+    frame.remote(2, 255)
+    frame.remote(2, 255)
+    assert chosen(frame) == 2
+    frame.assert_ok()
 
 
-def test_left_stopped_it_stops(glasses):
-    glasses.open_app("timeseries")
-    glasses.clear_sent()
-    glasses.tap(2)
-    assert glasses.sent(APP_STOP)
-    assert not glasses.sent(APP_BACKGROUND)
-    glasses.assert_ok()
+def test_left_stopped_it_stops(frame):
+    frame.open_app("timeseries")
+    frame.clear_sent()
+    frame.tap(2)
+    assert frame.sent(APP_STOP)
+    assert not frame.sent(APP_BACKGROUND)
+    frame.assert_ok()
 
 
-def test_left_alone_while_stopped_it_closes(glasses):
-    glasses.open_app("timeseries")
-    glasses.clear_sent()
-    glasses.advance(APP_TIMEOUT + 1)
-    assert glasses.sent(APP_STOP)
-    assert "stopped" not in glasses.screen_text()
-    glasses.assert_ok()
+def test_left_alone_while_stopped_it_closes(frame):
+    frame.open_app("timeseries")
+    frame.clear_sent()
+    frame.advance(APP_TIMEOUT + 1)
+    assert frame.sent(APP_STOP)
+    assert "stopped" not in frame.screen_text()
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- shooting
 
-def test_a_tap_starts_after_the_exposure_settles(glasses):
-    start(glasses)
-    text = glasses.screen_text()
+def test_a_tap_starts_after_the_exposure_settles(frame):
+    start(frame)
+    text = frame.screen_text()
     assert "next in 2s, tap = stop" in text      # 1.5 s of auto exposure
     assert "sent 0  failed 0" in text
-    assert not photos(glasses)
-    glasses.advance(FIRST)
-    shots = photos(glasses)
+    assert not photos(frame)
+    frame.advance(FIRST)
+    shots = photos(frame)
     assert len(shots) == 1
     series, jpeg = shots[0]
     assert 1 <= series <= 255
     assert size(jpeg) == (512, 512)              # the default size
-    assert "sent 1  failed 0" in glasses.screen_text()
-    glasses.screenshot("timeseries-running")
-    glasses.assert_ok()
+    assert "sent 1  failed 0" in frame.screen_text()
+    frame.screenshot("timeseries-running")
+    frame.assert_ok()
 
 
-def test_photo_from_comes_before_each_photo(glasses):
-    start(glasses)
-    glasses.advance(FIRST)
-    codes = [m[0] for m in glasses.sent() if m[0] in (PHOTO_FROM, CHUNK, END)]
+def test_photo_from_comes_before_each_photo(frame):
+    start(frame)
+    frame.advance(FIRST)
+    codes = [m[0] for m in frame.sent() if m[0] in (PHOTO_FROM, CHUNK, END)]
     assert codes[0] == PHOTO_FROM
     assert codes[-1] == END
     assert codes.count(PHOTO_FROM) == codes.count(END) == 1
     # each chunk fits Bluetooth's max_length()
-    assert all(len(m) <= 246 for m in glasses.sent(CHUNK))
-    glasses.assert_ok()
+    assert all(len(m) <= 246 for m in frame.sent(CHUNK))
+    frame.assert_ok()
 
 
-def test_a_photo_every_interval(glasses):
-    start(glasses)
-    glasses.advance(FIRST)
-    assert len(photos(glasses)) == 1
-    glasses.advance(4)
-    assert len(photos(glasses)) == 2
-    glasses.advance(4 * 5)
-    assert len(photos(glasses)) == 7
-    assert "sent 7  failed 0" in glasses.screen_text()
-    assert len({s for s, _ in photos(glasses)}) == 1   # one series
-    glasses.assert_ok()
+def test_a_photo_every_interval(frame):
+    start(frame)
+    frame.advance(FIRST)
+    assert len(photos(frame)) == 1
+    frame.advance(4)
+    assert len(photos(frame)) == 2
+    frame.advance(4 * 5)
+    assert len(photos(frame)) == 7
+    assert "sent 7  failed 0" in frame.screen_text()
+    assert len({s for s, _ in photos(frame)}) == 1   # one series
+    frame.assert_ok()
 
 
-def test_the_countdown_runs_to_the_next_shot(glasses):
-    glasses.open_app("timeseries")
-    glasses.tilt(1)
-    glasses.tilt(1)                              # 10 s
-    glasses.tap(1, settle=0.8)
-    glasses.advance(FIRST)                         # the first shot
-    assert "next in 10s" in glasses.screen_text()
-    glasses.advance(3)
-    assert "next in 7s" in glasses.screen_text()
-    glasses.assert_ok()
+def test_the_countdown_runs_to_the_next_shot(frame):
+    frame.open_app("timeseries")
+    frame.tilt(1)
+    frame.tilt(1)                              # 10 s
+    frame.tap(1, settle=0.8)
+    frame.advance(FIRST)                         # the first shot
+    assert "next in 10s" in frame.screen_text()
+    frame.advance(3)
+    assert "next in 7s" in frame.screen_text()
+    frame.assert_ok()
 
 
 def test_a_second_tap_stops_and_the_camera_sleeps(frame):
@@ -204,123 +205,123 @@ def test_a_second_tap_stops_and_the_camera_sleeps(frame):
     frame.assert_ok()
 
 
-def test_a_new_series_starts_counting_again(glasses):
-    start(glasses)
-    glasses.advance(FIRST + 4)
-    first = {s for s, _ in photos(glasses)}
-    glasses.tap(1)
-    assert "sent 2  failed 0" in glasses.screen_text()
-    glasses.advance(37)                          # the clock decides the number
-    glasses.clear_sent()
-    glasses.tap(1, settle=0.8)
-    assert "sent 0  failed 0" in glasses.screen_text()
-    glasses.advance(FIRST)
-    second = {s for s, _ in photos(glasses)}
+def test_a_new_series_starts_counting_again(frame):
+    start(frame)
+    frame.advance(FIRST + 4)
+    first = {s for s, _ in photos(frame)}
+    frame.tap(1)
+    assert "sent 2  failed 0" in frame.screen_text()
+    frame.advance(37)                          # the clock decides the number
+    frame.clear_sent()
+    frame.tap(1, settle=0.8)
+    assert "sent 0  failed 0" in frame.screen_text()
+    frame.advance(FIRST)
+    second = {s for s, _ in photos(frame)}
     assert len(first) == len(second) == 1
     assert first != second                       # another folder on the phone
-    glasses.assert_ok()
+    frame.assert_ok()
 
 
-def test_a_shorter_interval_does_not_wait_out_the_longer(glasses):
-    glasses.open_app("timeseries")
+def test_a_shorter_interval_does_not_wait_out_the_longer(frame):
+    frame.open_app("timeseries")
     for _ in range(4):
-        glasses.tilt(1)                          # 30 s
-    glasses.tap(1, settle=0.8)
-    glasses.advance(FIRST)
-    assert len(photos(glasses)) == 1
-    assert "next in 30s" in glasses.screen_text()
+        frame.tilt(1)                          # 30 s
+    frame.tap(1, settle=0.8)
+    frame.advance(FIRST)
+    assert len(photos(frame)) == 1
+    assert "next in 30s" in frame.screen_text()
     for _ in range(4):
-        glasses.tilt(-1)                         # 4 s
-    assert chosen(glasses) == 4
-    text = glasses.screen_text()
+        frame.tilt(-1)                         # 4 s
+    assert chosen(frame) == 4
+    text = frame.screen_text()
     assert "next in 4s" in text or "next in 3s" in text
-    glasses.advance(4.5)
-    assert len(photos(glasses)) == 2
-    glasses.assert_ok()
+    frame.advance(4.5)
+    assert len(photos(frame)) == 2
+    frame.assert_ok()
 
 
-def test_a_longer_interval_counts_from_the_next_shot(glasses):
-    start(glasses)
-    glasses.advance(FIRST)                       # a shot, the next in 4 s
-    glasses.tilt(1)                              # 8 s
-    glasses.advance(2.0)
-    assert len(photos(glasses)) == 1
-    glasses.advance(1.0)                         # the shot already due
-    assert len(photos(glasses)) == 2
-    glasses.advance(7.0)
-    assert len(photos(glasses)) == 2
-    glasses.advance(1.0)                         # 8 s after it
-    assert len(photos(glasses)) == 3
-    glasses.assert_ok()
+def test_a_longer_interval_counts_from_the_next_shot(frame):
+    start(frame)
+    frame.advance(FIRST)                       # a shot, the next in 4 s
+    frame.tilt(1)                              # 8 s
+    frame.advance(2.0)
+    assert len(photos(frame)) == 1
+    frame.advance(1.0)                         # the shot already due
+    assert len(photos(frame)) == 2
+    frame.advance(7.0)
+    assert len(photos(frame)) == 2
+    frame.advance(1.0)                         # 8 s after it
+    assert len(photos(frame)) == 3
+    frame.assert_ok()
 
 
-def test_at_one_second_it_keeps_up(glasses):
-    glasses.open_app("timeseries")
-    glasses.tilt(-1)
-    glasses.tilt(-1)
-    glasses.clear_sent()
-    glasses.tap(1, settle=0.8)
-    glasses.advance(FIRST + 10)
+def test_at_one_second_it_keeps_up(frame):
+    frame.open_app("timeseries")
+    frame.tilt(-1)
+    frame.tilt(-1)
+    frame.clear_sent()
+    frame.tap(1, settle=0.8)
+    frame.advance(FIRST + 10)
     # one a second, give or take a tick; never a burst of the backlog
-    assert 10 <= len(photos(glasses)) <= 12
-    glasses.assert_ok()
+    assert 10 <= len(photos(frame)) <= 12
+    frame.assert_ok()
 
 
-def test_a_running_series_is_not_closed_by_the_timeout(glasses):
-    start(glasses)
-    glasses.clear_sent()
-    glasses.advance(APP_TIMEOUT + 2)
-    assert glasses.sent(APP_BACKGROUND)          # off screen, not stopped
-    assert not glasses.sent(APP_STOP)
-    before = len(photos(glasses))
-    glasses.advance(8)
-    assert len(photos(glasses)) >= before + 2
-    glasses.assert_ok()
+def test_a_running_series_is_not_closed_by_the_timeout(frame):
+    start(frame)
+    frame.clear_sent()
+    frame.advance(APP_TIMEOUT + 2)
+    assert frame.sent(APP_BACKGROUND)          # off screen, not stopped
+    assert not frame.sent(APP_STOP)
+    before = len(photos(frame))
+    frame.advance(8)
+    assert len(photos(frame)) >= before + 2
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- background
 
-def test_left_running_it_shoots_in_the_background(glasses):
-    start(glasses)
-    glasses.advance(FIRST)
-    glasses.clear_sent()
-    glasses.tap(2)
-    assert glasses.sent(APP_BACKGROUND)
-    assert not glasses.sent(APP_STOP)
-    glasses.advance(40)
-    assert 9 <= len(photos(glasses)) <= 11       # every 4 s, on whole seconds
-    glasses.open_app("timeseries")
-    text = glasses.screen_text()
+def test_left_running_it_shoots_in_the_background(frame):
+    start(frame)
+    frame.advance(FIRST)
+    frame.clear_sent()
+    frame.tap(2)
+    assert frame.sent(APP_BACKGROUND)
+    assert not frame.sent(APP_STOP)
+    frame.advance(40)
+    assert 9 <= len(photos(frame)) <= 11       # every 4 s, on whole seconds
+    frame.open_app("timeseries")
+    text = frame.screen_text()
     assert "tap = stop" in text
     sent = int(text.split("sent ")[1].split()[0])
     assert sent >= 10
-    glasses.assert_ok()
+    frame.assert_ok()
 
 
-def test_stopped_from_the_background_view_it_quits(glasses):
-    start(glasses)
-    glasses.tap(2)
-    glasses.open_app("timeseries")
-    glasses.tap(1)                               # stop
-    glasses.clear_sent()
-    glasses.tap(2)
-    assert glasses.sent(APP_STOP)
-    glasses.advance(20)
-    assert not photos(glasses)
-    glasses.assert_ok()
+def test_stopped_from_the_background_view_it_quits(frame):
+    start(frame)
+    frame.tap(2)
+    frame.open_app("timeseries")
+    frame.tap(1)                               # stop
+    frame.clear_sent()
+    frame.tap(2)
+    assert frame.sent(APP_STOP)
+    frame.advance(20)
+    assert not photos(frame)
+    frame.assert_ok()
 
 
-def test_closed_it_opens_again_from_the_start(glasses):
-    start(glasses)
-    glasses.tilt(1)                              # 8 s
-    glasses.advance(FIRST)
-    glasses.tap(1)                               # stop
-    assert "sent 1" in glasses.screen_text()
-    glasses.tap(2)                               # and closed: dropped
-    glasses.open_app("timeseries")
-    assert chosen(glasses) == 4
-    assert "sent 0  failed 0" in glasses.screen_text()
-    glasses.assert_ok()
+def test_closed_it_opens_again_from_the_start(frame):
+    start(frame)
+    frame.tilt(1)                              # 8 s
+    frame.advance(FIRST)
+    frame.tap(1)                               # stop
+    assert "sent 1" in frame.screen_text()
+    frame.tap(2)                               # and closed: dropped
+    frame.open_app("timeseries")
+    assert chosen(frame) == 4
+    assert "sent 0  failed 0" in frame.screen_text()
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- no host
@@ -364,50 +365,50 @@ def test_a_failed_shot_is_counted_and_the_camera_woken(frame):
 
 # ---------------------------------------------------------------- settings
 
-def test_the_phone_sets_where_a_series_starts(glasses):
-    start(glasses, {"timeseries.interval": "10"})
-    assert chosen(glasses) == 10
-    glasses.advance(FIRST + 10)
-    assert len(photos(glasses)) == 2
-    glasses.tilt(1)                              # tilt still changes it
-    assert chosen(glasses) == 20
-    glasses.assert_ok()
+def test_the_phone_sets_where_a_series_starts(frame):
+    start(frame, {"timeseries.interval": "10"})
+    assert chosen(frame) == 10
+    frame.advance(FIRST + 10)
+    assert len(photos(frame)) == 2
+    frame.tilt(1)                              # tilt still changes it
+    assert chosen(frame) == 20
+    frame.assert_ok()
 
 
-def test_an_interval_off_the_scale_is_ignored(glasses):
-    start(glasses, {"timeseries.interval": "137"})
-    assert chosen(glasses) == 4
-    glasses.assert_ok()
+def test_an_interval_off_the_scale_is_ignored(frame):
+    start(frame, {"timeseries.interval": "137"})
+    assert chosen(frame) == 4
+    frame.assert_ok()
 
 
-def test_a_new_size_applies_from_the_next_shot(glasses):
-    start(glasses)
-    glasses.advance(FIRST)
-    glasses.settings({"timeseries.resolution": "200"})
-    glasses.advance(4)
-    first, second = photos(glasses)
+def test_a_new_size_applies_from_the_next_shot(frame):
+    start(frame)
+    frame.advance(FIRST)
+    frame.settings({"timeseries.resolution": "200"})
+    frame.advance(4)
+    first, second = photos(frame)
     assert size(first[1]) == (512, 512)
     assert size(second[1]) == (200, 200)
     assert first[0] == second[0]                 # the same series
-    glasses.assert_ok()
+    frame.assert_ok()
 
 
-def test_the_phone_sets_the_size(glasses):
-    start(glasses, {"timeseries.resolution": "300"})
-    glasses.advance(FIRST)
-    assert size(photos(glasses)[0][1]) == (300, 300)
-    glasses.assert_ok()
+def test_the_phone_sets_the_size(frame):
+    start(frame, {"timeseries.resolution": "300"})
+    frame.advance(FIRST)
+    assert size(photos(frame)[0][1]) == (300, 300)
+    frame.assert_ok()
 
 
 @pytest.mark.parametrize("bad", ["137", "98", "722", "300.5", "big"])
-def test_a_size_the_camera_cannot_take_falls_back(glasses, bad):
-    start(glasses, {"timeseries.resolution": bad})
-    glasses.advance(FIRST)
-    shots = photos(glasses)
+def test_a_size_the_camera_cannot_take_falls_back(frame, bad):
+    start(frame, {"timeseries.resolution": bad})
+    frame.advance(FIRST)
+    shots = photos(frame)
     assert len(shots) == 1
     assert size(shots[0][1]) == (512, 512)
-    assert "failed 0" in glasses.screen_text()
-    glasses.assert_ok()
+    assert "failed 0" in frame.screen_text()
+    frame.assert_ok()
 
 
 def jpeg_at(frame, settings):
@@ -442,63 +443,63 @@ def test_every_quality_of_the_camera_is_taken(frame):
 
 
 @pytest.mark.parametrize("res", [100, 720])
-def test_the_ends_of_the_size_range_are_taken(glasses, res):
-    start(glasses, {"timeseries.resolution": str(res)})
-    glasses.advance(FIRST)
-    assert size(photos(glasses)[0][1]) == (res, res)
-    glasses.assert_ok()
+def test_the_ends_of_the_size_range_are_taken(frame, res):
+    start(frame, {"timeseries.resolution": str(res)})
+    frame.advance(FIRST)
+    assert size(photos(frame)[0][1]) == (res, res)
+    frame.assert_ok()
 
 
 @pytest.mark.parametrize("value", ["1", "60"])
-def test_the_phone_interval_at_the_ends_of_the_scale(glasses, value):
-    start(glasses, {"timeseries.interval": value})
-    assert chosen(glasses) == int(value)
-    glasses.assert_ok()
+def test_the_phone_interval_at_the_ends_of_the_scale(frame, value):
+    start(frame, {"timeseries.interval": value})
+    assert chosen(frame) == int(value)
+    frame.assert_ok()
 
 
-def test_the_phone_interval_wins_over_a_tilt_before_the_start(glasses):
+def test_the_phone_interval_wins_over_a_tilt_before_the_start(frame):
     # the phone sends every setting, the default interval too; a series
     # starts at it, whatever was tilted to before
-    glasses.settings({"timeseries.interval": "4"})
-    glasses.open_app("timeseries")
-    glasses.tilt(1)                              # 8 s
-    glasses.tap(1, settle=0.8)
-    assert chosen(glasses) == 4
-    glasses.assert_ok()
+    frame.settings({"timeseries.interval": "4"})
+    frame.open_app("timeseries")
+    frame.tilt(1)                              # 8 s
+    frame.tap(1, settle=0.8)
+    assert chosen(frame) == 4
+    frame.assert_ok()
 
 
-def test_without_a_phone_interval_a_tilt_before_the_start_holds(glasses):
-    glasses.open_app("timeseries")
-    glasses.tilt(1)                              # 8 s
-    glasses.tap(1, settle=0.8)
-    assert chosen(glasses) == 8
-    glasses.assert_ok()
+def test_without_a_phone_interval_a_tilt_before_the_start_holds(frame):
+    frame.open_app("timeseries")
+    frame.tilt(1)                              # 8 s
+    frame.tap(1, settle=0.8)
+    assert chosen(frame) == 8
+    frame.assert_ok()
 
 
 # ---------------------------------------------------------------- more
 
-def test_the_screen_reads_scale_status_counts(glasses):
-    glasses.open_app("timeseries")
-    lines = glasses.screen_text().splitlines()
+def test_the_screen_reads_scale_status_counts(frame):
+    frame.open_app("timeseries")
+    lines = frame.screen_text().splitlines()
     assert "Time series" in lines[0]             # the breadcrumb
     body = lines[lines.index("1 2 [4] 8 10 20 30 40 60 s"):]
     assert body == ["1 2 [4] 8 10 20 30 40 60 s", "stopped, tap = start",
                     "sent 0  failed 0"]
-    glasses.assert_ok()
+    frame.assert_ok()
 
 
-def test_the_remote_taps_too(glasses):
-    glasses.open_app("timeseries")
-    glasses.clear_sent()
-    glasses.remote(1, 1, settle=0.8)
-    assert "tap = stop" in glasses.screen_text()
-    glasses.advance(FIRST)
-    assert len(photos(glasses)) == 1
-    glasses.remote(1, 1)
-    assert "stopped, tap = start" in glasses.screen_text()
-    glasses.advance(10)
-    assert len(photos(glasses)) == 1
-    glasses.assert_ok()
+def test_the_remote_taps_too(frame):
+    frame.open_app("timeseries")
+    frame.clear_sent()
+    frame.remote(1, 1, settle=0.8)
+    assert "tap = stop" in frame.screen_text()
+    frame.advance(FIRST)
+    assert len(photos(frame)) == 1
+    frame.remote(1, 1)
+    assert "stopped, tap = start" in frame.screen_text()
+    frame.advance(10)
+    assert len(photos(frame)) == 1
+    frame.assert_ok()
 
 
 def test_the_series_number_comes_from_the_clock(frame):
@@ -514,15 +515,15 @@ def test_the_series_number_comes_from_the_clock(frame):
     frame.assert_ok()
 
 
-def test_stopped_while_warming_up_nothing_is_shot(glasses):
-    start(glasses)
-    glasses.tap(1)                               # before the 1.5 s are up
-    assert "stopped, tap = start" in glasses.screen_text()
-    glasses.advance(20)
-    assert not glasses.sent(PHOTO_FROM)
-    assert not photos(glasses)
-    assert "sent 0  failed 0" in glasses.screen_text()
-    glasses.assert_ok()
+def test_stopped_while_warming_up_nothing_is_shot(frame):
+    start(frame)
+    frame.tap(1)                               # before the 1.5 s are up
+    assert "stopped, tap = start" in frame.screen_text()
+    frame.advance(20)
+    assert not frame.sent(PHOTO_FROM)
+    assert not photos(frame)
+    assert "sent 0  failed 0" in frame.screen_text()
+    frame.assert_ok()
 
 
 def test_a_start_wakes_the_camera(frame):
@@ -574,17 +575,17 @@ def test_in_the_background_without_a_host_it_waits_awake(frame):
     frame.assert_ok()
 
 
-def test_a_new_menu_from_the_phone_stops_the_series(glasses):
-    start(glasses)
-    glasses.advance(FIRST)
-    glasses.tap(2)                               # into the background
-    glasses.clear_sent()
-    glasses.send(MENU_SET, "Coffee\nTea")
-    assert glasses.sent(APP_STOP)
-    glasses.advance(20)
-    assert not photos(glasses)
-    assert glasses.emu._camera_awake is False
-    glasses.assert_ok()
+def test_a_new_menu_from_the_phone_stops_the_series(frame):
+    start(frame)
+    frame.advance(FIRST)
+    frame.tap(2)                               # into the background
+    frame.clear_sent()
+    frame.send(MENU_SET, "Coffee\nTea")
+    assert frame.sent(APP_STOP)
+    frame.advance(20)
+    assert not photos(frame)
+    assert frame.emu._camera_awake is False
+    frame.assert_ok()
 
 
 def test_the_hosts_break_stops_the_series(frame):
@@ -649,32 +650,32 @@ def test_a_start_255_s_after_closing_is_still_a_new_series(frame):
     frame.assert_ok()
 
 
-def test_a_tilt_past_the_end_while_shooting_keeps_the_rhythm(glasses):
-    start(glasses, {"timeseries.interval": "60"})
-    glasses.advance(FIRST)
-    assert len(photos(glasses)) == 1
-    glasses.tilt(1)                              # nothing past 60
-    glasses.tilt(1)
-    assert chosen(glasses) == 60
-    glasses.advance(55)
-    assert len(photos(glasses)) == 1
-    glasses.advance(6)
-    assert len(photos(glasses)) == 2
-    glasses.assert_ok()
+def test_a_tilt_past_the_end_while_shooting_keeps_the_rhythm(frame):
+    start(frame, {"timeseries.interval": "60"})
+    frame.advance(FIRST)
+    assert len(photos(frame)) == 1
+    frame.tilt(1)                              # nothing past 60
+    frame.tilt(1)
+    assert chosen(frame) == 60
+    frame.advance(55)
+    assert len(photos(frame)) == 1
+    frame.advance(6)
+    assert len(photos(frame)) == 2
+    frame.assert_ok()
 
 
-def test_rapid_start_stop_start_shoots_one_series(glasses):
-    glasses.open_app("timeseries")
-    glasses.clear_sent()
+def test_rapid_start_stop_start_shoots_one_series(frame):
+    frame.open_app("timeseries")
+    frame.clear_sent()
     for _ in range(3):                           # start, stop, start
-        glasses.tap(1, settle=0.8)
-    assert "tap = stop" in glasses.screen_text()
-    glasses.advance(FIRST + 4)
-    shots = photos(glasses)
+        frame.tap(1, settle=0.8)
+    assert "tap = stop" in frame.screen_text()
+    frame.advance(FIRST + 4)
+    shots = photos(frame)
     assert len(shots) == 2
     assert len({s for s, _ in shots}) == 1
-    assert "sent 2  failed 0" in glasses.screen_text()
-    glasses.assert_ok()
+    assert "sent 2  failed 0" in frame.screen_text()
+    frame.assert_ok()
 
 
 def test_the_link_lost_mid_series_keeps_the_counts(frame):
@@ -702,3 +703,15 @@ def test_asleep_while_shooting_the_series_stops(frame):
     frame.advance(20)
     assert not photos(frame)
     frame.assert_ok()
+
+
+def test_halo_opens_and_can_start(halo):
+    halo.clear_sent()
+    halo.open_app("timeseries")
+    assert halo.sent(APP_START)
+    assert "Time series" in halo.screen_text() or "stopped" in halo.screen_text()
+    halo.tap(1)
+    halo.advance(2)
+    assert "tap = stop" in halo.screen_text() or "next in" in halo.screen_text()
+    halo.assert_ok()
+

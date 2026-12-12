@@ -7,7 +7,7 @@ leave it.
 
 ## Screenshots
 
-Frame (Time series is Frame's only):
+Frame (Halo has the same module; layout screenshots are Frame's):
 
 ![Frame](screens/frame.png)
 

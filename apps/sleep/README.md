@@ -6,7 +6,7 @@ connected, or while an app runs in the background.
 
 ## Screenshots
 
-Frame (Sleep is Frame's only):
+Frame and Halo (empty Halo part; deep sleep is the shell's `D.sleep`):
 
 ![Frame](screens/frame.png)
 

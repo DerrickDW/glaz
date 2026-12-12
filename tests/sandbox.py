@@ -48,6 +48,9 @@ def files(device: str) -> dict[str, Path]:
 
     out = {}
     for p in sorted((ROOT / "flutter-glaz/assets/lua/lib").glob("*.lua")):
+        # camera.min is Frame's only; Halo uses glaz_cam (upload.dart)
+        if device == "halo" and p.name == "camera.min.lua":
+            continue
         out[p.name] = p
     for p in sorted(APP.glob("*.lua")):
         if stem(p) == "glaz":
