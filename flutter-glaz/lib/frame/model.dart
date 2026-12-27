@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import 'font.dart';
+
 /// Which Brilliant Labs glasses the link holds (docs/HALO.md).
 ///
 /// Frame and Halo share the Lua service (7a230001-...), so the scan in
@@ -49,4 +53,33 @@ enum GlassesModel {
   /// Whether its require() loads bytecode. Halo's loads text only
   /// (lua_file.c in halo-firmware), so Upload sends it source.
   bool get loadsBytecode => this == frame;
+
+  /// A line of a module's text on these glasses, for the phone to wrap
+  /// it before sending: on Frame [framePx] of its font, the module's own
+  /// width from where it draws; on Halo [haloColumns], whatever the module.
+  LineRoom line(int framePx) => switch (this) {
+    frame => LineRoom.px(framePx),
+    halo => const LineRoom.columns(haloColumns),
+  };
+
+  /// Halo's round screen as glaz/glaz.halo.lua lays text out on it: the
+  /// circle inside its edge, the size of a row's font, and the tops of the
+  /// five rows under the top bar (D.layout: top_y 62, row_h 30).
+  static const haloCentre = 128, haloRadius = 118, haloFont = 16;
+  static const haloRows = [62, 92, 122, 152, 182];
+
+  /// D.fit in glaz/glaz.halo.lua: how many characters of [size] px fit on
+  /// Halo's line whose top is [y], inside the circle.
+  static int haloFit(int y, [int size = haloFont]) {
+    final d = max((y - haloCentre).abs(), (y + size - haloCentre).abs());
+    if (d >= haloRadius) return 0;
+    final half = sqrt(haloRadius * haloRadius - d * d);
+    return max(((2 * half - 8) / size).floor(), 0);
+  }
+
+  /// Characters a line of a module's text holds on Halo: [haloFit] of the
+  /// narrowest of [haloRows], the top and bottom ones, since lines scroll
+  /// through every row and Halo centres each where it lands. A test keeps
+  /// it equal to the narrowest row's.
+  static const haloColumns = 11;
 }

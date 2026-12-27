@@ -1571,7 +1571,14 @@ every screen it draws; Frame's ignores them:
 ```
 glaz.accent=SKYBLUE   -- a palette name: the breadcrumb, the cursor's bar, the ring
 glaz.ring=off         -- on: a thin ring in the accent round the screen's edge
+glaz.pan_x=0          -- the picture's offset for the wearer's eye, -50..50
+glaz.pan_y=0
 ```
+
+The offset is the one setting not read at every screen: glaz.lua calls
+`D.pan` once `D.pref` is there and after every `SETTINGS_SET`, and Halo's
+part hands it to `display.set_pan`. Frame has no pan; its `D.pan` does
+nothing.
 
 Values are UTF-8 (a city may
 be in Cyrillic, and is shown as it is); a module that cuts one counts

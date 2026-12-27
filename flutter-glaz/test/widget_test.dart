@@ -7,8 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/main.dart';
 import 'package:glaz/screens/agent_screen.dart';
+import 'package:glaz/screens/app_settings_screen.dart';
 import 'package:glaz/screens/menu_screen.dart';
 import 'package:glaz/services/agent.dart';
+import 'package:glaz/services/module_settings.dart';
 import 'package:glaz/services/services.dart';
 
 /// A phone's window: the tabs at the bottom, not in the wide rail.
@@ -319,5 +321,35 @@ void main() {
     await tester.pump();
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
+  });
+
+  testWidgets('the picture offset: two sliders, and back to the middle', (
+    tester,
+  ) async {
+    // tall enough for the whole page: the offset is below Halo's colours
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final settings = Services.instance.settings;
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AppSettingsScreen())),
+    );
+    expect(find.text('Picture offset'), findsOneWidget);
+    final sliders = find.byType(Slider);
+    expect(sliders, findsNWidgets(2));
+    final centre = find.widgetWithText(TextButton, 'Centre');
+    expect(tester.widget<TextButton>(centre).onPressed, null);
+
+    await tester.drag(sliders.first, const Offset(60, 0));
+    await tester.drag(sliders.last, const Offset(-60, 0));
+    await tester.pump();
+    expect(settings.panX, greaterThan(0));
+    expect(settings.panY, lessThan(0));
+    expect(find.text('${settings.panX}'), findsOneWidget);
+
+    await tester.tap(centre);
+    await tester.pump();
+    expect((settings.panX, settings.panY), (0, 0));
+    await tester.pump(SettingsSync.debounce); // the glasses' sync waits
   });
 }

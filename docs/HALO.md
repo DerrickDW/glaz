@@ -181,7 +181,14 @@ What has a Halo part (docs/DEVICES.md):
   30 px apart, around the middle where the circle is widest. Each line is
   centred and cut to the circle's width at its height (`fit()`): 11
   characters on the top and bottom rows, 13 or 14 in the middle, so
-  notifications wrap at 11. Above the rows go the clock and battery (8 px)
+  notifications wrap at 11. The phone wraps what it sends Halo at 11
+  too -- Translate's log, a notification opened, Gemini's pages -- where
+  Frame gets lines as wide as its font draws them (`GlassesModel.line`
+  in `lib/frame/model.dart`); the cut on the glasses is only a fallback.
+  The picture can be moved by up to 50 each way for the wearer's eye
+  (monkey-glaz > More > Settings > Display on the phone, `glaz.pan_x` and
+  `glaz.pan_y` in `SETTINGS_SET`), with `display.set_pan` at start and
+  on each change (`D.pan`; Frame's does nothing). Above the rows go the clock and battery (8 px)
   and the breadcrumb; below them, Frame's icons as bitmaps. Palette names
   become the same colours as numbers. Text is folded to printable ASCII.
   Colour: the menu row under the cursor sits on a bar with round ends

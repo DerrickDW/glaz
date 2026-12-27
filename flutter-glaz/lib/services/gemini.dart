@@ -64,9 +64,12 @@ class GemLine {
 
 /// A page cut into lines for the glasses, and where its links go.
 class GemPage {
-  GemPage(this.url, this.lines, this.links);
+  GemPage(this.url, this.lines, this.links, [this.room = frameLine]);
   final String url;
   final List<GemLine> lines;
+
+  /// The line it was wrapped to.
+  final LineRoom room;
 
   /// links[n - 1] is where link n goes.
   final List<String> links;
@@ -85,10 +88,13 @@ const homeUrl = 'about:home';
 const backLink = 0;
 const homeLink = 65535;
 
-/// The width a line may take on the glasses, in px: from where
+/// The width a line may take on Frame, in px: from where
 /// apps/gemini/gemini.lua draws text (TEXT_X) to the screen's right edge, less
 /// a little.
 const lineWidth = 530;
+
+/// A line on Frame; GlassesModel.line gives the glasses' own.
+const frameLine = LineRoom.px(lineWidth);
 
 /// Fetches [uri] from its Gemini server: TLS on port 1965, the URL and
 /// CRLF, then a header line and the body. Any certificate is taken: Gemini
@@ -130,9 +136,11 @@ Future<GeminiReply> fetchGemini(Uri uri, {Duration? timeout}) async {
 }
 
 /// Lines for the glasses from a page's parts, added one by one: wrapped
-/// to [lineWidth], what the font lacks given a look-alike, one empty line
+/// to [room], what the font lacks given a look-alike, one empty line
 /// at most between blocks, none at the ends.
 class _Lines {
+  _Lines(this.room);
+  final LineRoom room;
   final lines = <GemLine>[];
   final links = <String>[];
 
@@ -143,17 +151,13 @@ class _Lines {
   }
 
   void add(String kind, String text, {int? link, String indent = ''}) {
-    for (final l in wrapToWidth(forGlasses(text), lineWidth, indent: indent)) {
+    for (final l in room.wrap(forGlasses(text), indent: indent)) {
       lines.add(GemLine(kind, l, link));
     }
   }
 
   void pre(String text) {
-    final l = cutToWidth(
-      forGlasses(text).replaceAll('\t', '  '),
-      lineWidth,
-      mark: false,
-    );
+    final l = room.cut(forGlasses(text).replaceAll('\t', '  '), mark: false);
     lines.add(GemLine('P', l));
   }
 
@@ -175,9 +179,15 @@ String shortUrl(String url) =>
     url.replaceFirst(RegExp(r'^gemini://'), '').replaceFirst(RegExp(r'/$'), '');
 
 /// [text], gemtext from [base], as lines for the glasses (docs/PROTOCOL.md,
-/// "Gemini"): '< back' and where it is first, '< back' and 'home' last.
-GemPage gemtextPage(String base, String text, {bool plain = false}) {
-  final out = _Lines();
+/// "Gemini"): '< back' and where it is first, '< back' and 'home' last;
+/// wrapped to [room].
+GemPage gemtextPage(
+  String base,
+  String text, {
+  bool plain = false,
+  LineRoom room = frameLine,
+}) {
+  final out = _Lines(room);
   _top(out, base);
   var pre = false;
   final uri = Uri.parse(base);
@@ -220,8 +230,13 @@ GemPage gemtextPage(String base, String text, {bool plain = false}) {
 }
 
 /// A page that only says something: an error, a redirect gone wrong.
-GemPage notePage(String base, String title, [String text = '']) {
-  final out = _Lines();
+GemPage notePage(
+  String base,
+  String title, [
+  String text = '',
+  LineRoom room = frameLine,
+]) {
+  final out = _Lines(room);
   _top(out, base);
   out.add('H', title);
   if (text.isNotEmpty) out.add('T', text);
@@ -229,15 +244,15 @@ GemPage notePage(String base, String title, [String text = '']) {
 }
 
 /// The bookmarks, as the home page.
-GemPage homePage(List<Bookmark> bookmarks) {
-  final out = _Lines();
+GemPage homePage(List<Bookmark> bookmarks, {LineRoom room = frameLine}) {
+  final out = _Lines(room);
   out.add('H', 'Bookmarks');
   for (final b in bookmarks) {
     if (b.url.trim().isEmpty) continue;
     out.link(b.url.trim(), b.title.trim().isEmpty ? shortUrl(b.url) : b.title);
   }
   if (out.links.isEmpty) out.add('T', 'None yet: monkey-glaz > Menu > Gemini.');
-  return GemPage(homeUrl, out.done(), out.links);
+  return GemPage(homeUrl, out.done(), out.links, room);
 }
 
 void _top(_Lines out, String base) {
@@ -252,7 +267,7 @@ GemPage _withEnd(_Lines out, String base) {
     ..add(const GemLine('T', ''))
     ..add(const GemLine('L', '< back', backLink))
     ..add(const GemLine('L', 'home', homeLink));
-  return GemPage(base, lines, out.links);
+  return GemPage(base, lines, out.links, out.room);
 }
 
 String _resolve(Uri base, String ref) {
@@ -312,6 +327,9 @@ class GeminiService extends ChangeNotifier {
   final _cache = <String, GemPage>{};
   String _home = '';
 
+  /// A line on the glasses connected: pages are wrapped to it.
+  LineRoom get _room => link.model.line(lineWidth);
+
   /// The page open on the glasses; null before they asked for one.
   String? get url => _page?.url;
 
@@ -321,7 +339,9 @@ class GeminiService extends ChangeNotifier {
     _home = now;
     // the home page open: built again, under a new number, so the glasses
     // take it as another page the next time they ask
-    if (_page?.url == homeUrl) _show(homePage(bookmarksOf(settings)), _top);
+    if (_page?.url == homeUrl) {
+      _show(homePage(bookmarksOf(settings), room: _room), _top);
+    }
   }
 
   void _show(GemPage page, int top) {
@@ -342,7 +362,7 @@ class GeminiService extends ChangeNotifier {
     final n = b.getUint16(3);
     final top = b.getUint16(5);
     if (page == _id && _page != null) _top = top;
-    if (_page == null) _show(homePage(bookmarksOf(settings)), 0);
+    if (_page == null) _show(homePage(bookmarksOf(settings), room: _room), 0);
     if (page != _id) {
       // the glasses hold another page than the one open here: this one,
       // where it was left
@@ -399,7 +419,10 @@ class GeminiService extends ChangeNotifier {
     final (target, top) = _history.isEmpty
         ? (homeUrl, 0)
         : _history.removeLast();
-    final page = _cache[target] ?? await load(target);
+    final cached = _cache[target];
+    final page = cached != null && cached.room == _room
+        ? cached
+        : await load(target);
     if (seq != _seq) return;
     _show(page, top);
     await _send(_from(_top));
@@ -408,13 +431,14 @@ class GeminiService extends ChangeNotifier {
   /// [target] as lines for the glasses: the page, or one saying why not.
   @visibleForTesting
   Future<GemPage> load(String target) async {
-    if (target == homeUrl) return homePage(bookmarksOf(settings));
+    if (target == homeUrl) return homePage(bookmarksOf(settings), room: _room);
     final asked = Uri.tryParse(target);
     if (asked == null || !asked.isScheme('gemini')) {
       return notePage(
         target,
         'Not a Gemini page',
         'Open it on the phone: $target',
+        _room,
       );
     }
     if (!settings.serviceOn('network') || !settings.netAllowed('gemini')) {
@@ -422,6 +446,7 @@ class GeminiService extends ChangeNotifier {
         target,
         'No Internet',
         'Allow it: monkey-glaz > Menu > Gemini.',
+        _room,
       );
     }
     var uri = asked;
@@ -437,29 +462,34 @@ class GeminiService extends ChangeNotifier {
         if (kind == 2) _remember(page);
         return page;
       }
-      return notePage(target, 'Too many redirects');
+      return notePage(target, 'Too many redirects', '', _room);
     } catch (e) {
-      return notePage(target, 'Cannot open it', '$e');
+      return notePage(target, 'Cannot open it', '$e', _room);
     }
   }
 
   GemPage _pageOf(String url, GeminiReply r) {
     switch (r.status ~/ 10) {
       case 1:
-        return notePage(url, 'It asks for input', r.meta);
+        return notePage(url, 'It asks for input', r.meta, _room);
       case 2:
         final mime = r.meta.isEmpty ? 'text/gemini' : r.meta.toLowerCase();
         if (!mime.startsWith('text/')) {
-          return notePage(url, 'Cannot show it', mime);
+          return notePage(url, 'Cannot show it', mime, _room);
         }
         final text = mime.contains('iso-8859-1')
             ? latin1.decode(r.body)
             : utf8.decode(r.body, allowMalformed: true);
-        return gemtextPage(url, text, plain: !mime.startsWith('text/gemini'));
+        return gemtextPage(
+          url,
+          text,
+          plain: !mime.startsWith('text/gemini'),
+          room: _room,
+        );
       case 6:
-        return notePage(url, 'It wants a certificate', r.meta);
+        return notePage(url, 'It wants a certificate', r.meta, _room);
       default:
-        return notePage(url, 'Error ${r.status}', r.meta);
+        return notePage(url, 'Error ${r.status}', r.meta, _room);
     }
   }
 

@@ -9,12 +9,14 @@ import '../settings.dart';
 /// Every module's settings as the glasses take them (SETTINGS_SET, see
 /// docs/PROTOCOL.md "Settings"): one 'module.key=value' line each, the
 /// module's default where the user set nothing, and the app's own as
-/// 'glaz.key=value'. The whole set every time, so the glasses simply
-/// replace what they had.
+/// 'glaz.key=value': Halo's colours and the picture's pan. The whole set
+/// every time, so the glasses simply replace what they had.
 String settingsText(Settings settings) {
   final lines = <String>[
     for (final s in glazSettings)
       'glaz.${s.key}=${_clean(settings.config('glaz', s.key) ?? s.initial)}',
+    'glaz.pan_x=${settings.panX}',
+    'glaz.pan_y=${settings.panY}',
     for (final section in glassesMenu)
       for (final m in section.modules)
         for (final s in m.settings)

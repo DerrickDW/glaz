@@ -52,7 +52,8 @@ is sent to the phone until a mode is picked.
 | double tap | back to the menu | back to the chooser: the sound ends, the session closes | back to the chooser: the camera off, the session closes |
 
 **The log.** The phone keeps it and cuts it into lines that fit the
-screen. Colours: translation white, the original grey (only with
+screen: as wide as Frame's font draws them, or 11 characters on Halo,
+the most its narrowest rows hold. Colours: translation white, the original grey (only with
 Original text on), a line still being heard grey, a separator such as
 `en > ru 14:07` sky blue, an error red. The status row is `<last line
 on screen>:<total>` and `listening`, `paused`, `tap = photo` or the

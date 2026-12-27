@@ -46,54 +46,100 @@ int glyphWidth(int c) {
 }
 
 /// How wide [s] is drawn, in px.
-int textWidth(String s) {
-  var w = 0;
-  for (final c in s.runes) {
-    w += glyphWidth(c);
-  }
-  return w;
-}
+int textWidth(String s) => LineRoom.px(0).width(s);
 
 /// [s] cut to at most [px] wide; ending in '..' when [mark] and it was cut.
-String cutToWidth(String s, int px, {bool mark = true}) {
-  if (textWidth(s) <= px) return s;
-  final room = mark ? px - textWidth('..') : px;
-  final out = StringBuffer();
-  var w = 0;
-  for (final c in s.runes) {
-    final g = glyphWidth(c);
-    if (w + g > room) break;
-    out.writeCharCode(c);
-    w += g;
-  }
-  return mark ? '${out.toString().trimRight()}..' : out.toString();
-}
+String cutToWidth(String s, int px, {bool mark = true}) =>
+    LineRoom.px(px).cut(s, mark: mark);
 
 /// [text] in lines at most [px] wide, broken between words; a word wider
 /// than a line is cut. The lines after the first start with [indent].
-List<String> wrapToWidth(String text, int px, {String indent = ''}) {
-  final lines = <String>[];
-  var line = '';
-  for (var word in text.split(RegExp(r'\s+'))) {
-    if (word.isEmpty) continue;
-    final lead = lines.isEmpty ? '' : indent;
-    final joined = line.isEmpty ? '$lead$word' : '$line $word';
-    if (textWidth(joined) <= px) {
-      line = joined;
-      continue;
+List<String> wrapToWidth(String text, int px, {String indent = ''}) =>
+    LineRoom.px(px).wrap(text, indent: indent);
+
+/// What a line on the glasses holds: [room] px of Frame's font, whose
+/// glyphs are as wide as the table above says, or [room] characters of a
+/// font as wide for every one, Halo's (GlassesModel.line in model.dart).
+class LineRoom {
+  const LineRoom.px(this.room) : columns = false;
+
+  /// Halo's Dogica draws what it lacks as one '?' a character
+  /// (glaz/glaz.halo.lua), so every character takes one column.
+  const LineRoom.columns(this.room) : columns = true;
+
+  const LineRoom._(this.room, this.columns);
+
+  final int room;
+  final bool columns;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LineRoom && other.room == room && other.columns == columns;
+
+  @override
+  int get hashCode => Object.hash(room, columns);
+
+  int _glyph(int c) => columns ? 1 : glyphWidth(c);
+
+  /// How much of a line [s] takes: px, or characters.
+  int width(String s) {
+    var w = 0;
+    for (final c in s.runes) {
+      w += _glyph(c);
     }
-    if (line.isNotEmpty) {
-      lines.add(line);
-      line = '';
-    }
-    // a word too wide for a line of its own: cut into pieces that fit
-    while (textWidth('$indent$word') > px) {
-      final head = cutToWidth('$indent$word', px, mark: false);
-      lines.add(head);
-      word = word.substring(head.length - indent.length);
-    }
-    line = lines.isEmpty ? word : '$indent$word';
+    return w;
   }
-  if (line.isNotEmpty) lines.add(line);
-  return lines;
+
+  /// What is left of the line after [lead], drawn before the text.
+  LineRoom after(String lead) => LineRoom._(room - width(lead), columns);
+
+  /// [s] cut to the line; ending in '..' when [mark] and it was cut.
+  String cut(String s, {bool mark = true}) {
+    if (width(s) <= room) return s;
+    final left = mark ? room - width('..') : room;
+    final out = StringBuffer();
+    var w = 0;
+    for (final c in s.runes) {
+      final g = _glyph(c);
+      if (w + g > left) break;
+      out.writeCharCode(c);
+      w += g;
+    }
+    return mark ? '${out.toString().trimRight()}..' : out.toString();
+  }
+
+  /// [text] in lines that fit, broken between words; a word longer than a
+  /// line is cut. The lines after the first start with [indent].
+  List<String> wrap(String text, {String indent = ''}) {
+    final lines = <String>[];
+    var line = '';
+    for (var word in text.split(RegExp(r'\s+'))) {
+      if (word.isEmpty) continue;
+      final lead = lines.isEmpty ? '' : indent;
+      final joined = line.isEmpty ? '$lead$word' : '$line $word';
+      if (width(joined) <= room) {
+        line = joined;
+        continue;
+      }
+      if (line.isNotEmpty) {
+        lines.add(line);
+        line = '';
+      }
+      // a word too wide for a line of its own: cut into pieces that fit,
+      // a character at least, so a line too narrow for one still ends
+      while (width('$indent$word') > room) {
+        var head = cut('$indent$word', mark: false);
+        if (head.length <= indent.length) {
+          head = '$indent${String.fromCharCode(word.runes.first)}';
+        }
+        lines.add(head);
+        word = word.substring(head.length - indent.length);
+        if (word.isEmpty) break;
+      }
+      if (word.isEmpty) continue;
+      line = lines.isEmpty ? word : '$indent$word';
+    }
+    if (line.isNotEmpty) lines.add(line);
+    return lines;
+  }
 }
