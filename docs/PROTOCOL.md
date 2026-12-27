@@ -419,7 +419,7 @@ which splits long messages into MTU-sized packets and reassembles them.
 | `0x20` | `MENU_SET` | UTF-8 text, one item per line (`\n`) |
 | `0x21` | `MENU_HIDE` | none — hide the menu, return to IDLE |
 | `0x22` | `MENU_SHOW` | none — open the menu without resending items |
-| `0x23` | `CLOCK_SET` | 6 bytes, big-endian: `uint32` unix time, `int16` UTC offset in minutes |
+| `0x23` | `CLOCK_SET` | 6 bytes, big-endian: `uint32` unix time, `int16` UTC offset in minutes; then, when Android has told it, a 7th: the phone's battery percent, for Halo's clock of a press (docs/HALO.md). Sent again whenever that percent changes. Glasses read what they know and ignore the rest |
 | `0x24` | `NOTIFY` | UTF-8 text `app\ntitle\ntext` — see [Host services](#host-services) |
 | `0x25` | `NET_RESPONSE` | `uint8` request id, `uint16` HTTP status (big-endian), then the body |
 | `0x26` | `STATUS_GET` | any one byte — ask for `STATUS`; see [Status](#status) |
