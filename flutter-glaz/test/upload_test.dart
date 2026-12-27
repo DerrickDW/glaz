@@ -81,11 +81,78 @@ void main() {
     }
   });
 
+  test('a Halo app\'s own files: its part first, minified, as text', () async {
+    final about = await appFiles(rootBundle, 'about', GlassesModel.halo);
+    expect(about.map((f) => f.$1), ['about.halo.lua', 'about.lua']);
+    for (final (_, text, code) in about) {
+      expect(code, isNull);
+      expect(text, isNot(contains('\n  '))); // minified
+    }
+    // an empty part stays behind, as on upload
+    final watch = await appFiles(rootBundle, 'stopwatch', GlassesModel.halo);
+    expect(watch.map((f) => f.$1), ['stopwatch.lua']);
+  });
+
+  test('Halo keeps its small apps and streams its big ones', () async {
+    final sizes = await appSizes(rootBundle, GlassesModel.halo);
+    expect(sizes.keys, containsAll(['about', 'translate', 'stopwatch']));
+    expect(sizes.keys, isNot(contains('reader'))); // not Halo's
+    expect(sizes['stopwatch'], lessThanOrEqualTo(haloResidentMax));
+    expect(sizes['translate'], greaterThan(haloResidentMax));
+
+    final streamed = streamedApps(sizes, (_) => true, (_) => null);
+    expect(streamed, contains('translate'));
+    expect(streamed, isNot(contains('stopwatch')));
+    // what the user said wins over the size
+    expect(
+      streamedApps(sizes, (_) => true, (m) => m == 'translate' ? true : null),
+      isNot(contains('translate')),
+    );
+    expect(
+      streamedApps(sizes, (_) => true, (m) => m == 'stopwatch' ? false : null),
+      contains('stopwatch'),
+    );
+    // one switched off is neither
+    expect(
+      streamedApps(sizes, (m) => m != 'translate', (_) => null),
+      isNot(contains('translate')),
+    );
+    // Frame streams nothing
+    expect(
+      await uploadStreamed(
+        rootBundle,
+        GlassesModel.frame,
+        (_) => true,
+        (_) => false,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('streamed apps stay off the Halo upload, which then fits', () async {
+    final sizes = await appSizes(rootBundle, GlassesModel.halo);
+    final streamed = streamedApps(sizes, (_) => true, (_) => null);
+    final files = await luaFiles(
+      rootBundle,
+      (_) => true,
+      model: GlassesModel.halo,
+      streamed: streamed,
+    );
+    final names = files.map((f) => f.$1).toSet();
+    for (final m in streamed) {
+      // a stub in its place, for the menu
+      final f = files.firstWhere((f) => f.$1 == '$m.lua');
+      expect(f, appStub(m), reason: m);
+      expect(names, isNot(contains('$m.halo.lua')), reason: m);
+    }
+    expect(names, contains('stopwatch.lua'));
+    // every app switched on: room to spare once the big ones stream
+    expect(estimateHaloRoom(files).fits, isTrue);
+  });
+
   test('Halo LittleFS budget refuses an oversized full Menu', () {
     // synthetic: many 2 KB files blow the 100 KB usable budget
-    final fat = [
-      for (var i = 0; i < 60; i++) ('f$i.lua', 'x' * 2000, null),
-    ];
+    final fat = [for (var i = 0; i < 60; i++) ('f$i.lua', 'x' * 2000, null)];
     final est = estimateHaloRoom(fat);
     expect(est.fits, isFalse);
     expect(est.needBytes, greaterThan(haloUsableBytes));

@@ -44,6 +44,7 @@ MENU_SELECT, MENU_CURSOR, MENU_OPEN, MENU_CLOSE = 0x11, 0x12, 0x13, 0x14
 APP_START, APP_STOP, MENU_LEVEL, APP_BACKGROUND = 0x15, 0x16, 0x17, 0x18
 NET_REQUEST, STATUS, LOCATION_GET = 0x19, 0x1B, 0x1C
 FILES, FILE_DATA = 0x1D, 0x1E
+APP_FETCH = 0x33                     # Halo's streamed apps (glaz_stream)
 
 # A fixed time the phone sets: 2026-10-27 11:37 UTC, UTC+2, so every
 # screen shows 13:37

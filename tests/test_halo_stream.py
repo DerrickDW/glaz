@@ -1,0 +1,254 @@
+"""Halo's thin client (docs/HALO.md, "Thin client"): the apps the phone
+streams. Upload leaves a one-line stub in place of each, so the menu lists
+it; opened, its stand-in asks for it piece by piece (APP_FETCH), the
+pieces come as MODULE_CALLs to it, and it is held in memory while it runs
+and let go when it stops (glaz/glaz_stream.halo.lua, docs/PROTOCOL.md,
+"Streamed apps"). Frame takes no part: the phone never streams to it, and
+nothing of it is in glaz.lua.
+"""
+import struct
+
+import pytest
+
+from glasses import (APP_FETCH, APP_START, APP_STOP, LUA_EVAL, LUA_RESULT,
+                     MODULE_CALL, Glasses)
+from sandbox import files
+
+ASSIST = 0x04          # Assistant asks for the chats (apps/assistant)
+PIECE = 3 * 1024       # what the phone sends in one piece (app_stream.dart)
+CODE = b"\0"           # a MODULE_CALL arg that is a piece
+
+
+def code(name: str) -> bytes:
+    """An app's files as the phone sends them: its Halo part, then the
+    module, '>s1s4' name and text each; an empty part stays behind."""
+    staged = files("halo")
+    out = b""
+    for f in (f"{name}.halo.lua", f"{name}.lua"):
+        if f in staged:
+            text = staged[f].read_bytes()
+            out += struct.pack(">B", len(f)) + f.encode()
+            out += struct.pack(">I", len(text)) + text
+    return out
+
+
+def piece(name: str, i: int, have: bool = True) -> bytes:
+    """A MODULE_CALL with piece i: 'name\\n', CODE, '>HH' piece and pieces,
+    then the piece; a piece count of 0 when the phone has no such app."""
+    whole = code(name) if have else b""
+    n = -(-len(whole) // PIECE)
+    return (name.encode() + b"\n" + CODE + struct.pack(">HH", i, n)
+            + whole[i * PIECE:(i + 1) * PIECE])
+
+
+def stub(name: str, label: str) -> str:
+    """What Upload writes in place of an app it streams (upload.dart)."""
+    return f"return require('glaz_stream')('{name}', '{label}')\n"
+
+
+class Phone:
+    """The phone's part (AppStream in app_stream.dart): answers every
+    APP_FETCH it has not answered yet with the piece asked for."""
+
+    def __init__(self, g):
+        self.g = g
+        self.answered = 0
+
+    def fetches(self):
+        return [(struct.unpack(">H", m[1:3])[0], m[3:].decode())
+                for m in self.g.sent(APP_FETCH)]
+
+    def serve(self, have=True):
+        while True:
+            asks = self.fetches()[self.answered:]
+            if not asks:
+                return
+            for i, name in asks:
+                self.answered += 1
+                self.g.send(MODULE_CALL, piece(name, i, have))
+                self.g.advance(0.1)
+
+
+STREAMED = {"assistant": "Assistant", "translate": "Translate"}
+
+
+def halo_with_stubs(tmp_path, streamed=STREAMED):
+    """Halo as Upload leaves it with those apps streamed: a stub each in
+    place of their files."""
+    g = Glasses("halo", tmp_path / "halo")
+    for name, label in streamed.items():
+        (g.sandbox / f"{name}.halo.lua").unlink(missing_ok=True)
+        (g.sandbox / f"{name}.lua").write_text(stub(name, label))
+    g.start()
+    g.set_clock()
+    return g
+
+
+@pytest.fixture
+def halo(tmp_path):
+    g = halo_with_stubs(tmp_path)
+    yield g
+    g.stop()
+
+
+def lua(g, source: str) -> str:
+    """Lua run in the app, as the phone's console runs it (LUA_EVAL)."""
+    g.send(LUA_EVAL, b"\x07" + source.encode())
+    g.advance(0.3)
+    return g.joined(LUA_RESULT)[-1][1].decode("latin-1")
+
+
+def apps_menu(g):
+    g.tap(2)                                     # the menu, at the root
+    g.tap(1)                                     # Apps
+    return g.screen_text()
+
+
+def test_the_streamed_apps_are_in_the_menu_with_the_others(halo):
+    text = apps_menu(halo)
+    assert "Assistant" in text and "Translate" in text
+    assert "Notificatio" in text                 # in a file
+    assert not halo.sent(APP_FETCH)              # listed, not fetched
+    halo.assert_ok()
+
+
+def test_opening_one_fetches_it_and_runs_it(halo):
+    phone = Phone(halo)
+    halo.open_app("assistant")
+    assert phone.fetches() == [(0, "assistant")]
+    assert "loading 0/?" in halo.screen_text()
+    assert not halo.sent(ASSIST)                 # not running yet
+    phone.serve()
+    halo.advance(0.5)
+    pieces = -(-len(code("assistant")) // PIECE)
+    assert pieces > 1                            # more than one piece
+    assert phone.fetches() == [(i, "assistant") for i in range(pieces)]
+    # the app itself, asking the phone for its chats
+    assert struct.pack(">BBHH", ASSIST, 1, 0, 0) in halo.sent(ASSIST)
+    assert "loading.." in halo.screen_text()
+    assert lua(halo, "return require('assistant').streamed") == "+nil"
+    halo.assert_ok()
+
+
+def test_picked_in_the_menu_it_comes_the_same_way(halo):
+    phone = Phone(halo)
+    apps_menu(halo)
+    halo.tap(1)                                  # Assistant, the first
+    assert phone.fetches() == [(0, "assistant")]
+    phone.serve()
+    halo.advance(0.5)
+    assert halo.sent(ASSIST)
+    halo.assert_ok()
+
+
+def test_closing_it_lets_go_of_its_code(halo):
+    phone = Phone(halo)
+    halo.open_app("assistant")
+    phone.serve()
+    halo.advance(0.5)
+    real = "return require('assistant').mode"
+    assert lua(halo, real) == '+"app"'
+    halo.tap(2)                                  # back to the menu
+    assert halo.sent(APP_STOP)
+    # the stub again, whose stand-in has no mode of the app's own
+    assert lua(halo, "return require('assistant').period") == "+0.05"
+    # opened again, it is fetched again
+    halo.open_app("assistant")
+    assert phone.fetches()[-1] == (0, "assistant")
+    halo.assert_ok()
+
+
+def test_its_memory_goes_with_it(halo):
+    def kb():
+        return float(lua(halo, "collectgarbage('collect') "
+                               "return collectgarbage('count')")[1:])
+
+    phone = Phone(halo)
+
+    def opened():
+        halo.open_app("assistant")
+        phone.serve()
+        halo.advance(0.5)
+
+    # once first: what the app leaves once it has run, as from a file
+    opened()
+    halo.tap(2)
+    halo.tap(2)
+    before = kb()
+    opened()
+    assert kb() > before + 10                    # its source and code
+    halo.tap(2)
+    halo.tap(2)                                  # the menu, then blank
+    assert kb() < before + 3
+    halo.assert_ok()
+
+
+def test_the_arg_it_was_opened_with_reaches_it(halo):
+    phone = Phone(halo)
+    halo.open_app("assistant", "e:No agent set")
+    phone.serve()
+    halo.advance(0.5)
+    assert len(halo.sent(APP_START)) == 1        # it became the app
+    assert "No agent set" in halo.screen_text()
+    assert not halo.sent(ASSIST)                 # no chats asked for
+    halo.assert_ok()
+
+
+def test_without_the_phone_it_says_so(halo):
+    halo.emu._bluetooth._connected = False
+    halo.open_app("translate")
+    assert "needs phone" in halo.screen_text()
+    assert not halo.sent(APP_FETCH)
+    halo.assert_ok()
+
+
+def test_a_tap_tries_again_once_the_phone_is_back(halo):
+    halo.emu._bluetooth._connected = False
+    halo.open_app("assistant")
+    assert "needs phone" in halo.screen_text()
+    halo.emu._bluetooth._connected = True
+    halo.tap(1)
+    phone = Phone(halo)
+    assert phone.fetches() == [(0, "assistant")]
+    phone.serve()
+    halo.advance(0.5)
+    assert halo.sent(ASSIST)
+    halo.assert_ok()
+
+
+def test_no_answer_is_given_up_on(halo):
+    halo.open_app("assistant")
+    halo.advance(11)
+    assert "no answer" in halo.screen_text()
+    halo.assert_ok()
+
+
+def test_an_app_the_phone_does_not_have(halo):
+    halo.open_app("assistant")
+    Phone(halo).serve(have=False)
+    halo.advance(0.5)
+    assert "not on phone" in halo.screen_text()
+    halo.assert_ok()
+
+
+def test_a_piece_out_of_turn_or_a_call_for_the_app_is_dropped(halo):
+    phone = Phone(halo)
+    halo.open_app("assistant")
+    halo.send(MODULE_CALL, piece("assistant", 1))
+    halo.advance(0.2)
+    halo.call("assistant", "listen")             # for the app, not here yet
+    halo.advance(0.2)
+    assert "loading 0/?" in halo.screen_text()
+    phone.serve()
+    halo.advance(0.5)
+    assert halo.sent(ASSIST)
+    halo.assert_ok()
+
+
+def test_frame_takes_no_part(frame):
+    assert "glaz_stream.halo.lua" not in files("frame")
+    assert lua(frame, "return glaz_hold") == "+nil"
+    frame.open_app("assistant")
+    assert not frame.sent(APP_FETCH)
+    assert frame.sent(ASSIST)                    # its own file
+    frame.assert_ok()

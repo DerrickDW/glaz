@@ -399,7 +399,7 @@ which splits long messages into MTU-sized packets and reassembles them.
 | `0x2A` | `FILE_GET` | `[id]` + path: read a file — see [Files](#files) |
 | `0x2B` | `INPUT` | `[kind, value]`: the phone's remote — `[1, n]` n taps, `[2, 1]` tilt right, `[2, 255]` tilt left, `[3, 1]` Down, `[3, 255]` Up; see [Remote](#remote) |
 | `0x2C` | `PHOTO_TAKE` | `>I2B`: size in px (square, even, 100..720), JPEG quality 1 very low .. 5 very high — the remote's photo; see [Remote](#remote) |
-| `0x2D` | `MODULE_CALL` | text, `module` `\n` `arg`: calls that module's `remote(arg)` — the remote's record button is `recorder\non` / `recorder\noff`; see [Recorder](#recorder) |
+| `0x2D` | `MODULE_CALL` | text, `module` `\n` `arg`: calls that module's `remote(arg)` — the remote's record button is `recorder\non` / `recorder\noff`; see [Recorder](#recorder). An `arg` starting with a zero byte is a piece of a streamed app — see [Streamed apps](#streamed-apps) |
 | `0x2F` | `APP_OPEN` | text, `module`, optionally `\n` `arg`: puts that module on screen as if picked in the menu; `arg` goes to its `start()`, or to `remote(arg)` if it is not started again -- on screen already or back from the background; see [Assistant](#assistant) |
 | `0x30` | `LUA_EVAL` | `[id]` + Lua: runs it inside the app — see [Lua console](#lua-console) |
 | `0x2E` | `HANDS_OFF` | `[1]`: the remote is in front, the wearer's own gestures are off but a triple tap (sleep) and one or two taps on a blank screen; `[2]`: a keyboard remote is attached, all off but the triple tap; `[0]`: all back. A lease, renewed every 15 s; see [Remote](#remote) |
@@ -443,6 +443,7 @@ Every event is exactly 2 bytes, except `NET_REQUEST` and the photo chunks.
 | `0x0F` | `TRANSLATE` | `[0x0F, op, sess, from (2), count]` | Translate opens or closes its session, wants lines or the tail -- see [Translate](#translate) |
 | `0x0E` | `NOTICES_GET` | `[0x0E, op, n (4)]` | the notification list or one of them -- see [Notifications](#notifications) |
 | `0x0A` | `TEXT_GET` | `[0x0A, place, from, count, wpm, text]` | Reader wants words, or says where it is -- see [Reader](#reader) |
+| `0x33` | `APP_FETCH` | `[0x33, piece (2), module...]` | Halo wants that piece of a streamed app -- see [Streamed apps](#streamed-apps) |
 | `0x09` | `LUA_RESULT` | `[0x09, id, more, bytes...]` | what `LUA_EVAL`'s Lua printed and returned, or its error, in packets — see [Lua console](#lua-console) |
 | `0x0B` | `FLIPPER` | `[0x0B, 1]` / `[0x0B, 0]` / `[0x0B, 2, seq]` | Flipper: show the Flipper's screen, stop, frame `seq` taken — see [FLIPPER.md](FLIPPER.md) |
 | `0x0C` | `TERM` | `[0x0C, 1, cols, rows]` / `[0x0C, 0]` / `[0x0C, 2, seq]` | Terminal: start a shell this size, stop, frame `seq` taken — see [Terminal](#terminal) |
@@ -1580,6 +1581,48 @@ nothing.
 Values are UTF-8 (a city may
 be in Cyrillic, and is shown as it is); a module that cuts one counts
 characters with `utf8.len`, not bytes.
+
+### Streamed apps
+
+Halo's file system is 128 KB and its memory megabytes, so Halo keeps its
+small apps in files and the phone keeps the big ones, sending one when it
+is opened (docs/HALO.md, "Thin client"). It takes one new code and none
+in `glaz.lua`: everything is in Halo's own files, since Frame, which runs
+`glaz.lua` too, has no memory to spare.
+
+- **The stub.** Upload writes one line in place of each app it streams,
+  as its `module.lua` (`appStub` in `upload.dart`):
+
+  ```lua
+  return require('glaz_stream')('translate', 'Translate')
+  ```
+
+  The menu lists it as any other file, with its label, and opening it
+  runs the stand-in `glaz/glaz_stream.halo.lua` gives. Which apps are
+  streamed changes with an Upload, as which are on the glasses does.
+- **`APP_FETCH` (`0x33`)**, glasses to phone, `[0x33]` and `>I2` piece
+  and the module's name: the stand-in asks for piece 0 when opened, from
+  the menu or by `APP_OPEN`, then for each next one as the last comes.
+  The screen says `loading i/n`.
+- **The pieces**, phone to glasses, each a `MODULE_CALL` to the module:
+  `module` `\n`, a zero byte, `>I2I2` piece and pieces, then up to 3 KB
+  of the app's files, under Halo's 4 KB receive buffer. The files are one
+  after another, each `>s1s4` file name and minified text: its Halo part
+  first, then the module, as Upload would have written them (an empty
+  part left out). `glaz.lua` hands them to the stand-in on screen
+  (`remote()`); a piece out of turn, or a call meant for the app before
+  it is here, is dropped. A count of 0 pieces: the phone has no such app.
+  Once the last is in, the files are held in memory ahead of the stub
+  (`glaz_hold` in `glaz_boot.halo.lua`), and the stand-in becomes the
+  app, started with the same `arg`.
+
+When the app stops, its files are let go and `collectgarbage` runs, so
+the next open fetches it again; so does a restart of the app. Without the
+phone the app says `needs phone`; with no piece for 10 s, `no answer`; a
+tap then tries again.
+
+Any app that runs from a file runs streamed, with no change to it: the
+glasses run the same files, only from memory.
 
 ### Codes the glasses do not know
 
