@@ -51,22 +51,42 @@ class ModuleSetting {
   }
 }
 
+const _resolution = ModuleSetting.choice(
+  'resolution',
+  'Resolution',
+  '512',
+  ['256', '512', '720'],
+  optionLabels: ['256 px', '512 px', '720 px'],
+  help: 'Square. Bigger takes longer to send.',
+);
+const _qualities = ['VERY_LOW', 'LOW', 'MEDIUM', 'HIGH', 'VERY_HIGH'];
+const _qualityLabels = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
+const _qualityHelp =
+    'JPEG quality. Higher is sharper and slower to send; on Halo very '
+    'high is about 80 KB.';
+
+// Camera's photos default to high, a series' to medium: it sends one
+// every few seconds.
 const _photoSettings = [
+  _resolution,
   ModuleSetting.choice(
-    'resolution',
-    'Resolution',
-    '512',
-    ['256', '512', '720'],
-    optionLabels: ['256 px', '512 px', '720 px'],
-    help: 'Square. Bigger takes longer to send.',
+    'quality',
+    'Quality',
+    'HIGH',
+    _qualities,
+    optionLabels: _qualityLabels,
+    help: _qualityHelp,
   ),
+];
+const _seriesSettings = [
+  _resolution,
   ModuleSetting.choice(
     'quality',
     'Quality',
     'MEDIUM',
-    ['VERY_LOW', 'LOW', 'MEDIUM', 'HIGH', 'VERY_HIGH'],
-    optionLabels: ['Very low', 'Low', 'Medium', 'High', 'Very high'],
-    help: 'JPEG quality. Higher is sharper and slower to send.',
+    _qualities,
+    optionLabels: _qualityLabels,
+    help: _qualityHelp,
   ),
 ];
 
@@ -313,6 +333,17 @@ const glassesMenu = <MenuSection>[
       'Tap to take a photo; it is sent to the phone.',
       settings: [
         ..._photoSettings,
+        ModuleSetting.choice(
+          'denoise',
+          'Denoise',
+          'off',
+          ['off', 'on'],
+          optionLabels: ['Off', 'On (Halo)'],
+          help:
+              'Halo only: a 3x3 median filter before the JPEG, so less '
+              'grain in dim light, a little softer. The remote\'s photo '
+              'uses it too.',
+        ),
         ModuleSetting.text(
           'aim_x',
           'Aim, across',
@@ -355,7 +386,7 @@ const glassesMenu = <MenuSection>[
           ],
           help: 'Where a new series starts; tilt changes it while shooting.',
         ),
-        ..._photoSettings,
+        ..._seriesSettings,
       ],
     ),
     GlassesModule(

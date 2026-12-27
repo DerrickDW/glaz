@@ -572,3 +572,61 @@ def test_halo_opens_and_shoots(halo):
     picture(photos(halo)[0])
     halo.assert_ok()
 
+
+# Noa's libmpix pipeline (brilliantlabsAR/noa-app), set before every capture
+NOA = ("debayer_2x2", "correct_black_level", "correct_white_balance",
+       "jpeg_encode")
+DENOISED = NOA[:3] + ("kernel_denoise_3x3", "jpeg_encode")
+
+
+def test_halo_shoots_high_through_noas_pipeline(halo):
+    halo.open_app("photo")
+    shoot(halo)
+    assert halo.emu.captures == [("HIGH", NOA)]
+    halo.assert_ok()
+
+
+def test_halo_takes_very_high(halo):
+    halo.settings({"photo.quality": "HIGH"})
+    halo.open_app("photo")
+    shoot(halo)
+    [high] = photos(halo)
+    halo.settings({"photo.quality": "VERY_HIGH"})
+    shoot(halo)
+    [very_high] = photos(halo)
+    assert halo.emu.captures[-1] == ("VERY_HIGH", NOA)
+    assert len(very_high) > len(high)
+    halo.assert_ok()
+
+
+def test_halo_denoises_when_the_phone_says_so(halo):
+    halo.settings({"photo.denoise": "on"})
+    halo.open_app("photo")
+    shoot(halo)
+    assert halo.emu.captures[-1] == ("HIGH", DENOISED)
+    halo.settings({"photo.denoise": "off"})
+    shoot(halo)                                # set again for each photo
+    assert halo.emu.captures[-1] == ("HIGH", NOA)
+    assert len(photos(halo)) == 1
+    halo.assert_ok()
+
+
+def test_halo_remotes_photo_denoises_with_camera(halo):
+    remote_photo(halo, 512, 5)
+    assert halo.emu.captures[-1] == ("VERY_HIGH", NOA)
+    halo.settings({"photo.denoise": "on"})
+    remote_photo(halo, 512, 5)
+    assert halo.emu.captures[-1] == ("VERY_HIGH", DENOISED)
+    assert len(photos(halo)) == 1
+    halo.assert_ok()
+
+
+def test_halo_shoots_when_mpix_fails(halo):
+    halo.emu.mpix_error = "no mpix in this firmware"
+    halo.open_app("photo")
+    shoot(halo)
+    assert halo.emu.captures == [("HIGH", None)]   # the firmware's own
+    assert len(photos(halo)) == 1
+    assert "sent 1" in halo.screen_text()
+    halo.assert_ok()
+

@@ -9,6 +9,15 @@ file is `photo.lua`, not `camera.lua`, so it is not confused with Frame's
 `camera.min`. Halo captures through `glaz_cam` at 640 px and skips the
 aim cross on the round panel.
 
+**Halo's picture.** Before every capture `glaz_cam` sets the camera's
+libmpix pipeline the way Brilliant Labs' Noa app does
+([noa-app](https://github.com/brilliantlabsAR/noa-app), Apache-2.0; see
+[NOTICE](../../NOTICE)): `debayer_2x2`, `correct_black_level`,
+`correct_white_balance`, `jpeg_encode` (`frame.camera.mpix.set_pipeline`).
+With the `denoise` setting on, a 3x3 median denoise
+(`kernel_denoise_3x3`) goes before the encoder. A firmware without
+`mpix` keeps its own pipeline and the photo still goes.
+
 ## Screens
 
 On Frame, 2 s after opening, with the phone connected:
@@ -65,7 +74,8 @@ right eye. Measured at 60 cm; see [docs/PROTOCOL.md](../../docs/PROTOCOL.md),
 | Key | Default | Means |
 | --- | --- | --- |
 | `resolution` | 512 | px, square; the phone offers 256, 512, 720. An odd value or one outside 100..720 falls back to 512 |
-| `quality` | `MEDIUM` | JPEG quality, `VERY_LOW` to `VERY_HIGH`; anything else falls back to `MEDIUM` |
+| `quality` | `HIGH` | JPEG quality, `VERY_LOW` to `VERY_HIGH` (on Halo about 80 KB at 640 px); anything else falls back to `HIGH` |
+| `denoise` | `off` | `on`: Halo's 3x3 median denoise before the JPEG, also for the remote's photo; Frame passes it by |
 | `aim_x`, `aim_y` | 261, 327 | where the cross is, in display pixels; kept far enough from the edges for the whole cross |
 
 **The phone.** [`flutter-glaz/lib/services/photos.dart`](../../flutter-glaz/lib/services/photos.dart)

@@ -32,7 +32,13 @@ https://github.com/brilliantlabsAR/noa-app
 Copyright 2024-2026 Brilliant Labs Ltd.
 Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
 
-The Halo camera pipeline and its quality defaults are adapted from Noa.
+This product includes material from Noa. Taken from it: the Halo
+camera's libmpix pipeline, set before every capture (debayer_2x2,
+correct_black_level, correct_white_balance, jpeg_encode; Noa's
+assets/lua/src/main.lua), in glaz/glaz_cam.halo.lua. Changed: rewritten
+in glaz's Lua, with an optional 3x3 median denoise before the encoder,
+and HIGH as Camera's default photo quality.
+
 Noa's own NOTICE says:
 
   This product is licensed under the Apache License, Version 2.0 (see
@@ -43,4 +49,5 @@ Noa's own NOTICE says:
   the Apache License; see THIRD_PARTY_NOTICES.md for the terms for Noa's
   art and for the third-party code, fonts and data bundled with this app.
 
-No Noa art, names or logos are used in monkey-glaz.
+The Noa, Halo and Brilliant Labs names are used here only to say where
+the material came from; no Noa art or logos are used in monkey-glaz.

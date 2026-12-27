@@ -12,7 +12,7 @@ local _M = {}
 _M.label = 'About'
 
 local NAME    = 'monkey-glaz'
-local VERSION = '0.49.0'
+local VERSION = '0.50.0'
 local AUTHOR  = 'Derrick Welch'
 
 function _M.run()

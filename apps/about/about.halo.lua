@@ -5,7 +5,7 @@
 local D = {}
 
 -- The name on its own row, 'v<version>' on the next, and 'by' with the
--- author's last name on the shortest: 'monkey-glaz', 'v0.49.0',
+-- author's last name on the shortest: 'monkey-glaz', 'v0.50.0',
 -- 'by Welch'.
 function D.lines(name, version, author)
   local last = string.match(author, '(%S+)$') or author
