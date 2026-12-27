@@ -10,8 +10,9 @@ import struct
 
 import pytest
 
-from glasses import (APP_FETCH, APP_START, APP_STOP, LUA_EVAL, LUA_RESULT,
-                     MODULE_CALL, Glasses)
+from glasses import (APP_BACKGROUND, APP_FETCH, APP_START, APP_STOP,
+                     LOCATION_GET, LUA_EVAL, LUA_RESULT, MODULE_CALL,
+                     PHOTO_TAKE, Glasses)
 from sandbox import files
 
 ASSIST = 0x04          # Assistant asks for the chats (apps/assistant)
@@ -43,7 +44,7 @@ def piece(name: str, i: int, have: bool = True) -> bytes:
 
 def stub(name: str, label: str) -> str:
     """What Upload writes in place of an app it streams (upload.dart)."""
-    return f"return require('glaz_stream')('{name}', '{label}')\n"
+    return f"return require('glaz_stream')('{name}','{label}')\n"
 
 
 class Phone:
@@ -243,6 +244,101 @@ def test_a_piece_out_of_turn_or_a_call_for_the_app_is_dropped(halo):
     halo.advance(0.5)
     assert halo.sent(ASSIST)
     halo.assert_ok()
+
+
+# ------------------------------------------- small apps that need the phone
+
+# Streamed whatever their size (haloStreamedAlways in upload.dart): each
+# does nothing without the phone, so a file of its own on Halo only takes
+# room. What each does first, once it is here.
+NOTICES_GET, PHOTO_FROM, PHOTO_END = 0x0E, 0x1A, 0x08
+NEEDS_PHONE = {"notifications": "Notifications", "weather": "Weather",
+               "photo": "Camera", "timeseries": "Time series"}
+
+
+@pytest.fixture
+def needs_phone(tmp_path):
+    g = halo_with_stubs(tmp_path, NEEDS_PHONE)
+    yield g
+    g.stop()
+
+
+def opened(g, name):
+    phone = Phone(g)
+    g.open_app(name)
+    assert phone.fetches()[:1] == [(0, name)]
+    phone.serve()
+    g.advance(0.5)
+    return phone
+
+
+def test_the_small_apps_that_need_the_phone_are_stubs(needs_phone):
+    for name in NEEDS_PHONE:
+        assert not (needs_phone.sandbox / f"{name}.halo.lua").exists()
+        stub_file = needs_phone.sandbox / f"{name}.lua"
+        assert len(stub_file.read_bytes()) <= 64, name  # littlefs inline
+    needs_phone.assert_ok()
+
+
+def test_notifications_streamed_asks_for_the_list(needs_phone):
+    opened(needs_phone, "notifications")
+    assert needs_phone.sent(NOTICES_GET)
+    needs_phone.call("notifications", "l:0:1\n137|Hi")
+    needs_phone.advance(0.3)
+    assert "> Hi" in needs_phone.screen_text()
+    needs_phone.assert_ok()
+
+
+def test_weather_streamed_asks_where_the_phone_is(needs_phone):
+    opened(needs_phone, "weather")
+    assert needs_phone.sent(LOCATION_GET)
+    needs_phone.assert_ok()
+
+
+def test_camera_streamed_shoots(needs_phone):
+    opened(needs_phone, "photo")
+    assert "tap = photo" in needs_phone.screen_text()
+    needs_phone.clear_sent()
+    needs_phone.tap(1)
+    needs_phone.advance(3)
+    assert needs_phone.sent(PHOTO_FROM)
+    assert bytes([PHOTO_END]) in needs_phone.sent()
+    needs_phone.assert_ok()
+
+
+def test_a_streamed_series_shoots_on_in_the_background(needs_phone):
+    opened(needs_phone, "timeseries")
+    needs_phone.tap(1, settle=0.8)               # start
+    needs_phone.advance(2)
+    needs_phone.tap(2)                           # leave it running
+    assert needs_phone.sent(APP_BACKGROUND)
+    assert not needs_phone.sent(APP_STOP)
+    needs_phone.clear_sent()
+    needs_phone.advance(20)
+    assert len(needs_phone.sent(PHOTO_FROM)) >= 4  # every 4 s
+    # its code still held: back on screen without fetching it again
+    needs_phone.open_app("timeseries")
+    assert "sent " in needs_phone.screen_text()
+    assert not needs_phone.sent(APP_FETCH)
+    needs_phone.assert_ok()
+
+
+def test_the_phones_shutter_needs_no_camera_app(needs_phone):
+    # glaz_photo and glaz_cam stay on Halo: the remote's photo still works
+    needs_phone.clear_sent()
+    needs_phone.send(PHOTO_TAKE, struct.pack(">HB", 512, 3))
+    needs_phone.advance(3)
+    assert needs_phone.sent(PHOTO_FROM)
+    assert not needs_phone.sent(APP_FETCH)
+    needs_phone.assert_ok()
+
+
+@pytest.mark.parametrize("name", sorted(NEEDS_PHONE))
+def test_without_the_phone_each_says_so(needs_phone, name):
+    needs_phone.emu._bluetooth._connected = False
+    needs_phone.open_app(name)
+    assert "needs phone" in needs_phone.screen_text()
+    needs_phone.assert_ok()
 
 
 def test_frame_takes_no_part(frame):

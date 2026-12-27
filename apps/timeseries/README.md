@@ -93,14 +93,21 @@ shoots and sleeps while stopped
 
 ### Frame and Halo
 
-Time series runs on Frame only. [timeseries.frame.lua](timeseries.frame.lua)
-is empty; there is no Halo part, so the phone neither uploads it to Halo
-nor lists it there ([DEVICES.md](../../docs/DEVICES.md)).
+Time series runs on Frame and Halo. [timeseries.frame.lua](timeseries.frame.lua)
+is empty; [timeseries.halo.lua](timeseries.halo.lua) captures through
+`glaz_cam` ([DEVICES.md](../../docs/DEVICES.md)). Halo streams it from
+the phone whatever its size ([HALO.md, Thin client](../../docs/HALO.md)):
+it sends every photo to the phone anyway, so it takes no room on Halo
+until it is opened, and stays in Halo's memory while a series runs in
+the background.
 
 ## Files
 
 - [timeseries.lua](timeseries.lua) -- the module.
 - [timeseries.frame.lua](timeseries.frame.lua) -- Frame's part, empty.
+- [timeseries.halo.lua](timeseries.halo.lua) -- Halo's part: the capture,
+  through `glaz_cam`.
 - [test_timeseries.py](test_timeseries.py) -- the
-  tests, on emulated Frame: the scale, the shots and their rhythm, the
+  tests, on emulated Frame (a smoke test on Halo; streamed, in
+  `tests/test_halo_stream.py`): the scale, the shots and their rhythm, the
   background, no phone, the phone's settings, the break.
