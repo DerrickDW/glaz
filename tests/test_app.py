@@ -47,14 +47,14 @@ def test_starts_without_errors(glasses):
 
 
 def test_frame_starts_with_the_room_it_has_on_the_glasses(frame):
-    # Frame runs out at about 134 KB and glaz starts at about 98 KB
+    # Frame runs out at about 134 KB and glaz starts at about 92 KB
     # (docs/FRAME.md): the emulator's HEAP leaves an app the room it has
     # there once its code is in, which costs twice as much here (HEAP).
     # When this fails, the app's start moved: measure HEAP again.
     from frame_emulator import HEAP
     mem = [l for l in frame.lines if l.startswith("mem ")]
     start = int(mem[0].split()[1])
-    assert 40 <= HEAP // 1024 - start <= 52, (start, HEAP // 1024)
+    assert 46 <= HEAP // 1024 - start <= 58, (start, HEAP // 1024)
 
 
 def test_the_splash_goes_by_itself(glasses):

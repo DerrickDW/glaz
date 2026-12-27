@@ -36,9 +36,10 @@ void main() {
     expect(files.last.$2, contains(RegExp(r"device\s*=\s*'frame'")));
     expect(names, contains('glaz_boot.lua'));
     final boot = files.firstWhere((f) => f.$1 == 'glaz_boot.lua').$2;
-    expect(boot, contains("pcall(require, 'glaz_app')"));
+    expect(boot, contains("require('glaz_app')"));
     final app = files[files.length - 2].$2;
     expect(app, contains('function app_loop()'));
+    expect(app, contains('return app_loop'));
     // minified: no comment lines left
     expect(app, isNot(contains('-- Startup banner')));
     // Frame's parts only

@@ -77,6 +77,10 @@ end
 
 return function(block, host)
   local id = string.byte(block, 1)
+  -- string.rep, string.format, table.concat build in a buffer whose
+  -- allocation collects nothing first (lauxlib's resizebox), and with
+  -- Frame's small heap Lua starts no cycle of its own: the garbage goes now.
+  collectgarbage('collect')
   local done, ok, text = pcall(run, string.sub(block, 2))
   if not done then
     -- out of memory, most likely: the request's garbage is gone by now,

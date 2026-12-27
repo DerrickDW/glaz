@@ -1426,7 +1426,11 @@ Lua console) -- the REPL is blocked then, so `glaz.lua` runs it, in
   comes first, one line each, then each value it returns; a table shows
   its first 40 entries, one level deep. The answer stops at 8 KB, and a
   long string is cut before it is quoted, so a value far longer still
-  fits. Lua that runs the heap out is answered `-not enough memory`.
+  fits. Lua that runs the heap out is answered `-not enough memory`. The
+  garbage is collected before the Lua runs: `string.rep`, `string.format`
+  and `table.concat` build in buffers that do not collect when they run
+  out, and on Frame Lua starts no collection of its own before the heap is
+  full, so the garbage of the main loop could take their room.
 - It runs in the app's globals: `frame.*`, the libraries, and the globals
   of earlier requests, which stay. The app's own locals are out of reach.
   It runs on the main loop, which waits for it; Lua that never ends hangs
@@ -1673,9 +1677,9 @@ waiting for a folder listing after 8 s and says to Upload.
 
 ### Memory on the glasses
 
-Frame gives Lua about 134 KB of heap, and the app takes about 98 KB of it
+Frame gives Lua about 134 KB of heap, and the app takes about 92 KB of it
 from the start (FRAME.md, "Known gotchas", 8): an app on screen has some
-36 KB for its code, its state and whatever comes over the link. Scales'
+42 KB for its code, its state and whatever comes over the link. Scales'
 code alone is about 13 KB of it loaded, Assistant's 16 KB. `data.lua`
 puts a message together from its packets in that heap, and a message that
 finds no room for it ends the app: "Error in data accumulator: not enough

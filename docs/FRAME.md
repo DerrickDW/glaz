@@ -225,7 +225,8 @@ Everything below follows from that.
    about 134 KB of heap is Lua's in all (measured 2026-11-04: filled
    until 'not enough memory'); the app started at 108 KB with line numbers
    in its bytecode, and Scales ran out of memory on its first screen; it
-   starts at about 98 KB without them (11).
+   starts at about 98 KB without them (11), about 92 KB since `glaz.lua`
+   stopped running from its own chunk (11, last).
 9. **BlueZ keeps the link after a script is killed.** Once bonded, the link
    can stay up (`bluetoothctl info` says `Connected: yes`) after the Python
    process dies. A connected Frame does not advertise, so the next scan finds
@@ -268,6 +269,13 @@ Everything below follows from that.
     (`glaz_host.lua`, loaded at start but compiled on its own), and file
     browsing, the remote's photo and the splash (loaded only when used).
     Compiled with debug information main.lua went from 71 KB to 57 KB.
+
+    And the app's own chunk stayed running: `glaz.lua` called `app_loop()`
+    at its end, so its code, its constants and a stack slot for each of
+    its 182 locals were kept for as long as the app ran, under the loop.
+    Now it returns `app_loop`, and `glaz_boot.lua` runs it once the chunk
+    is done: about 6 KB less on Frame (in a 32-bit Lua; 13 KB in the
+    emulator, docs/TESTING.md, "Memory").
 
     In the end the glasses compile nothing. Every build of the phone app
     carries bytecode for every file (`tool/compile_lua.sh`: apk, linux-app,
