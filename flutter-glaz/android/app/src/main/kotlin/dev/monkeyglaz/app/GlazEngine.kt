@@ -99,6 +99,7 @@ object GlazEngine {
         speech = Speech(messenger)
         voice = Voice(app, messenger)
         tuner = Tuner(app, messenger)
+        VideoMaker(messenger)
         companion = Companion(app, messenger).also { it.activity = activity }
         LinkService.attach(app, messenger)
     }

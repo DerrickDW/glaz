@@ -58,6 +58,9 @@ function M.capture_and_send(args)
       return
     end
     send_data(string.char(CHUNK) .. chunk)
+    -- let go of each packet as it goes: Video sends frame after frame
+    chunk = nil
+    collectgarbage('step')
   end
 end
 

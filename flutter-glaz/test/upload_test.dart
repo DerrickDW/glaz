@@ -103,6 +103,13 @@ void main() {
     final streamed = streamedApps(sizes, (_) => true, (_) => null);
     expect(streamed, contains('translate'));
     expect(streamed, isNot(contains('stopwatch')));
+    // Video is small, but streamed all the same, unless pinned
+    expect(sizes['video'], lessThanOrEqualTo(haloResidentMax));
+    expect(streamed, contains('video'));
+    expect(
+      streamedApps(sizes, (_) => true, (m) => m == 'video' ? true : null),
+      isNot(contains('video')),
+    );
     // what the user said wins over the size
     expect(
       streamedApps(sizes, (_) => true, (m) => m == 'translate' ? true : null),
@@ -243,11 +250,14 @@ void main() {
     );
   });
 
-  test('every app in the menu is on Frame', () async {
+  test('every app in the menu is on Frame, but Halo\'s own', () async {
+    const haloOnly = {'video'};
     final parts = await GlassesParts.load(rootBundle);
     for (final m in glassesMenu.expand((s) => s.modules)) {
-      expect(parts.has(m.id, GlassesModel.frame), isTrue, reason: m.id);
+      final onFrame = !haloOnly.contains(m.id);
+      expect(parts.has(m.id, GlassesModel.frame), onFrame, reason: m.id);
     }
+    expect(parts.has('video', GlassesModel.halo), isTrue);
     expect(parts.has('about', GlassesModel.halo), isTrue);
     expect(parts.has('reader', GlassesModel.halo), isFalse);
   });

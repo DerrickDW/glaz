@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Shown in the About tab too: keep lib/screens/about_screen.dart in step
 # (test/version_test.dart checks it).
-version: 4.25.0+92
+version: 4.26.0+93
 
 environment:
   sdk: ^3.13.3
@@ -31,6 +31,7 @@ dependencies:
   pinenacl: ^0.6.0
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
+  video_player: ^2.14.1
   xterm: ^4.0.0
 
 dev_dependencies:
@@ -78,6 +79,7 @@ flutter:
     - assets/lua/apps/translate/
     - assets/lua/apps/tuner/
     - assets/lua/apps/uptime/
+    - assets/lua/apps/video/
     - assets/lua/apps/weather/
     - assets/lua/lib/
     # The same Lua compiled to bytecode by tool/compile_lua.sh (not

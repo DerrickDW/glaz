@@ -33,6 +33,19 @@ Future<Directory> recordingRoot() => _mediaRoot(
   before: foldTranscripts,
 );
 
+/// Where Video's MP4s are kept: the shared Movies/monkey-glaz, the same way as
+/// [photoRoot], so the phone's gallery shows them too.
+Future<Directory> videoRoot() => _mediaRoot('Movies/monkey-glaz', 'videos', 'mp4');
+
+/// The app's own folder for the frames of a clip not yet made into an MP4
+/// (services/videos.dart): Movies/ takes video only.
+Future<Directory> videoFrames() async =>
+    Directory('${(await getApplicationSupportDirectory()).path}/video_frames');
+
+/// The app's own folder for the clips' posters, their first frames.
+Future<Directory> videoPosters() async =>
+    Directory('${(await getApplicationSupportDirectory()).path}/video_posters');
+
 /// The app's own folder for transcripts a recording cannot hold
 /// (RecordingStore.notes).
 Future<Directory> recordingNotes() async =>
