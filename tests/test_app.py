@@ -84,6 +84,19 @@ def test_the_clock_shows_the_phones_time(glasses):
     assert "14:37" in glasses.screen_text()
 
 
+def test_a_12_hour_clock_in_the_top_bar_has_no_pm(glasses):
+    glasses.set_clock(twelve=True)                # 13:37 there
+    glasses.tap(2)
+    text = glasses.screen_text()
+    assert "1:37" in text and "13:37" not in text
+    assert "PM" not in text                       # the status bar's way
+    glasses.screenshot("menu-12h")
+    glasses.set_clock()                           # and back to 24 h
+    glasses.advance(1.5)
+    assert "13:37" in glasses.screen_text()
+    glasses.assert_ok()
+
+
 # ---------------------------------------------------------------- the menu
 
 def test_a_double_tap_opens_the_menu(glasses):
@@ -519,6 +532,46 @@ def test_halo_without_the_phone_battery_the_clock_is_as_it_was(halo):
     halo.button("single")
     text = halo.screen_text()
     assert "85%" in text and "phone" not in text and "glasses" not in text
+    halo.assert_ok()
+
+
+def test_halo_the_clock_of_a_press_in_12_hours_has_its_pm_under_it(halo):
+    halo.set_clock(phone=72, twelve=True)
+    away_halo(halo)
+    halo.button("single")
+    lines = halo.screen_text().split("\n")
+    assert lines[:4] == ["1:37", "PM", "glasses 85%", "phone 72%"], lines
+    halo.screenshot("away-clock-12h")
+    halo.assert_ok()
+
+
+@pytest.mark.parametrize("hour, shown", [(0, "12:37 AM"), (11, "11:37 AM"),
+                                         (12, "12:37 PM"), (23, "11:37 PM")])
+def test_halo_a_12_hour_clock_turns_at_noon_and_midnight(halo, hour, shown):
+    halo.set_clock(unix=NOW - 11 * 3600 + hour * 3600, zone_minutes=0,
+                   twelve=True)                   # NOW is 11:37 UTC
+    away_halo(halo)
+    halo.button("single")
+    assert " ".join(halo.screen_text().split("\n")[:2]) == shown
+    halo.assert_ok()
+
+
+def test_halo_12_hours_without_the_phone_battery_names_no_phone(halo):
+    halo.set_clock(twelve=True)                   # its byte: 255, not known
+    away_halo(halo)
+    halo.button("single")
+    text = halo.screen_text()
+    assert "1:37" in text and "PM" in text
+    assert "85%" in text and "phone" not in text and "255" not in text
+    halo.assert_ok()
+
+
+def test_halo_asleep_the_clock_is_in_12_hours_too(halo):
+    halo.set_clock(twelve=True)
+    asleep_halo(halo)
+    halo.button("single")
+    text = halo.screen_text()
+    assert "1:37" in text and "PM" in text and "13:37" not in text
     halo.assert_ok()
 
 

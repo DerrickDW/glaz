@@ -91,7 +91,7 @@ D.pan = D.begin
 -- proportional font: '100%' must end before x=640, or the firmware drops
 -- the glyphs that do not fit.
 local CRUMB_Y   = 10
-local TIME_X    = 430   -- 'HH:MM', or '--:--' until the host sets it
+local TIME_X    = 430   -- 'HH:MM' or 'H:MM', '--:--' until the host sets it
 local BATTERY_X = 545   -- '84%'
 
 local ICON_X, BT_X, ICON_Y, ICON_W = 376, 400, CRUMB_Y + 10, 16
@@ -111,7 +111,7 @@ function D.top_bar(bar)
   -- the width is only estimated: the font is proportional, see CHAR_W
   local right_x = (bar.icon and ICON_X or BT_X) - CHAR_W // 2
   D.text(bar.path((right_x - LEFT_X) // CHAR_W), LEFT_X, CRUMB_Y, 'SKYBLUE')
-  D.text(bar.clock, TIME_X, CRUMB_Y, 'GREY')
+  D.text(string.match(bar.clock, '%S+'), TIME_X, CRUMB_Y, 'GREY')  -- no ' PM'
   if bar.level then
     D.text(bar.level .. '%', BATTERY_X, CRUMB_Y, bar.low and 'RED' or 'GREY')
   end

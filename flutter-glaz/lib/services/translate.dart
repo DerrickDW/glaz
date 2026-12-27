@@ -15,6 +15,7 @@ import '../frame/glyphs.dart';
 import '../frame/link.dart';
 import '../frame/protocol.dart';
 import '../settings.dart';
+import 'clock_format.dart';
 import 'glaz_log.dart';
 import 'photos.dart';
 import 'speech.dart';
@@ -769,8 +770,7 @@ class TranslateService extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _hm(DateTime t) =>
-      '${'${t.hour}'.padLeft(2, '0')}:${'${t.minute}'.padLeft(2, '0')}';
+  String _hm(DateTime t) => timeOfDay(t, twelveHour: settings.twelveHour);
 
   void _start() {
     // the pair it was heard in, and its models: those of a later listen

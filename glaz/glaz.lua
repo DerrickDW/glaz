@@ -93,7 +93,8 @@ local CRUMB_SEP  = ' > '
 local MENU_SET  = 0x20    -- override items, one per line; see docs/PROTOCOL.md
 local MENU_HIDE = 0x21    -- no payload; hide the menu
 local MENU_SHOW = 0x22    -- no payload; show the menu
-local CLOCK_SET = 0x23    -- '>I4i2': unix time, UTC offset in minutes
+local CLOCK_SET = 0x23    -- '>I4i2': unix time, UTC offset in minutes;
+                          -- then the phone's battery, and flags (1: 12 h)
 local NOTIFY    = 0x24    -- 'app\ntitle\ntext', UTF-8: a phone notification
 local NET_RESPONSE = 0x25 -- '>BI2' id, HTTP status; then the body
 local STATUS_GET = 0x26   -- any payload; answered with STATUS
@@ -570,11 +571,18 @@ end
 -- (CLOCK_SET) and only the offset is kept, so utc() stays monotonic.
 local clock_offset = nil   -- seconds to add to utc() for local time
 local phone_level = nil    -- the phone's battery percent, sent with the time
+local clock_12 = false     -- 12-hour: '9:05 PM'; the parts drop ' PM' where
+                           -- it does not fit
 
 local function clock_text()
   if not clock_offset then return '--:--' end
   local t = math.floor(frame.time.utc() + clock_offset)
-  return string.format('%02d:%02d', (t // 3600) % 24, (t // 60) % 60)
+  local h, m = (t // 3600) % 24, (t // 60) % 60
+  if clock_12 then
+    return string.format('%d:%02d %s', (h + 11) % 12 + 1, m,
+                         h < 12 and 'AM' or 'PM')
+  end
+  return string.format('%02d:%02d', h, m)
 end
 
 -- Battery samples, oldest first: { utc(), level }. Taken from the main loop
@@ -1318,6 +1326,7 @@ function app_loop()
             local unix, tz = string.unpack('>I4i2', block)
             clock_offset = unix + tz * 60 - frame.time.utc()
             phone_level = string.byte(block, 7)   -- nil from an older phone
+            clock_12 = (string.byte(block, 8) or 0) & 1 == 1
             if visible or running then render() end
           end
         end

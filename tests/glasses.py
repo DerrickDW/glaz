@@ -183,11 +183,15 @@ class Glasses:
             self.emu.settle()
 
     def set_clock(self, unix: int = NOW, zone_minutes: int = ZONE_MINUTES,
-                  phone: int | None = None):
-        """The phone's time, and its battery percent when given."""
+                  phone: int | None = None, twelve: bool = False):
+        """The phone's time, and its battery percent when given; twelve:
+        a 12-hour clock (the flags byte after the battery, which is then
+        255 when not given)."""
         payload = struct.pack(">Ih", unix, zone_minutes)
-        if phone is not None:
-            payload += bytes([phone])
+        if phone is not None or twelve:
+            payload += bytes([255 if phone is None else phone])
+        if twelve:
+            payload += bytes([1])
         self.send(CLOCK_SET, payload)
 
     def open_app(self, name: str, arg: str = "", settle: float = 0.5):

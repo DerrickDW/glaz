@@ -352,7 +352,7 @@ The same row is the **top bar**, left to right:
 | breadcrumb | 60 | sky blue |
 | background icon | 376 | green play triangle, a 16×16 1-bit `frame.display.bitmap`; only while a module runs in the background. A red dot instead while the module on screen or in the background sets `_M.rec` (Recorder, recording) |
 | Bluetooth icon | 400 | the Bluetooth rune, same bitmap format; sky blue while a host is connected, grey when not, orange while connected but the host has sent nothing for 150 s (`LINK_QUIET`: the phone asks for `STATUS` every minute, so its app has died or frozen); a keyboard in its place while a keyboard remote drives the glasses (`HANDS_OFF` `[2]`); always shown, rechecked every second |
-| clock | 430 | `HH:MM`, grey; `--:--` until the host sends `CLOCK_SET`: on connect, after a task, and with every `STATUS` answer, since the first two can come while the app is still loading |
+| clock | 430 | `HH:MM`, grey, or `H:MM` with a 12-hour clock (without its AM or PM, which do not fit; see the clock below); `--:--` until the host sends `CLOCK_SET`: on connect, after a task, and with every `STATUS` answer, since the first two can come while the app is still loading |
 | battery | 545 | `84%`, grey; red at 15 % or below |
 
 The breadcrumb is cut short in front of the icon or the clock. Positions are
@@ -365,7 +365,17 @@ changes; the battery itself is read every 30 s.
 every timer in the app (timeouts, taps, the stopwatch) is built on it; setting
 it to unix time would make each of them jump by decades. The app keeps only
 the offset between host time and `utc()`. It lives in RAM, so after a reboot
-the clock shows `--:--` until a host connects again. If the path is too wide, leading
+the clock shows `--:--` until a host connects again.
+
+**12 or 24 hours.** The phone picks (monkey-glaz > More > Settings >
+Clock: the phone's own 24-hour setting until the user picks 12 h or 24
+h) and says so in `CLOCK_SET`'s flags, not in `SETTINGS_SET`: the time goes
+anyway, every minute, and the settings are written to flash. `clock_text`
+in `glaz.lua` makes `13:37` or `1:37 PM`, for every clock on the glasses;
+the parts drop the ` PM` where it does not fit (both top bars), and Halo's
+clock of a press puts it on a row under the time. A clock picked on the
+phone reaches the glasses at once; a change of the phone's own setting,
+with the next minute's time. If the path is too wide, leading
 crumbs collapse to `..` — the width is estimated from `CHAR_W`, since the font
 is proportional (see Layout).
 
@@ -421,7 +431,7 @@ which splits long messages into MTU-sized packets and reassembles them.
 | `0x20` | `MENU_SET` | UTF-8 text, one item per line (`\n`) |
 | `0x21` | `MENU_HIDE` | none — hide the menu, return to IDLE |
 | `0x22` | `MENU_SHOW` | none — open the menu without resending items |
-| `0x23` | `CLOCK_SET` | 6 bytes, big-endian: `uint32` unix time, `int16` UTC offset in minutes; then, when Android has told it, a 7th: the phone's battery percent, for Halo's clock of a press (docs/HALO.md). Sent again whenever that percent changes. Glasses read what they know and ignore the rest |
+| `0x23` | `CLOCK_SET` | 6 bytes, big-endian: `uint32` unix time, `int16` UTC offset in minutes; then, when Android has told it, a 7th: the phone's battery percent, for Halo's clock of a press (docs/HALO.md); then, with a 12-hour clock, an 8th, the flags: `1` a 12-hour clock (the 7th is then `255` when the battery is not known). Sent again whenever the percent or the clock's format changes. Glasses read what they know and ignore the rest; no 8th byte is a 24-hour clock |
 | `0x24` | `NOTIFY` | UTF-8 text `app\ntitle\ntext` — see [Host services](#host-services) |
 | `0x25` | `NET_RESPONSE` | `uint8` request id, `uint16` HTTP status (big-endian), then the body |
 | `0x26` | `STATUS_GET` | any one byte — ask for `STATUS`; see [Status](#status) |

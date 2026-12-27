@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:glaz/frame/model.dart';
 import 'package:glaz/frame/protocol.dart';
+import 'package:glaz/services/clock_format.dart';
 import 'package:glaz/services/notifications.dart';
 import 'package:glaz/settings.dart';
 
@@ -77,5 +78,20 @@ void main() {
 
     await notices.onRequest(request(2, 1));
     expect(link.sent.last.$2.split('\n').last, '(gone)');
+  });
+
+  test('its time in the glasses\' clock\'s format', () async {
+    final n = notices.kept.first;
+    notices.settings.clockFormat = '24';
+    await notices.onRequest(request(2, n.id));
+    expect(
+      link.sent.last.$2.split('\n')[2],
+      startsWith(timeOfDay(n.at, twelveHour: false)),
+    );
+    notices.settings.clockFormat = '12';
+    await notices.onRequest(request(2, n.id));
+    final line = link.sent.last.$2.split('\n')[2];
+    expect(line, startsWith(timeOfDay(n.at, twelveHour: true)));
+    expect(line, matches(RegExp(r'^\d{1,2}:\d\d [AP]M  Telegram')));
   });
 }

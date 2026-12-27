@@ -1011,25 +1011,43 @@ Future<void> _bring(BluetoothDevice dev) async {
   /// it goes with the clock.
   int? phoneBattery;
 
-  /// The wall clock for the top bar: unix time and the UTC offset, and
-  /// the phone's battery. [log]: false keeps the minute's resend out of
-  /// the log.
+  /// Whether the glasses' clock is 12-hour (Settings.twelveHour, through
+  /// services/clock_format.dart); asked with each send.
+  bool Function() twelveHour = () => false;
+
+  /// The wall clock for the top bar: unix time and the UTC offset, the
+  /// phone's battery and the clock's format. [log]: false keeps the
+  /// minute's resend out of the log.
   Future<void> sendClock({bool log = true}) => send(
     clockSet,
-    clockPayload(DateTime.now(), phoneBattery: phoneBattery),
+    clockPayload(
+      DateTime.now(),
+      phoneBattery: phoneBattery,
+      twelveHour: twelveHour(),
+    ),
     log: log,
   );
 }
 
+/// CLOCK_SET's flags byte: a 12-hour clock.
+const clockTwelveHour = 0x01;
+
 /// CLOCK_SET's payload: '>I4i2' unix time and UTC offset in minutes, then
-/// the phone's battery percent as one byte when it is known. Glasses
-/// older than that byte read the first six and no more.
-Uint8List clockPayload(DateTime now, {int? phoneBattery}) {
-  final known = phoneBattery != null;
-  final bytes = ByteData(known ? 7 : 6)
+/// the phone's battery percent as one byte when it is known, then the
+/// flags ([clockTwelveHour]) when one is set, the battery 255 before them
+/// when it is not known. Glasses older than a byte read those before it
+/// and no more; a 24-hour clock sends no flags, as before them.
+Uint8List clockPayload(
+  DateTime now, {
+  int? phoneBattery,
+  bool twelveHour = false,
+}) {
+  final length = twelveHour ? 8 : (phoneBattery != null ? 7 : 6);
+  final bytes = ByteData(length)
     ..setUint32(0, now.millisecondsSinceEpoch ~/ 1000)
     ..setInt16(4, now.timeZoneOffset.inMinutes);
-  if (known) bytes.setUint8(6, phoneBattery.clamp(0, 100));
+  if (length > 6) bytes.setUint8(6, phoneBattery?.clamp(0, 100) ?? 255);
+  if (twelveHour) bytes.setUint8(7, clockTwelveHour);
   return bytes.buffer.asUint8List();
 }
 
