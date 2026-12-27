@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Which API an AI provider speaks.
 enum AgentApi {
   /// OpenAI's chat completions: most servers and hosted APIs.
@@ -9,6 +11,8 @@ enum AgentApi {
 
 /// A preset for the AI agent (services/agent.dart): the server and the
 /// model it starts with, and what the settings page says of the key.
+/// Every provider also takes the user's own headers and extra body
+/// ([agentHeadersOf], [agentBodyOf]).
 class AgentProvider {
   const AgentProvider({
     required this.id,
@@ -81,6 +85,18 @@ const agentProviders = [
     keyHelp: 'From console.anthropic.com, API keys',
   ),
   AgentProvider(
+    id: 'deepseek',
+    name: 'DeepSeek',
+    url: 'https://api.deepseek.com',
+    // deepseek-chat and deepseek-reasoner were retired in July 2026:
+    // api-docs.deepseek.com/quick_start/pricing
+    model: 'deepseek-flash',
+    keyHelp: 'From platform.deepseek.com, API keys',
+    modelHelp:
+        'deepseek-flash or deepseek-v4-pro; they think first unless the '
+        'extra body says {"thinking": {"type": "disabled"}}',
+  ),
+  AgentProvider(
     id: 'custom',
     name: 'Custom (OpenAI-compatible)',
     urlHint: 'https://example.com/v1',
@@ -93,6 +109,78 @@ AgentProvider agentProviderOf(String id) => agentProviders.firstWhere(
   (p) => p.id == id,
   orElse: () => agentProviders.first,
 );
+
+/// The headers the user added to a provider's requests, as kept: a JSON
+/// list of [name, value] pairs; none for '' or anything else.
+List<(String, String)> agentHeadersOf(String json) {
+  if (json.isEmpty) return const [];
+  try {
+    return [
+      for (final pair in jsonDecode(json) as List)
+        ((pair as List)[0] as String, pair[1] as String),
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// [headers] as kept, [agentHeadersOf]'s; '' for none.
+String agentHeadersJson(List<(String, String)> headers) => headers.isEmpty
+    ? ''
+    : jsonEncode([
+        for (final (name, value) in headers) [name, value],
+      ]);
+
+/// What is wrong with a header the user added, for the settings page and
+/// the glasses; null when it can be sent. An empty name is left out.
+String? agentHeaderError(String name, String value) {
+  if (name.isEmpty) return null;
+  if (!RegExp(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$").hasMatch(name)) {
+    return 'header "$name": letters, digits and - only';
+  }
+  if (!RegExp(r'^[\t\x20-\x7e]*$').hasMatch(value)) {
+    return 'header "$name": its value takes plain ASCII on one line';
+  }
+  return null;
+}
+
+/// The keys of a request's body that stay the phone's, whatever the extra
+/// body says: the conversation, the system prompt (Anthropic's), and
+/// `stream`, as the answer is read whole.
+const agentBodyKept = {'messages', 'system', 'stream'};
+
+/// The extra body the user typed, parsed: a JSON object, or what is wrong
+/// with it; '' is none, an empty object.
+({Map<String, Object?> body, String? error}) agentBodyOf(String text) {
+  if (text.trim().isEmpty) return (body: const {}, error: null);
+  try {
+    final json = jsonDecode(text);
+    if (json is! Map<String, Object?>) {
+      return (body: const {}, error: 'not a JSON object: {"key": value}');
+    }
+    final kept = json.keys.where(agentBodyKept.contains);
+    if (kept.isNotEmpty) {
+      return (
+        body: const {},
+        error: '${kept.join(', ')}: the phone\'s own, not to be set here',
+      );
+    }
+    return (body: json, error: null);
+  } on FormatException catch (e) {
+    return (body: const {}, error: 'not JSON: ${e.message}');
+  }
+}
+
+/// [request] with the user's [extra] keys over its own: the extra body's
+/// key wins, but for [agentBodyKept], which are always [request]'s.
+Map<String, Object?> withExtraBody(
+  Map<String, Object?> request,
+  Map<String, Object?> extra,
+) => {
+  ...request,
+  for (final MapEntry(:key, :value) in extra.entries)
+    if (!agentBodyKept.contains(key)) key: value,
+};
 
 /// Whether plain http:// may go to [host]: only on the user's own network
 /// or tailnet -- the phone itself, private and link-local addresses,

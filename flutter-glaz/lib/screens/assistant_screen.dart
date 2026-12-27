@@ -82,9 +82,172 @@ class _AssistantSettingsState extends State<AssistantSettings> {
             ),
           ),
           const SizedBox(height: 16),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListenableBuilder(
+              listenable: _settings,
+              builder: (context, _) => ListTile(
+                leading: const Icon(
+                  Icons.edit_note,
+                  color: FrameColors.skyBlue,
+                ),
+                title: const Text('System prompt'),
+                subtitle: Text(
+                  _settings.assistantPrompt.isEmpty
+                      ? "glaz's own: the glasses, how to answer, the commands"
+                      : 'Your own',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AssistantPromptScreen(_assistant),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           _ReadAloud(_assistant),
           const SizedBox(height: 16),
           _Chats(_assistant),
+        ],
+      ),
+    );
+  }
+}
+
+/// The assistant's system prompt, glaz's own until the user writes
+/// another: its parts in braces, filled in for each question
+/// (services/assistant.dart, systemPrompt); Reset brings glaz's back,
+/// Preview shows what the agent is told now.
+class AssistantPromptScreen extends StatefulWidget {
+  const AssistantPromptScreen(this.assistant, {super.key});
+  final AssistantService assistant;
+
+  @override
+  State<AssistantPromptScreen> createState() => _AssistantPromptScreenState();
+}
+
+class _AssistantPromptScreenState extends State<AssistantPromptScreen> {
+  late final _settings = widget.assistant.settings;
+  late final _prompt = TextEditingController(
+    text: _settings.assistantPrompt.isEmpty
+        ? defaultPromptTemplate
+        : _settings.assistantPrompt,
+  );
+
+  @override
+  void dispose() {
+    _prompt.dispose();
+    super.dispose();
+  }
+
+  /// glaz's own, typed back or emptied, is kept as none: it follows glaz.
+  void _save(String text) {
+    final own =
+        text.trim().isEmpty || text.trim() == defaultPromptTemplate.trim();
+    _settings.assistantPrompt = own ? '' : text;
+    setState(() {});
+  }
+
+  void _reset() {
+    _prompt.text = defaultPromptTemplate;
+    _save(defaultPromptTemplate);
+  }
+
+  void _preview() => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('What the agent is told'),
+      content: SingleChildScrollView(
+        child: SelectableText(
+          systemPrompt(_settings, model: widget.assistant.link.model),
+          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final note = text.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final own = _settings.assistantPrompt.isEmpty;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('System prompt'),
+        actions: [
+          IconButton(
+            tooltip: 'Preview',
+            icon: const Icon(Icons.visibility_outlined),
+            onPressed: _preview,
+          ),
+          IconButton(
+            tooltip: 'Reset to default',
+            icon: const Icon(Icons.restart_alt),
+            onPressed: own ? null : _reset,
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            own
+                ? "glaz's own prompt. Edit it to make it yours; Reset brings "
+                      'it back.'
+                : 'Your own prompt. Reset brings back glaz\'s.',
+            style: note,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _prompt,
+            keyboardType: TextInputType.multiline,
+            minLines: 8,
+            maxLines: null,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              alignLabelWithHint: true,
+              labelText: 'Prompt',
+            ),
+            onChanged: _save,
+          ),
+          const SizedBox(height: 16),
+          Text('Filled in for each question', style: text.titleSmall),
+          const SizedBox(height: 4),
+          for (final MapEntry(:key, :value) in promptParts.entries)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '{$key}  ',
+                      style: const TextStyle(fontFamily: 'monospace'),
+                    ),
+                    TextSpan(text: value),
+                  ],
+                ),
+                style: note,
+              ),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            'With Control the glasses on, a prompt without {commands} gets '
+            'them at its end, and the apps with them; with Photos and '
+            'recordings on, one without {files} gets those. A switch that '
+            'is off adds nothing, and the phone runs none of its commands '
+            'whatever the prompt says.',
+            style: note,
+          ),
         ],
       ),
     );

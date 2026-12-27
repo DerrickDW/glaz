@@ -684,6 +684,102 @@ void main() {
     });
   });
 
+  group('system prompt', () {
+    late Settings settings;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = await Settings.load();
+    });
+
+    test("glaz's own: the glasses, their width, every part filled in", () {
+      final frame = systemPrompt(settings);
+      expect(frame, startsWith('You are the voice assistant of monkey-glaz'));
+      expect(frame, contains('Brilliant Labs Frame) show five lines of 26'));
+      expect(frame, contains('@open <app>'));
+      expect(frame, contains('@set <app>.<key>=<value>'));
+      expect(frame, contains('@getphoto'));
+      expect(frame, contains('The apps on the glasses:\n- '));
+      expect(frame, isNot(contains('{')));
+      final halo = systemPrompt(settings, model: GlassesModel.halo);
+      expect(halo, contains('Brilliant Labs Halo) show three lines of 11'));
+    });
+
+    test("the user's own, its parts filled in, sent to the agent", () async {
+      settings.assistantPrompt =
+          'You are a pirate on {glasses}, {width} letters a line.\n'
+          '{commands}{files}Apps:\n{apps}';
+      final halo = systemPrompt(settings, model: GlassesModel.halo);
+      expect(
+        halo,
+        startsWith(
+          'You are a pirate on Brilliant Labs Halo, 11 letters a line.',
+        ),
+      );
+      expect(halo, contains('@open <app>'));
+      expect(halo, contains('@getphoto'));
+      expect(halo, contains('Apps:\n- '));
+      expect(halo, isNot(contains('The apps on the glasses')));
+      expect(halo, isNot(contains('voice assistant of monkey-glaz')));
+
+      final agent = FakeAgent('Arr.');
+      final assistant = AssistantService(
+        SentLink(),
+        settings,
+        FakeTranscriber(),
+        agent: (_) => agent,
+      );
+      await assistant.ask('Who are you?');
+      final system = agent.asked.single.first;
+      expect(system.role, 'system');
+      expect(system.content, startsWith('You are a pirate on Brilliant Labs'));
+    });
+
+    test('Control the glasses on: its commands though the prompt has none', () {
+      settings.assistantPrompt = 'Be brief.';
+      var prompt = systemPrompt(settings);
+      expect(prompt, startsWith('Be brief.\n'));
+      expect(prompt, contains('@open <app>'));
+      expect(prompt, contains('The apps on the glasses:\n- '));
+      expect(prompt, contains('@getphoto'));
+
+      // off, a part left out stays out: the phone runs none of them
+      settings
+        ..agentCommands = false
+        ..agentFiles = false;
+      prompt = systemPrompt(settings);
+      expect(prompt, 'Be brief.\n');
+
+      // named, it says the agent may not
+      settings.assistantPrompt = 'Be brief.\n{commands}';
+      expect(
+        systemPrompt(settings),
+        contains('You cannot control the glasses'),
+      );
+      expect(systemPrompt(settings), isNot(contains('@open <app>')));
+    });
+
+    test('a part it does not know is left as typed', () {
+      settings.assistantPrompt = 'Answer as {"json": true} and {nothing}.';
+      expect(
+        systemPrompt(settings),
+        startsWith('Answer as {"json": true} and {nothing}.\n'),
+      );
+    });
+
+    test("kept across restarts; reset is glaz's own again", () async {
+      settings.assistantPrompt = 'Be brief.';
+      final again = await Settings.load();
+      expect(again.assistantPrompt, 'Be brief.');
+      expect(systemPrompt(again), startsWith('Be brief.'));
+      again.assistantPrompt = '';
+      expect(
+        systemPrompt(again),
+        startsWith('You are the voice assistant of monkey-glaz'),
+      );
+    });
+  });
+
   group('Glaz files', () {
     late Directory tmp;
     late Settings settings;

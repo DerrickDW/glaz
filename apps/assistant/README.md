@@ -100,8 +100,8 @@ brings Assistant back on screen for the answer even if the wearer went
 elsewhere.
 
 The phone ([assistant.dart](../../flutter-glaz/lib/services/assistant.dart))
-transcribes the sound with ML Kit, asks the AI agent (a server of your own, OpenAI, OpenRouter, Gemini or
-Anthropic: [AI.md](../../docs/AI.md)), keeps
+transcribes the sound with ML Kit, asks the AI agent (a server of your own, OpenAI, OpenRouter, Gemini,
+Anthropic or DeepSeek: [AI.md](../../docs/AI.md)), keeps
 the newest 50 chats, runs the commands in the answer (`@open`,
 `@notify`, `@set`, `@press`) and the queries (`@photo`, `@photos`,
 `@getphoto`, `@recordings`, `@transcript`), and reads the answer aloud
@@ -124,9 +124,17 @@ connect again within five minutes. All of it, with the wire format, is in
 heard, `bits` (8 or 16), reading answers aloud (and Headphones first),
 whether the agent may use the photos and recordings, and whether it may
 control the glasses (Control the glasses: open apps, change settings,
-press buttons, show notifications). The glasses read only `bits`. The agent
-itself -- server, key, model -- is the AI agent service's (monkey-glaz > More >
-Services), which Factchecker shares; the page links to it.
+press buttons, show notifications), and the system prompt: glaz's own,
+shown with its parts in braces (`{screen}`, `{commands}`, `{files}`,
+`{apps}`..), to edit or replace, with Reset to default and a preview of
+what the agent is told. A switch that is on keeps its part in a prompt of
+your own: `{commands}` left out is added at its end with Control the
+glasses on, `{files}` with Photos and recordings on; off, nothing is
+added and the phone runs none of those commands
+([AI.md, The system prompt](../../docs/AI.md#the-system-prompt)). The
+glasses read only `bits`. The agent itself -- server, key, model, headers,
+extra body -- is the AI agent service's (monkey-glaz > More > Services),
+which Factchecker shares; the page links to it.
 
 ## Files
 

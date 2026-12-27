@@ -119,13 +119,62 @@ String _ymd(DateTime t) =>
     '${t.year}-${t.month.toString().padLeft(2, '0')}-'
     '${t.day.toString().padLeft(2, '0')}';
 
+/// glaz's own system prompt, its parts in braces, which [systemPrompt]
+/// fills in each time ([promptParts]); the user may write another
+/// (Settings.assistantPrompt).
+const defaultPromptTemplate = '''
+You are the voice assistant of monkey-glaz, smart glasses. The wearer said the message aloud; speech recognition may have misheard a word.
+{screen}, no markdown, no lists, no emoji, no links. Answer in the language of the question.
+{commands}{files}The apps on the glasses:
+{apps}''';
+
+/// The parts a prompt may name in braces, and what each becomes, for the
+/// prompt's page.
+const promptParts = {
+  'screen':
+      "the glasses' screen, Halo's or Frame's, and how briefly to answer "
+      'on it',
+  'glasses': 'their name: Brilliant Labs Halo or Brilliant Labs Frame',
+  'width': 'characters a line holds: 11 on Halo, 26 on Frame',
+  'commands':
+      '@open, @notify, @set and @press, with Control the glasses on; '
+      'that the agent may not, with it off',
+  'files':
+      '@photo, @photos, @recordings and the rest, with Photos and '
+      'recordings on; that the agent cannot see, with it off',
+  'apps': "the apps on the glasses and their settings, as they are now",
+};
+
 /// What the agent is told before the conversation: what the glasses are,
 /// how to answer, and what it can make them do -- the apps on [model]'s
-/// glasses now, as last uploaded (Settings.onGlasses).
+/// glasses now, as last uploaded (Settings.onGlasses). The user's prompt,
+/// when they wrote one, else glaz's ([defaultPromptTemplate]), its parts
+/// in braces filled in ([promptParts]). A switch that is on keeps its
+/// part, so the agent knows what it may do: {commands} (and {apps} with
+/// it) or {files} left out of the user's prompt is added at its end; with
+/// the switch off, a part left out stays out, as the phone runs none of
+/// those commands anyway.
 String systemPrompt(
   Settings settings, {
   GlassesModel model = GlassesModel.frame,
 }) {
+  final custom = settings.assistantPrompt.trim();
+  var template = custom.isEmpty ? defaultPromptTemplate : '$custom\n';
+  bool lacks(String part) => !template.contains('{$part}');
+  if (settings.agentCommands && lacks('commands')) template += '{commands}';
+  if (settings.agentFiles && lacks('files')) template += '{files}';
+  if (settings.agentCommands && lacks('apps')) {
+    template += 'The apps on the glasses:\n{apps}';
+  }
+  final parts = _promptParts(settings, model);
+  return template.replaceAllMapped(
+    RegExp(r'\{(\w+)\}'),
+    (m) => parts[m[1]] ?? m[0]!,
+  );
+}
+
+/// What each of [promptParts] is now, for [model]'s glasses.
+Map<String, String> _promptParts(Settings settings, GlassesModel model) {
   final apps = StringBuffer();
   for (final section in glassesMenu) {
     for (final m in section.modules) {
@@ -162,11 +211,14 @@ After @open the screen shows that app; your text comes over it as a notification
       : '''
 You cannot control the glasses (open apps, change settings): the wearer has not allowed it. If asked, say so.
 ''';
-  return '''
-You are the voice assistant of monkey-glaz, smart glasses. The wearer said the message aloud; speech recognition may have misheard a word.
-$screen, no markdown, no lists, no emoji, no links. Answer in the language of the question.
-$control${settings.agentFiles ? _queries() : _noCamera}The apps on the glasses:
-$apps''';
+  return {
+    'screen': screen,
+    'glasses': halo ? 'Brilliant Labs Halo' : 'Brilliant Labs Frame',
+    'width': '${glassesWidth(model)}',
+    'commands': control,
+    'files': settings.agentFiles ? _queries() : _noCamera,
+    'apps': '$apps',
+  };
 }
 
 /// Where the assistant's chats are kept: the app's own folder, as the

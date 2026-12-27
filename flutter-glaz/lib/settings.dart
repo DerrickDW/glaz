@@ -107,16 +107,16 @@ class Settings extends ChangeNotifier {
 
   /// The AI agent (services/agent.dart, the 'agent' service), which
   /// Assistant and Factchecker ask: its provider (services/
-  /// agent_providers.dart), and that provider's server, key and model,
-  /// kept for each provider apart. Phone only: none of it goes to the
+  /// agent_providers.dart), and that provider's server, key, model,
+  /// headers and extra body, kept for each provider apart. Phone only: none of it goes to the
   /// glasses.
   String get agentProvider =>
       agentProviderOf(_prefs.getString('agent.provider') ?? '').id;
   set agentProvider(String id) => _set('agent.provider', id);
 
-  /// The server, key or model ([field]) as typed for the current provider;
-  /// '' = none typed. The self-hosted provider keeps the keys it had before
-  /// there were providers.
+  /// The server, key, model, headers or body ([field]) as typed for the
+  /// current provider; '' = none typed. The self-hosted provider keeps the
+  /// keys it had before there were providers.
   String agentTyped(String field) => _prefs.getString(_agentPref(field)) ?? '';
   String _agentPref(String field) {
     final p = agentProvider;
@@ -135,6 +135,24 @@ class Settings extends ChangeNotifier {
     final typed = agentTyped(field);
     return typed.isEmpty ? preset : typed;
   }
+
+  /// The headers sent with every request to the current provider, over
+  /// its own; kept for each provider apart, as its key, so one provider's
+  /// are never sent to another.
+  List<(String, String)> get agentHeaders =>
+      agentHeadersOf(agentTyped('headers'));
+  set agentHeaders(List<(String, String)> headers) =>
+      _set(_agentPref('headers'), agentHeadersJson(headers));
+
+  /// The JSON object merged into every request's body to the current
+  /// provider (agentBodyOf, withExtraBody), as typed; '' = none.
+  String get agentBody => agentTyped('body');
+  set agentBody(String json) => _set(_agentPref('body'), json.trim());
+
+  /// The assistant's system prompt as the user wrote it, its parts in
+  /// braces (services/assistant.dart, systemPrompt); '' = glaz's own.
+  String get assistantPrompt => _prefs.getString('assistant.prompt') ?? '';
+  set assistantPrompt(String prompt) => _set('assistant.prompt', prompt);
 
   /// The language the assistant hears questions in, a BCP 47 tag as
   /// [speechLanguage]; the recordings' until the user picks one.

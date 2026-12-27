@@ -60,6 +60,8 @@ Agent? agentFrom(Settings s, {String who = ''}) {
       url: s.agentUrl,
       key: s.agentKey,
       model: s.agentModel,
+      extraHeaders: s.agentHeaders,
+      extraBody: s.agentBody,
       who: who,
       history: AgentHistory.instance,
     ),
@@ -67,6 +69,8 @@ Agent? agentFrom(Settings s, {String who = ''}) {
       url: s.agentUrl,
       key: s.agentKey,
       model: s.agentModel,
+      extraHeaders: s.agentHeaders,
+      extraBody: s.agentBody,
       who: who,
       history: AgentHistory.instance,
     ),
@@ -86,13 +90,16 @@ abstract class Agent {
 }
 
 /// An agent over HTTP: one POST per question, to [url] with [key], asking
-/// [model]. Notes each request in [history]; turns what goes wrong into an
-/// [AgentError] for the glasses. The API itself is the subclass's.
+/// [model], with the user's [extraHeaders] and [extraBody]. Notes each
+/// request in [history]; turns what goes wrong into an [AgentError] for
+/// the glasses. The API itself is the subclass's.
 abstract class HttpAgent implements Agent {
   HttpAgent({
     required this.url,
     required this.key,
     required this.model,
+    this.extraHeaders = const [],
+    this.extraBody = '',
     this.who = '',
     this.history,
     http.Client? client,
@@ -108,6 +115,14 @@ abstract class HttpAgent implements Agent {
   final String url;
   final String key;
   final String model;
+
+  /// The user's headers, sent after the API's own and over them (a name
+  /// matches whatever its case); an empty name is left out.
+  final List<(String, String)> extraHeaders;
+
+  /// The user's JSON object, merged into every [request] (withExtraBody);
+  /// '' = none.
+  final String extraBody;
   final http.Client _client;
 
   /// An agent may run tools before it answers.
@@ -125,6 +140,30 @@ abstract class HttpAgent implements Agent {
   /// The answer's text, from the body of a 200; throws on anything else,
   /// an [AgentError] when it can say what.
   String answer(Map json);
+
+  /// What is sent: the API's [headers] with the user's over them.
+  Map<String, String> get allHeaders {
+    final all = {'Content-Type': 'application/json', ...headers};
+    for (final (name, value) in extraHeaders) {
+      if (name.isEmpty) continue;
+      final error = agentHeaderError(name, value);
+      if (error != null) throw AgentError('$error; fix it in $_where');
+      all.removeWhere((k, _) => k.toLowerCase() == name.toLowerCase());
+      all[name] = value;
+    }
+    return all;
+  }
+
+  /// What is sent for [messages]: [request] with the user's [extraBody].
+  Map<String, Object?> bodyFor(List<AgentMessage> messages) {
+    final extra = agentBodyOf(extraBody);
+    if (extra.error != null) {
+      throw AgentError('extra body ${extra.error}; fix it in $_where');
+    }
+    return withExtraBody(request(messages), extra.body);
+  }
+
+  static const _where = 'monkey-glaz > More > Services, AI agent';
 
   /// The answer's text, from the body of a 200 as it came.
   String answerOf(String body) => answer(jsonDecode(body) as Map);
@@ -172,15 +211,11 @@ abstract class HttpAgent implements Agent {
         'plain http:// only on your network or tailnet; use https://',
       );
     }
+    final sent = allHeaders;
+    final body = jsonEncode(bodyFor(messages));
     final http.Response r;
     try {
-      r = await _client
-          .post(
-            to,
-            headers: {'Content-Type': 'application/json', ...headers},
-            body: jsonEncode(request(messages)),
-          )
-          .timeout(limit);
+      r = await _client.post(to, headers: sent, body: body).timeout(limit);
     } on TimeoutException {
       throw AgentError('no answer in ${limit.inSeconds} s');
     } catch (e) {
@@ -236,7 +271,8 @@ abstract class HttpAgent implements Agent {
 
 /// An OpenAI-compatible chat completions endpoint: Hermes Agent's API
 /// server (`hermes gateway`, model 'hermes-agent'), Ollama, LM Studio,
-/// OpenAI, OpenRouter, Google Gemini's OpenAI endpoint, or any other.
+/// OpenAI, OpenRouter, Google Gemini's OpenAI endpoint, DeepSeek, or any
+/// other.
 /// Hermes runs its own tools on its own host; what the glasses can do
 /// comes back as commands in the text (services/assistant.dart).
 class ChatCompletionsAgent extends HttpAgent {
@@ -244,6 +280,8 @@ class ChatCompletionsAgent extends HttpAgent {
     required super.url,
     required super.key,
     required super.model,
+    super.extraHeaders,
+    super.extraBody,
     super.who,
     super.history,
     super.client,
@@ -385,6 +423,8 @@ class AnthropicAgent extends HttpAgent {
     required super.url,
     required super.key,
     required super.model,
+    super.extraHeaders,
+    super.extraBody,
     super.who,
     super.history,
     super.client,

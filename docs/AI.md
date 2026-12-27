@@ -13,6 +13,7 @@ agent**, from these providers:
 | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini` | [openrouter.ai/keys](https://openrouter.ai/keys) |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-helium` | [aistudio.google.com](https://aistudio.google.com/apikey) |
 | Anthropic | `https://api.anthropic.com` | `claude-sonnet-4-5` | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| DeepSeek | `https://api.deepseek.com` | `deepseek-flash` | [platform.deepseek.com](https://platform.deepseek.com/api_keys) |
 | Custom | any server with the OpenAI chat API | yours | if it wants one |
 
 A preset fills the server and the model: leave those fields empty to use
@@ -28,6 +29,56 @@ phone; none of it goes to the glasses.
 The Server field takes the host alone (`/v1` is added), an API's base
 path (`https://openrouter.ai/api/v1`, Gemini's `.../v1beta/openai`), or
 the whole endpoint (`.../v1/chat/completions`).
+
+DeepSeek's models are `deepseek-flash` (it takes photos) and
+`deepseek-v4-pro`; `deepseek-chat` and `deepseek-reasoner` were retired
+in July 2026 ([models](https://api-docs.deepseek.com/quick_start/pricing)).
+Both think before they answer unless told not to: the thinking comes
+apart, in `reasoning_content`, and is dropped (below); for quicker
+answers, put `{"thinking": {"type": "disabled"}}` in Extra body.
+
+### Headers and extra body
+
+Every provider, Anthropic too, takes two more things, under the key on
+the AI agent page, kept for each provider apart like its key:
+
+- **Headers**: names and values sent with every request, after the
+  provider's own and over them (a name matches whatever its case): a
+  proxy's key, a feature a DeepSeek-compatible proxy switches on by a
+  header (web search, say), Anthropic's `anthropic-beta`. Values are
+  masked like the key and kept the same way, on the phone only. A name
+  takes letters, digits and `-`; a value plain ASCII on one line.
+- **Extra body**: a JSON object merged into the body of every request.
+  Its keys win over the phone's (`model`, Anthropic's `max_tokens`), so
+  `{"temperature": 0.3}`, `{"max_tokens": 512}`, `{"thinking": {"type":
+  "disabled"}}` or a proxy's `{"web_search": true}` go as typed. Three
+  keys stay the phone's and the page refuses them: `messages` (the
+  conversation), `system` (Anthropic's system prompt: edit the prompt
+  instead, below) and `stream` (the phone reads the answer whole). The
+  merge is shallow: a key replaces the phone's whole value, objects
+  included. Something that is not a JSON object is shown in red on the
+  page, and the glasses say so rather than ask with it.
+
+### The system prompt
+
+**Menu > Assistant > System prompt** shows the prompt the Assistant
+sends before the conversation, glaz's own until you change it, with
+**Reset to default** to bring it back and **Preview** to see it as the
+agent gets it now. Parts in braces are filled in for each question:
+`{screen}` (which glasses, how much they show, how briefly to answer),
+`{glasses}`, `{width}` (characters a line: 11 on Halo, 26 on Frame),
+`{commands}` (`@open`, `@notify`, `@set`, `@press`), `{files}` (`@photo`,
+`@photos`, `@recordings`..) and `{apps}` (the apps on the glasses and
+their settings). An unknown name in braces is left as typed.
+
+The switches decide what the agent may do, not the prompt: with
+**Control the glasses** on, a prompt without `{commands}` gets them at
+its end, and `{apps}` with them; with **Photos and recordings** on, one
+without `{files}` gets those. A switch that is off adds nothing to a
+prompt that leaves its part out (put `{commands}` in to tell the agent
+it may not), and the phone runs none of its commands whatever the prompt
+says. So a prompt of your own replaces glaz's wholly only with both
+switches off. Factchecker keeps its own prompt.
 
 Pick a model that takes images if you want the Assistant to see the
 glasses' photos (`@photo`, below).
@@ -206,7 +257,8 @@ what they know. monkey-glaz adds what only the
 phone and the glasses can do, as commands the agent writes in its answer:
 open an app on the glasses, change an app's setting, take a photo with the
 glasses, look through the photos and recordings and their transcripts. monkey-glaz
-explains these to the agent in the system prompt with every question;
+explains these to the agent in the system prompt with every question
+(yours, if you wrote one: [The system prompt](#the-system-prompt));
 nothing needs setting up in Hermes or the provider. **Menu > Assistant > Photos and
 recordings** turns the photo and recording access off. The details are in
 [PROTOCOL.md, "Assistant"](PROTOCOL.md#assistant).
@@ -224,6 +276,7 @@ The Assistant shows what went wrong on the glasses, and **More > Log**
 | `agent error 404` | Server points at the wrong place: the host and port only, the API's base path, or ending in `/v1`; with a hosted provider, often a model name it does not know (the rest of the message says). Gemini: new keys cannot ask retired models (`gemini-2.5-flash`, `gemini-2.0-flash`); empty the Model field for the preset's, or pick one from [Google's list](https://ai.google.dev/gemini-api/docs/models). |
 | `agent error 400: Please pass a valid API key` | Gemini's answer to a wrong or missing key: the key from [aistudio.google.com](https://aistudio.google.com/apikey), whole. |
 | `agent error 429` | The provider's rate limit or credit ran out. |
+| `extra body ..` or `header ..`, `fix it in monkey-glaz > More > Services, AI agent` | Extra body is not a JSON object, or sets `messages`, `system` or `stream`; or a header's name or value cannot be sent. The AI agent page shows which in red. |
 | `no answer in 120 s` | The agent took too long (Hermes running tools, a big local model); try a simpler question, or check Hermes' own log. |
 | `the model ran out of tokens while thinking` | A thinking model spent its whole budget thinking: raise its max tokens on the server, or turn thinking off (AI Edge Gallery: Model configs > Enable thinking). |
 | `the model only thought and gave no answer` | The same without running out: turn thinking off. |
