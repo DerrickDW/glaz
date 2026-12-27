@@ -149,7 +149,7 @@ function D.sleep()
   wire_input()
 end
 
--- '<glaz>' centred, the brackets in a second colour: one width for every
+-- '<monkey-glaz>' centred, the brackets in a second colour: one width for every
 -- character, so the word drawn alone, centred too, lands inside them.
 function D.splash(word, color, brackets)
   disp.clear()   -- over whatever was drawn: a notification, say

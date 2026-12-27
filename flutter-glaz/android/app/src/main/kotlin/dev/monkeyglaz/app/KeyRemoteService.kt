@@ -1,4 +1,4 @@
-package dev.glaz.glaz
+package dev.monkeyglaz.app
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context

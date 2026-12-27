@@ -97,7 +97,7 @@ class NotificationService extends ChangeNotifier {
     if (e.hasRemoved || e.onGoing) return;
     if (!settings.serviceOn('notifications')) return;
     final pkg = e.packageName;
-    if (pkg == 'dev.glaz.glaz') return;
+    if (pkg == 'dev.monkeyglaz.app') return;
     final title = e.title;
     final text = e.content;
     if (title.isEmpty && text.isEmpty) return;

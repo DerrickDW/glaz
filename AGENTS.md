@@ -4,8 +4,19 @@ Guide for coding agents working in this repo.
 
 ## What this is
 
-Tooling and an on-glasses app for the Brilliant Labs Frame smart glasses.
-The glasses run Lua; a laptop talks to them over Bluetooth using Python.
+monkey-glaz: an on-glasses app and tooling for the Brilliant Labs Halo
+smart glasses first, and Frame still. The glasses run Lua; the phone app
+(`flutter-glaz/`) or a laptop (Python) talks to them over Bluetooth.
+
+It is a fork of [glaz](https://github.com/antono/glaz) (BSD-3-Clause:
+[LICENSE](LICENSE), credits in [NOTICE](NOTICE)). The license forbids
+using glaz's author's name to promote the fork: say "based on glaz", no
+more. The code keeps glaz's internal names, and they stay: `glaz/`,
+`glaz.lua`, `glaz_boot.lua`, `D.*`, the Dart package `glaz`, the menu's
+`Glaz` root, `flutter-glaz/`. The user-facing name is `monkey-glaz`: the
+splash, Info > About, the phone app's title and label, and its Android
+id `dev.monkeyglaz.app` (Kotlin package `dev.monkeyglaz.app`), so it
+installs next to upstream glaz, not over it.
 
 ## Docs
 
@@ -110,20 +121,26 @@ it; `FIRMWARE_FEATURE=glaz/<topic>` adds a feature branch's build, after
 `firmware glaz/<topic>`), then `flutter build apk --debug`. The result is
 `flutter-glaz/build/app/outputs/flutter-apk/app-debug.apk` (about 170 MB).
 Gradle alone takes about 4 minutes, so give the command a 10-minute
-timeout. Check that the build used the project key and not the debug key:
-`apksigner verify --print-certs` (from `$ANDROID_HOME/build-tools/*/`,
-inside the shell) shows `CN=glaz, O=glaz`.
+timeout. `apksigner verify --print-certs` (from
+`$ANDROID_HOME/build-tools/*/`, inside the shell) shows which key signed
+it.
 
-The phone app is signed with one key everywhere, so any build installs
-over any other: `flutter-glaz/android/glaz.jks` and `key.properties`,
-kept encrypted by [git-secret](https://sobolevn.me/git-secret/) as
-`*.secret`. The app's devenv decrypts them (`reveal-key`) on entering the shell
-and before `apk`, when they are missing or older than their `.secret`,
-for those whose GPG key was added (`git secret tell`); without them a
-build is signed with the
-machine's own debug key and will not install over a release. After
-changing the key: `git secret hide`, and update the CI secrets
-`ANDROID_KEYSTORE` and `ANDROID_KEY_PROPERTIES` (.github/workflows/release.yml).
+**The signing key.** The `*.secret` files in `flutter-glaz/android/`
+(`glaz.jks`, `key.properties`, kept by
+[git-secret](https://sobolevn.me/git-secret/)) are upstream glaz's key,
+encrypted for upstream's GPG keys only: they do not decrypt here, and
+`reveal-key` says "no GPG key for it here; builds use the debug key".
+So until the fork has a keystore of its own, every build is signed with
+the machine's own debug key, and a build from another machine (or CI)
+needs the installed app uninstalled first. To give the fork its own key:
+make a keystore (`keytool -genkey`), write `key.properties` next to it
+(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), replace the
+git-secret files with ones for your GPG key (`git secret tell`, `git
+secret hide`), and set the CI secrets `ANDROID_KEYSTORE` (base64 of the
+keystore) and `ANDROID_KEY_PROPERTIES` (.github/workflows/release.yml).
+The app's devenv decrypts them (`reveal-key`) on entering the shell and
+before `apk`, when they are missing or older than their `.secret`, for
+those whose GPG key was added.
 
 Without devenv, the host tools alone still work from a plain venv:
 

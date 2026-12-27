@@ -40,7 +40,7 @@ def test_frame_has_every_module_and_halo_only_its_own(tmp_path):
 def test_starts_without_errors(glasses):
     glasses.advance(1)
     glasses.assert_ok()
-    assert "glaz" in glasses.screen_text()       # <glaz>, the splash
+    assert "monkey-glaz" in glasses.screen_text()   # the splash
     assert glasses.lit() > 0
     glasses.screenshot("splash")
 
@@ -224,7 +224,7 @@ def test_frame_wakes_from_a_triple_tap_to_the_last_app(frame):
     assert frame.until("Frame app is running", since=2)
     frame.advance(1)
     text = frame.screen_text()
-    assert "<glaz>" not in text                  # no banner after a wake
+    assert "monkey-glaz" not in text             # no banner after a wake
     assert "Stopwatch" in text                   # where it was
     frame.assert_ok()
 

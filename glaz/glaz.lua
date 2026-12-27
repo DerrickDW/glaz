@@ -199,10 +199,11 @@ local NOTICE_CHARS   = DL.notice_chars  -- characters per line, what
 local NET_TIMEOUT    = 20
 
 -- Startup banner. IDLE is a blank screen, which is indistinguishable from
--- "the app is not running" -- this is the sign of life: '<glaz>' in text.
+-- "the app is not running" -- this is the sign of life: '<monkey-glaz>'
+-- in text, 13 characters, which Halo's middle row holds (D.fit: 14).
 -- The eye is drawn by the phone, while it uploads; a sprite here took the
 -- memory the app needs (it ran out at start with line numbers kept).
-local SPLASH_TEXT     = 'glaz'
+local SPLASH_TEXT     = 'monkey-glaz'
 local SPLASH_COLOR    = 'GREEN'
 local SPLASH_BRACKETS = 'RED'
 local SPLASH_SECONDS  = 3

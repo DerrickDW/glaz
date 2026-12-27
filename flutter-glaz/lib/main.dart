@@ -49,7 +49,7 @@ class GlazApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'glaz',
+      title: 'monkey-glaz',
       debugShowCheckedModeBanner: false,
       theme: glazTheme(),
       // recording on the glasses shows over every screen

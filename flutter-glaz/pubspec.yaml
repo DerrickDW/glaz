@@ -1,10 +1,10 @@
 name: glaz
-description: "Companion app for glaz, the Frame smart-glasses app"
+description: "Companion app for monkey-glaz, the Halo and Frame smart-glasses app"
 publish_to: 'none'
 
 # Shown in the About tab too: keep lib/screens/about_screen.dart in step
 # (test/version_test.dart checks it).
-version: 4.19.0+86
+version: 4.20.0+87
 
 environment:
   sdk: ^3.13.3
