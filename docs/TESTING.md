@@ -52,16 +52,24 @@ Frame's firmware (`lab-frame-codebase`, branch `glaz/main`,
 - A heap as small as Frame's, below.
 
 **Memory.** Frame's Lua runs out at about 134 KB and monkey-glaz starts at
-about 98 KB, which leaves an app about 36 KB (docs/FRAME.md, "Known
+about 92 KB, which leaves an app about 42 KB (docs/FRAME.md, "Known
 gotchas"). The emulator's Lua has a limit too, lupa's `max_memory`:
-`HEAP` in `tests/frame_emulator/__init__.py`, 246 KB. Here monkey-glaz is
+`HEAP` in `tests/frame_emulator/__init__.py`, 238 KB. Here monkey-glaz is
 source, with its debug information and not minified, and starts at about
-200 KB. An app's code costs about twice as much here as the phone's
-bytecode does there (Scales: 26 KB, 13 KB), so the limit leaves 46 KB
+185 KB. An app's code costs about twice as much here as the phone's
+bytecode does there (Scales: 26 KB, 13 KB), so the limit leaves 53 KB
 above the start: about what an app has left there once its code is in
-(Scales: 20 KB here, 24 there). `test_app.py` checks that room (40 to
-52 KB) and fails when the app's start has moved: measure `HEAP` again
+(Scales: 20 KB here, 24 there). `test_app.py` checks that room (46 to
+58 KB) and fails when the app's start has moved: measure `HEAP` again
 then, from the `mem N KB` monkey-glaz prints at start.
+
+When the start moves, `HEAP` moves by what the glasses gain or lose, not by
+what the emulator does. Code is the most of it, and code costs twice as
+much here: on 2026-12-26 the start here went from 198.5 KB to 184.6 KB
+(`glaz.lua` returning `app_loop` to `glaz_boot.lua` instead of running it
+from its own chunk), about 6 KB on Frame (measured in a 32-bit Lua, not yet
+on the glasses), so `HEAP` went from 246 KB to 238 KB and the room grew by
+6 KB. Measure on the glasses (below) to confirm it.
 
 The emulator cannot see the glasses' bytecode grow, so what they load is
 measured on them too. On 2026-11-04 monkey-glaz started there at 108 KB, its

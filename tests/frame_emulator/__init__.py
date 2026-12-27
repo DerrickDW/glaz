@@ -71,10 +71,16 @@ NOMEM = "not enough memory"   # Lua's LUA_ERRMEM, as the firmware prints it
 # there): 46 KB above the start. It was too much while the bytecode kept
 # line numbers: glaz started at 108 KB there, Scales had 9 KB left and ran
 # out on its first screen, and the tests here passed. Measured again when
-# the app's start moves: test_app.py fails when the room is not 40 to 52 KB;
+# the app's start moves: test_app.py fails when the room is not 46 to 58 KB;
 # and on the glasses (docs/TESTING.md, "Memory") when what they load
 # changes.
-HEAP = 246 * 1024
+# 2026-12-26: glaz.lua returns app_loop to glaz_boot.lua rather than run it
+# from its own chunk, and the start here went from 198.5 KB to 184.6 KB.
+# Most of that is code, which costs twice as much here: on Frame it is
+# about 6 KB (the chunk's code and its 182 stack slots, in a 32-bit Lua),
+# not yet measured on the glasses. So the room grew by those 6 KB, from
+# 47.5 KB to 53.4 KB, and HEAP went down from 246 KB, not up.
+HEAP = 238 * 1024
 # What lupa takes to hand a stub's result to Lua besides its strings
 STUB_SLACK = 1024
 # imu.c's tap_defaults: what a boot and every wake from deep sleep set

@@ -51,8 +51,15 @@ end
 local before = {}
 for k in pairs(_G) do before[k] = true end
 
+-- glaz_app.lua returns its main loop, run here after its chunk is done
+-- (glaz.lua, the end); an app that runs from its chunk returns nothing.
+local function start()
+  local loop = require('glaz_app')
+  if type(loop) == 'function' then loop() end
+end
+
 while true do
-  local ok, err = pcall(require, 'glaz_app')
+  local ok, err = pcall(start)
   if ok then break end
   err = tostring(err)
   if glaz_break(err) then error(err, 0) end

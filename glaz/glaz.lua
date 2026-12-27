@@ -1782,4 +1782,6 @@ function app_loop()
   end
 end
 
-app_loop()
+-- glaz_boot.lua runs it once this chunk has returned: a chunk still running
+-- keeps its own code and every local's stack slot, about 6 KB on Frame.
+return app_loop
