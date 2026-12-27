@@ -368,8 +368,9 @@ local stirred = nil  -- the last input: 'tap', or the press, 'single' ...
 -- The clock of a press: the time large in the middle, the battery under
 -- it, and the phone's. bar: clock, level (percent or nil), low, phone
 -- (percent or nil). The time is 5 characters at most ('12:59', '23:59');
--- with the AM or PM and both batteries under it, it sits 52 px above
--- the middle, where 40 px characters fit only 4 times (D.fit).
+-- with the AM or PM and the batteries' row under it, it sits 40 px above
+-- the middle, where five 40 px characters would come within 9 px of the
+-- circle's edge.
 local GLANCE_SIZE = 32
 local GLANCE = 5         -- seconds it stays up
 -- The firmware says a press is a single one only once no second press
@@ -424,30 +425,62 @@ function D.taps(_, gesture)
   wire_input()
 end
 
+-- The glasses and the phone, before their levels on the clock of a press:
+-- 16x16, 1 bit, as the top bar's icons (glaz.lua). Each is drawn with
+-- its level's colour as its palette: Halo's own palette is not Frame's,
+-- its GREY darker than the text's.
+local ICON_GLASSES = '\x00\x00\x00\x00\x00\x00\x00\x00\xFF\xFF\xFF\xFF' ..
+                     '\xC6\x63\xC6\x63\xC6\x63\xC6\x63\x7C\x3E\x38\x1C' ..
+                     '\x00\x00\x00\x00\x00\x00\x00\x00'
+local ICON_PHONE   = '\x00\x00\x0F\xF0\x0F\xF0\x0C\x30\x0C\x30\x0C\x30' ..
+                     '\x0C\x30\x0C\x30\x0C\x30\x0C\x30\x0C\x30\x0C\x30' ..
+                     '\x0F\xF0\x0E\x70\x0F\xF0\x00\x00'
+local ICON_GAP = 4   -- px between an icon and its level
+
 -- With the phone's battery (bar.phone, sent with the time; 255 when the
--- phone does not know it) each level is named, the glasses' first. A
--- 12-hour clock ('9:05 PM') has its AM or PM on a row under the time:
--- beside it, '12:05 PM' would not fit the circle.
+-- phone does not know it) both levels share a row, each after its icon,
+-- the glasses' first: '[] 85%  [] 72%', at most 184 px with two '100%',
+-- which the row's chord holds even under a 12-hour clock's AM or PM.
+-- Without it the glasses' level is alone and needs no icon. A 12-hour
+-- clock ('9:05 PM') has its AM or PM on a row under the time: beside
+-- it, '12:05 PM' would not fit the circle.
 local function draw_glance(bar)
   disp.clear()
   shown, away = true, false
   local phone = bar.phone
   if phone and phone > 100 then phone = nil end
   local time, half = string.match(bar.clock, '^(%S+) ?(%a*)')
-  local y = CY - (GLANCE_SIZE + 12 + SIZE + (half ~= '' and SIZE + 4 or 0)
-                  + (phone and SIZE + 8 or 0)) // 2
+  local y = CY - (GLANCE_SIZE + 12 + SIZE
+                  + (half ~= '' and SIZE + 4 or 0)) // 2
   D.text(time, 0, y, 'WHITE', GLANCE_SIZE)
   y = y + GLANCE_SIZE + 12
   if half ~= '' then
     D.text(half, 0, y - 8, 'WHITE')
     y = y + SIZE + 4
   end
-  if bar.level then
-    D.text((phone and 'glasses ' or '') .. bar.level .. '%', 0, y,
-           bar.low and 'RED' or 'GREY')
+  if not phone then
+    if bar.level then
+      D.text(bar.level .. '%', 0, y, bar.low and 'RED' or 'GREY')
+    end
+    return
   end
-  if phone then
-    D.text('phone ' .. phone .. '%', 0, y + SIZE + 8, 'GREY')
+  local levels = { { ICON_PHONE, phone .. '%' } }
+  if bar.level then
+    table.insert(levels, 1, { ICON_GLASSES, bar.level .. '%', bar.low })
+  end
+  local width = SIZE * (#levels - 1)
+  for _, l in ipairs(levels) do
+    width = width + ICON_W + ICON_GAP + #l[2] * SIZE
+  end
+  local x = CX - width // 2
+  disp.set_font(0, SIZE, 1)
+  for _, l in ipairs(levels) do
+    local color = l[3] and RGB.RED or RGB.GREY
+    pcall(disp.bitmap, x, y, ICON_W, 2, 0, l[1],
+          { palette_data = string.pack('>I3I3', 0, color) })
+    x = x + ICON_W + ICON_GAP
+    disp.text(l[2], x, y, color)
+    x = x + #l[2] * SIZE + SIZE
   end
 end
 
