@@ -13,6 +13,9 @@ local D = {}
 
 local CX, CY, R = 128, 128, 118   -- the circle, inside its edge
 local SIZE, SMALL = 16, 8         -- rows; the top bar
+local BAR_H, EDGE = 26, 120
+local STATUS_Y, CRUMB_Y = 26, 42
+local ICON_X, BT_X, ICON_Y, ICON_W = 104, 136, 206, 16
 
 -- Rows of 16 px text, 30 px apart, five of them around the middle where
 -- the circle is widest; x is ignored (text is centred). The top and
@@ -75,13 +78,14 @@ function D.fit(y, size)
 end
 
 -- Fonts. The rows' text is in the font picked on the phone (glaz.font,
--- docs/HALO.md "Fonts"): 'clean', Noto Sans 15 px, which the phone
--- rasterises and sends with the code that draws it (FONT, below;
--- glaz_font.halo.lua); 'small', Dogica 8 px, as Noa draws its answers;
--- 'large', Dogica 16 px. Until the phone's font is in, and with no phone
--- since the app started, 'clean' is 'large'. The top bar and the clock of
--- a press keep Dogica. A font: h, its height; w(s), how wide s is in px,
--- glyph by glyph; draw(s, x, y, color).
+-- docs/HALO.md "Fonts"): 'clean_s' / 'clean' / 'clean_l', Noto Sans
+-- 12 / 15 / 18 px, which the phone rasterises and sends with the code
+-- that draws it (FONT, below; glaz_font.halo.lua); 'small', Dogica
+-- 8 px, as Noa draws its answers; 'large', Dogica 16 px. Until the
+-- phone's font is in, and with no phone since the app started, a clean
+-- font is 'large'. The top bar and the clock of a press keep Dogica. A
+-- font: h, its height; w(s), how wide s is in px, glyph by glyph;
+-- draw(s, x, y, color).
 local function dogica(size)
   return {
     h = size,
@@ -92,14 +96,15 @@ local function dogica(size)
     end,
   }
 end
-local LARGE, SMALL_FONT, CLEAN = dogica(SIZE), dogica(SMALL), nil
+local LARGE, SMALL_FONT, CLEAN, clean_name = dogica(SIZE), dogica(SMALL), nil, nil
 local sized = { [SIZE] = LARGE, [SMALL] = SMALL_FONT }
+local function is_clean(f) return type(f) == 'string' and string.sub(f, 1, 5) == 'clean' end
 
 -- The font the rows' text is drawn in now.
 local function font()
   local f = D.pref and D.pref('glaz', 'font', 'clean', true)
   if f == 'small' then return SMALL_FONT end
-  if f == 'clean' and CLEAN then return CLEAN end
+  if is_clean(f) and CLEAN and clean_name == f then return CLEAN end
   return LARGE
 end
 
@@ -217,7 +222,6 @@ end
 -- Behind the menu row at y under the cursor, whose text is s: a bar with
 -- round ends in the accent at half its brightness, so WHITE reads on it,
 -- as wide as the text and inside the ring (EDGE) at its height.
-local BAR_H, EDGE = 26, 120
 function D.cursor(s, y)
   local f = font()
   local w0 = room(f, y)
@@ -226,6 +230,7 @@ function D.cursor(s, y)
   local r = BAR_H // 2
   local top = math.floor(y) + SIZE // 2 - 1 - r
   local d = math.max(math.abs(top - CY), math.abs(top + BAR_H - CY))
+  if d >= EDGE then return end
   local half = math.sqrt(EDGE * EDGE - d * d) - r - 2
   local w = math.min(n + 8, math.floor(2 * half))
   if w <= 0 then return end
@@ -374,7 +379,7 @@ end
 -- dropped. fresh: the screen is to be drawn again, in the new font or
 -- another (D.fresh).
 local FONT, FONT_GET = 0x31, 0x35
-local fetch, fresh, font_was = nil, false, nil   -- fetch: { parts }
+local fetch, fresh, font_was, scale_was = nil, false, nil, nil   -- fetch: { name, parts }
 
 local function ask_font(i)
   local packet = string.char(FONT_GET) .. string.pack('>I2', i)
@@ -393,12 +398,13 @@ local function take_font(block)
   if n == 0 then fetch = nil return end   -- the phone has none
   fetch.parts[i + 1] = string.sub(block, 5)
   if i + 1 < n then ask_font(i + 1) return end
+  local want = fetch.name
   local ok, f = pcall(function(blob)
     local code, at = string.unpack('>s2', blob)
     return load(code, '=glaz_font', 't')()(string.sub(blob, at), disp)
   end, table.concat(fetch.parts))
   fetch = nil
-  if ok and f then CLEAN, fresh = f, true end
+  if ok and f then CLEAN, clean_name, fresh = f, want, true end
 end
 
 -- The screen is to be drawn again (glaz.lua asks after each message).
@@ -411,29 +417,47 @@ end
 -- The settings from the phone (glaz.lua calls it once D.pref is there
 -- and after every SETTINGS_SET): the picture moved by glaz.pan_x and
 -- glaz.pan_y, each -50..50 as set_pan takes them, for the wearer's eye;
--- the font, and its glyphs asked for.
+-- the HUD's safe-area scale (glaz.scale, 75..100%); the font, and its
+-- glyphs asked for.
 function D.settings()
   local function at(k)
     return math.max(-50, math.min(50, math.floor(D.pref('glaz', k, 0, true))))
   end
   pcall(disp.set_pan, at('pan_x'), at('pan_y'))
+  local sc = math.max(75, math.min(100, math.floor(D.pref('glaz', 'scale', 100, true))))
+  if sc ~= scale_was then
+    if scale_was then fresh = true end
+    scale_was = sc
+    local s = sc / 100
+    R = math.floor(118 * s)
+    EDGE = R + 2
+    ROW_H = math.max(22, math.floor(30 * s + 0.5))
+    BAR_H = math.min(26, ROW_H - 2)
+    TOP_Y = CY - 2 * ROW_H - 6
+    STATUS_Y = CY - math.floor((CY - 26) * s)
+    CRUMB_Y = CY - math.floor((CY - 42) * s)
+    ICON_Y = CY + math.floor((206 - CY) * s)
+    D.layout.row_h, D.layout.top_y = ROW_H, TOP_Y
+  end
   -- glaz.lua's table: require('data.min') here would be a second copy,
   -- and take the link's messages from glaz.lua's
   D.parsers[FONT] = take_font
   local f = D.pref('glaz', 'font', 'clean', true)
   if font_was and f ~= font_was then fresh = true end
   font_was = f
-  if f == 'clean' and not CLEAN and frame.bluetooth.is_connected() then
-    fetch = fetch or { parts = {} }
-    ask_font(#fetch.parts)
+  if is_clean(f) and clean_name ~= f then
+    CLEAN, clean_name = nil, nil
+    if fetch and fetch.name ~= f then fetch = nil end
+    if frame.bluetooth.is_connected() then
+      fetch = fetch or { name = f, parts = {} }
+      ask_font(#fetch.parts)
+    end
   end
 end
 
 -- The top bar: the clock and the battery in one centred line near the top
 -- edge, the breadcrumb under it, and the icons side by side at the bottom.
 -- Halo's bitmap() takes Frame's icons as they are, palette and all.
-local STATUS_Y, CRUMB_Y = 26, 42
-local ICON_X, BT_X, ICON_Y, ICON_W = 104, 136, 206, 16
 
 -- guarded: a bad bitmap call must not take the screen down
 local function icon(x, pick)

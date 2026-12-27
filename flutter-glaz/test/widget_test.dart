@@ -443,11 +443,11 @@ void main() {
     expect(find.byType(NavigationRail), findsNothing);
   });
 
-  testWidgets('the picture offset: two sliders, and back to the middle', (
+  testWidgets('the picture offset and HUD size: sliders, reset and calibrate', (
     tester,
   ) async {
     // tall enough for the whole page: the offset is below Halo's screen
-    tester.view.physicalSize = const Size(400, 2000);
+    tester.view.physicalSize = const Size(400, 2200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final settings = Services.instance.settings;
@@ -456,27 +456,45 @@ void main() {
     );
     expect(find.text('Picture offset'), findsOneWidget);
     final sliders = find.byType(Slider);
-    expect(sliders, findsNWidgets(2));
+    expect(sliders, findsNWidgets(3));
     final centre = find.widgetWithText(TextButton, 'Centre');
     expect(tester.widget<TextButton>(centre).onPressed, null);
 
-    await tester.drag(sliders.first, const Offset(60, 0));
-    await tester.drag(sliders.last, const Offset(-60, 0));
+    await tester.drag(sliders.at(0), const Offset(60, 0));
+    await tester.drag(sliders.at(1), const Offset(-60, 0));
+    await tester.drag(sliders.at(2), const Offset(-60, 0));
     await tester.pump();
     expect(settings.panX, greaterThan(0));
     expect(settings.panY, lessThan(0));
+    expect(settings.hudScale, lessThan(100));
     expect(find.text('${settings.panX}'), findsOneWidget);
 
     await tester.tap(centre);
     await tester.pump();
-    expect((settings.panX, settings.panY), (0, 0));
-    await tester.pump(SettingsSync.debounce); // the glasses' sync waits
+    expect((settings.panX, settings.panY, settings.hudScale), (0, 0, 100));
+
+    // Open live calibration screen and nudge/pick a font
+    await tester.tap(find.text('Calibrate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Calibrate HUD'), findsOneWidget);
+    await tester.tap(find.byTooltip('Right'));
+    await tester.pump();
+    expect(settings.panX, 2);
+    await tester.tap(find.text('Clean large'));
+    await tester.pump();
+    expect(settings.config('glaz', 'font'), 'clean_l');
+
+    settings
+      ..panX = 0
+      ..setConfig('glaz', 'font', 'clean');
+    await tester.pump(SettingsSync.debounce);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('the clock: as the phone, until 12 or 24 h is picked', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 2000);
+    tester.view.physicalSize = const Size(400, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final phone24 = Settings.phone24Hour;
