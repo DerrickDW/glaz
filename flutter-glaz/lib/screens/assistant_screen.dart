@@ -71,8 +71,8 @@ class _AssistantSettingsState extends State<AssistantSettings> {
   }
 }
 
-/// Whether answers are read aloud too, and where they would go now: the
-/// glasses' own speaker, or else only headphones will do.
+/// Whether answers are read aloud too, and where they would go now:
+/// headphones, or else the glasses' own speaker.
 class _ReadAloud extends StatefulWidget {
   const _ReadAloud(this.assistant);
   final AssistantService assistant;
@@ -103,8 +103,8 @@ class _ReadAloudState extends State<_ReadAloud> {
               ),
               title: const Text('Read answers aloud'),
               subtitle: const Text(
-                'On the glasses\' own speaker if they have one, else in '
-                'headphones only -- never the phone\'s speaker or a '
+                'In headphones, Halo over LE Audio among them, else on the '
+                'glasses\' own speaker -- never the phone\'s speaker or a '
                 'Bluetooth speaker. Off: on the glasses\' screen only.',
               ),
               value: settings.assistantSpeaks,

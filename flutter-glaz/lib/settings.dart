@@ -119,8 +119,8 @@ class Settings extends ChangeNotifier {
       _prefs.getString('agent.language') ?? speechLanguage;
   set assistantLanguage(String tag) => _set('agent.language', tag);
 
-  /// Whether the assistant's answers are read aloud too -- on the glasses'
-  /// own speaker, or in headphones only (services/voice.dart); off, they
+  /// Whether the assistant's answers are read aloud too -- in headphones,
+  /// or else on the glasses' own speaker (services/voice.dart); off, they
   /// are on the glasses' screen only.
   bool get assistantSpeaks => _prefs.getBool('agent.speak') ?? true;
   set assistantSpeaks(bool on) => _set('agent.speak', on);

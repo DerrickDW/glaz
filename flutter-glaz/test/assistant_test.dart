@@ -305,13 +305,10 @@ void main() {
       expect(link.sent.last.$2, endsWith('A|Сорок два.'));
     });
 
-    test('read aloud on the glasses\' own speaker, whatever Android routes '
-        'to', () async {
-      // Halo is an LE Audio device Android would route speech to, which
-      // the headphones check refuses (Voice.kt)
-      final voice = FakeVoice(
-        const Headphones(false, why: 'a Bluetooth device that is not audio'),
-      )..wav = wavTone(rate: 24000, ms: 500);
+    test('read aloud where Android sends it when that is headphones, Halo '
+        'over LE Audio too; else on the glasses\' own speaker', () async {
+      final voice = FakeVoice(const Headphones(true, name: 'Halo AC'))
+        ..wav = wavTone(rate: 24000, ms: 500);
       final speaker = FakeSpeaker(link);
       final a = AssistantService(
         link,
@@ -323,13 +320,22 @@ void main() {
       );
       settings.assistantLanguage = 'ru-RU';
       agent.reply = 'Сорок два.';
-      expect((await a.whereSpoken())!.ok, isTrue);
+      expect((await a.whereSpoken())!.name, 'Halo AC');
       await a.ask('Сколько?');
-      expect(voice.made, [('Сорок два.', 'ru-RU')]);
+      expect(voice.said, [('Сорок два.', 'ru-RU')]);
+      expect(voice.made, isEmpty);
+      expect(speaker.played, isEmpty);
+
+      // Android would say it out loud: the glasses' speaker instead
+      voice.now = const Headphones(false, why: "the phone's loudspeaker");
+      voice.said.clear();
+      expect((await a.whereSpoken())!.name, "the glasses' speaker");
+      await a.ask('Сколько?');
       expect(voice.said, isEmpty);
+      expect(voice.made, [('Сорок два.', 'ru-RU')]);
       expect(speaker.played, [4000 * 2]); // 0.5 s at 8 kHz
 
-      // no speaker on these glasses: headphones or nothing, as before
+      // no speaker on these glasses: nothing said
       speaker.has = false;
       voice.made.clear();
       await a.ask('Сколько?');

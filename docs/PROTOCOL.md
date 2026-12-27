@@ -887,30 +887,37 @@ The system prompt tells the agent that "what do I see" means `@photo`,
 the glasses' camera -- never its own screen or tools -- and, with Photos
 and recordings off, that it cannot see and must say so.
 
-The answer is also read aloud, as the agent wrote it (Cyrillic and all).
-Glasses with a speaker the phone can feed (Halo's AUDIO RX, `7a230005`)
-read it there, whatever Android would route sound to: the phone has
-Android's text to speech write the answer to a WAV file instead of playing
-it (`synthesize`), makes it 8 kHz 16-bit mono PCM (`pcmFromWav`), runs
-`glaz_speaker.start_pcm(8000)` on the glasses with `LUA_EVAL`, and writes
-the sound to AUDIO RX as fast as it plays and 250 ms ahead, under Halo's
-8 KB receive buffer (`HaloSpeaker.play`, `lib/frame/halo_speaker.dart`),
-then `glaz_speaker.stop()`. 8 kHz because Halo asks for a 30-50 ms
-connection interval, which carries 16 KB/s with room to spare and the
-32 KB/s of 16 kHz only just; Brilliant's Noa sends LC3 instead. Halo is
-also a standard LE Audio headset (docs/HALO.md, "LE Audio"), but the assistant does not use
-it: Android would send all the phone's sound there, and on some phones
-the stream does not start.
+The answer is also read aloud, as the agent wrote it (Cyrillic and all),
+where only the wearer hears it. Before each answer the phone asks Android
+where speech with these audio attributes would go
+(`getAudioDevicesForAttributes`). If that is headphones -- wired, USB or
+hearing-aid ones, an LE Audio headset (Halo itself is one, docs/HALO.md,
+"LE Audio"), or a Classic Bluetooth device whose class says headphones or a
+headset -- Android's text to speech says it there. If it is not -- the
+phone's loudspeaker, a Bluetooth speaker, a car -- glasses with a speaker
+the phone can feed (Halo's AUDIO RX, `7a230005`) read it on that speaker
+instead: the phone has the text to speech write a WAV file instead of
+playing it (`synthesize`), makes it 8 kHz 16-bit mono PCM (`pcmFromWav`),
+runs `glaz_speaker.start_pcm(8000)` on the glasses with `LUA_EVAL`, and
+writes the sound to AUDIO RX as fast as it plays and 250 ms ahead, under
+Halo's 8 KB receive buffer (`HaloSpeaker.play`,
+`lib/frame/halo_speaker.dart`), then `glaz_speaker.stop()`. Otherwise
+nothing is said.
 
-Other glasses read it in headphones only: before each answer the phone asks Android where speech
-with these audio attributes would go (`getAudioDevicesForAttributes`), and
-says nothing unless that is wired, USB or hearing-aid headphones, or a
-Bluetooth device whose class says headphones or a headset -- never the
-phone's loudspeaker, a Bluetooth speaker or a car. Headphones gone mid-
-sentence (`ACTION_AUDIO_BECOMING_NOISY`) stop it; so do a new question and
-a drop, on the glasses' speaker too. monkey-glaz > Menu > Assistant, Read
-answers aloud, turns it off: then the glasses' screen only
-(`android/.../Voice.kt`).
+So on Halo the answer normally goes over LE Audio: LC3 at the rate Android
+picks, mixed with the phone's other sound, and the Lua speaker left free.
+AUDIO RX is the fallback, at 8 kHz because Halo asks for a 30-50 ms
+connection interval, which carries 16 KB/s with room to spare and the
+32 KB/s of 16 kHz only just (Brilliant's Noa sends LC3 there instead). One
+case it does not catch: Android routing to Halo's LE Audio while its
+streams fail (seen once, until Halo was restarted, docs/HALO.md) -- then
+nothing is heard; restart Halo, or switch LE Audio off for it in Android's
+Bluetooth settings, which makes the glasses' speaker the way.
+
+Headphones gone mid-sentence (`ACTION_AUDIO_BECOMING_NOISY`) stop the
+speech; so do a new question and a drop, on the glasses' speaker too.
+monkey-glaz > Menu > Assistant, Read answers aloud, turns it off: then the
+glasses' screen only (`android/.../Voice.kt`).
 
 `APP_OPEN` brings Assistant back to the screen for the answer even if the
 wearer went elsewhere meanwhile. An answer to a question that was asked

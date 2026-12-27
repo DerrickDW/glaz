@@ -139,17 +139,19 @@ device says Wearable / Glasses (`0x000714`), not audio.
 - `frame.bluetooth.le_audio([on | {speaker=, mic=}])` (0.8.28) makes it
   unavailable per direction, without disconnecting; not saved.
   `frame.speaker.le_audio({budget=, gain=})` sets its loudness.
-- Seen on a Motorola razr ultra (Android 17, Qualcomm), 2026-12-27: every
-  stream fails. Halo refuses Config Codec on one of the two sink ASEs
-  (Unspecified Error), accepts Enable on the other, and then the phone's
-  controller cannot create the CIS: `INVALID_LMP_OR_LL_PARAMETERS (0x1e)`,
-  and Android releases the stream (`adb logcat`, `bta/le_audio`). So no
-  phone sound reaches Halo there. It is below the app: monkey-glaz sets
-  no connection or LE Audio parameters. Brilliant's Noa does not rely on it
-  either: its speech goes over AUDIO RX as LC3.
+- It can wedge. On a Motorola razr ultra (Android 17, Qualcomm),
+  2026-12-27, every stream failed for a while: Halo refused Config Codec on
+  one of the two sink ASEs (Unspecified Error), accepted Enable on the
+  other, and then the phone's controller could not create the CIS
+  (`INVALID_LMP_OR_LL_PARAMETERS (0x1e)`), so Android released the stream
+  (`adb logcat`, `bta/le_audio`). Android kept Halo as the active device
+  all the same. Restarting Halo fixed it: media then streamed (MEDIA
+  context, sink only, Halo's microphone left alone). monkey-glaz sets no
+  connection or LE Audio parameters.
 
-monkey-glaz reads the Assistant's answers over AUDIO RX
-(docs/PROTOCOL.md, "Assistant"), never LE Audio, and does not touch
+monkey-glaz reads the Assistant's answers over LE Audio when Android sends
+speech to Halo (or other headphones), and on Halo's speaker over AUDIO RX
+when it would not (docs/PROTOCOL.md, "Assistant"). It does not touch
 `le_audio()`.
 
 ## Lua: what differs from Frame
@@ -416,6 +418,7 @@ than the firmware's today (`lua_file.c`, 0.8.22):
      Video, Halo's only, films with `glaz_cam`.
    - Draw-heavy mic apps next (tuner, translate, assistant, factcheck).
    - Then Halo's own: firmware updates over SMP.
-5. **Sound.** The Assistant's answers are spoken on Halo's speaker, as
-   8 kHz PCM. LC3 at 16 kHz, as Noa sends, would sound better for a
+5. **Sound.** The Assistant's answers go over LE Audio, or as 8 kHz PCM
+   on Halo's speaker when Android would not send them there. LC3 at
+   16 kHz, as Noa sends, would make that fallback sound better for a
    quarter of the radio; it needs an LC3 encoder on the phone (liblc3).

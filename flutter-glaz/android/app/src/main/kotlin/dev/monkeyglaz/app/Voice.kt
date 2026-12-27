@@ -39,8 +39,9 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Where it would go is asked of Android for these very audio attributes
  * (getAudioDevicesForAttributes, Android 13+); before that, guessed from
- * the outputs connected. A Bluetooth output counts only when its device
- * class says headphones or a headset: a speaker or a car does not. Should
+ * the outputs connected. A Classic Bluetooth output counts only when its
+ * device class says headphones or a headset: a speaker or a car does not.
+ * An LE Audio headset counts by its type (TYPE_BLE_HEADSET). Should
  * the headphones go mid-sentence, Android says the sound is about to come
  * out of the phone (ACTION_AUDIO_BECOMING_NOISY) and speech stops.
  */
@@ -136,10 +137,13 @@ class Voice(private val context: Context, messenger: BinaryMessenger) :
         AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
         AudioDeviceInfo.TYPE_WIRED_HEADSET,
         AudioDeviceInfo.TYPE_USB_HEADSET,
-        AudioDeviceInfo.TYPE_HEARING_AID -> null
+        AudioDeviceInfo.TYPE_HEARING_AID,
+        // LE Audio says headset or speaker (TYPE_BLE_SPEAKER) in the type
+        // itself; an LE device's class of device says little: Halo's is
+        // Wearable / Glasses
+        AUDIO_DEVICE_BLE_HEADSET -> null
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-        AUDIO_DEVICE_BLE_HEADSET -> bluetoothKind(d)
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> bluetoothKind(d)
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> "the phone's loudspeaker"
         AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "the phone's earpiece"
