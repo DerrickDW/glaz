@@ -965,3 +965,39 @@ def test_halo_opens_chats(halo):
     text = halo.screen_text()
     assert "New chat" in text or "loading" in text or "Assistant" in text
     halo.assert_ok()
+
+
+def test_halo_shows_an_answer_longer_than_its_rows(halo):
+    # the phone's window is four lines from its own tail; Halo shows three,
+    # its last three: before 0.56.2 it waited for a window from its own
+    # tail, which never came, and no chat of four lines or more showed
+    lines = ["Q|What is it?", "A|Sunscreen,", "A|Olay, in a", "A|sink."]
+    halo.open_app("assistant", window(lines))
+    text = halo.screen_text()
+    assert "Sunscreen," in text and "Olay, in a" in text and "sink." in text
+    assert "What is it?" not in text
+    assert "tap = ask" in text and "^" not in text
+    assert not [m for m in halo.sent(ASSIST) if m[1] == 4]   # nothing asked
+    halo.assert_ok()
+
+
+def test_halo_tilts_back_two_rows_at_a_time(halo):
+    listening(halo)
+    halo.tap(1)
+    lines = [f"A|row {chr(96 + i)}" for i in range(1, 11)]     # row a..j
+    halo.call("assistant", window(lines))
+    text = halo.screen_text()
+    assert all(f"row {c}" in text for c in "hij") and "row g" not in text
+    halo.clear_sent()
+    halo.tilt(-1)
+    assert asked(halo) == 6
+    serve(halo, lines)
+    text = halo.screen_text()
+    assert all(f"row {c}" in text for c in "fgh") and "row i" not in text
+    assert "^" in text
+    for _ in range(4):
+        halo.tilt(1)
+        serve(halo, lines)
+    text = halo.screen_text()
+    assert "row j" in text and "^" not in text
+    halo.assert_ok()

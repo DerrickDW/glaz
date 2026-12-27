@@ -49,8 +49,12 @@ class Voice(private val context: Context, messenger: BinaryMessenger) :
     MethodChannel.MethodCallHandler {
 
     private val audio = context.getSystemService(AudioManager::class.java)
+
+    // media, not USAGE_ASSISTANT: over LE Audio that asks for the
+    // voice-assistant context, whose configuration Halo refuses
+    // (UNSUPPORTED_CODEC_CONFIGURATION), while it plays the media one
     private val attributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ASSISTANT)
+        .setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
@@ -195,15 +199,30 @@ class Voice(private val context: Context, messenger: BinaryMessenger) :
         }.apply {
             setAudioAttributes(attributes)
             setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                // spoken or not, said in logcat: speak() answers once queued
                 override fun onStart(id: String?) {
-                    if (id == SPEAK_ID) listenNoisy(true)
+                    if (id == SPEAK_ID) {
+                        Log.i(TAG, "speaking to ${headphones().second}")
+                        listenNoisy(true)
+                    }
                 }
 
-                override fun onDone(id: String?) = finished(id, true)
+                override fun onDone(id: String?) {
+                    if (id == SPEAK_ID) Log.i(TAG, "spoken")
+                    finished(id, true)
+                }
 
                 @Deprecated("old API")
-                override fun onError(id: String?) = finished(id, false)
-                override fun onError(id: String?, code: Int) = finished(id, false)
+                override fun onError(id: String?) {
+                    Log.w(TAG, "speech failed: $id")
+                    finished(id, false)
+                }
+
+                override fun onError(id: String?, code: Int) {
+                    Log.w(TAG, "speech failed: $id, error $code")
+                    finished(id, false)
+                }
+
                 override fun onStop(id: String?, interrupted: Boolean) = finished(id, false)
             })
         }

@@ -220,29 +220,38 @@ local function take(arg)
     -- facts are only added: the cursor's number stays its fact
     if sel > total then sel = 0 end
     if sel == 0 then top = tail_top() end
-    if from ~= top then
-      -- for a view since left; none asked for: the view is asked again
+    -- the phone's window is its own rows (four) from its own first;
+    -- taken if it holds the rows on screen from top (Halo's three are
+    -- its last three), else it is for a view since left; none asked
+    -- for: the view is asked again
+    local got = {}
+    for id, v, t in string.gmatch(body, '(%d+)|(%a)|([^\n]*)') do
+      got[#got + 1] = { tonumber(id), v, t }
+    end
+    local last = math.min(total, top + ROWS - 1)
+    if from > top or from + #got - 1 < last then
       if not asked then ask_list() end
       return
     end
     rows = {}
-    local i = from
-    for id, v, t in string.gmatch(body, '(%d+)|(%a)|([^\n]*)') do
-      rows[i] = { tonumber(id), v, t }
-      i = i + 1
+    for i = top - from + 1, last - from + 1 do
+      rows[from + i - 1] = got[i]
     end
     if asked and asked[1] == 3 then asked = nil end
   elseif kind == 'd' then
     local id, v, n, from, body =
       string.match(text, '^(%d+):(%a):(%d+):(%d+)\n?(.*)$')
-    if not id or tonumber(id) ~= open or tonumber(from) ~= ltop then
-      return
-    end
+    if not id or tonumber(id) ~= open then return end
+    from = tonumber(from)
+    local got = {}
+    for l in string.gmatch(body, '[^\n]+') do got[#got + 1] = l end
+    -- as the facts: the lines on screen from ltop, the phone's window
+    -- starting at or before it
+    local last = math.min(tonumber(n), ltop + ROWS - 1)
+    if from > ltop or from + #got - 1 < last then return end
     lines, ltotal, verdict = {}, tonumber(n), v
-    local i = ltop
-    for l in string.gmatch(body, '[^\n]+') do
-      lines[i] = l
-      i = i + 1
+    for i = ltop - from + 1, last - from + 1 do
+      lines[from + i - 1] = got[i]
     end
     if asked and asked[1] == 2 then asked = nil end
   elseif kind == 'e' or kind == 'n' then

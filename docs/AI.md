@@ -46,6 +46,22 @@ hold to this too). So a local server works as it is:
   (`llama3.2-vision`, say), no key.
 - **LM Studio**: its server on, "Serve on Local Network", then Server
   `http://192.168.1.20:1234`.
+- **On the phone itself**: a fork of Google's AI Edge Gallery with a
+  local API server (Gemma through LiteRT-LM:
+  [edge-galery-api](https://github.com/albertosena/edge-galery-api),
+  [01554/gallery](https://github.com/01554/gallery) and others), started
+  in that app, then Server `http://127.0.0.1:8080`, Model the id its
+  `/v1/models` gives (some forks want it exactly). It thinks for as long
+  as the phone takes, a minute or more with the system prompt; the
+  glasses wait up to six minutes, but each round is cut at 120 s.
+
+Thinking models (Qwen 3, DeepSeek R1, Gemma 4 with thinking on) are
+answered without their thinking: whether the server sends it apart
+(`reasoning_content`, `reasoning`) or in the text (`<think>..</think>`),
+only the answer is shown and read aloud. A server that streams its
+answer (`data:` lines) though nobody asked is read the same way. An
+answer that is all thinking, or nothing at all, shows on the glasses as
+an error that says so, never as an empty chat.
 
 ## Self-hosted: Hermes Agent over Tailscale
 
@@ -209,4 +225,12 @@ The Assistant shows what went wrong on the glasses, and **More > Log**
 | `agent error 400: Please pass a valid API key` | Gemini's answer to a wrong or missing key: the key from [aistudio.google.com](https://aistudio.google.com/apikey), whole. |
 | `agent error 429` | The provider's rate limit or credit ran out. |
 | `no answer in 120 s` | The agent took too long (Hermes running tools, a big local model); try a simpler question, or check Hermes' own log. |
+| `the model ran out of tokens while thinking` | A thinking model spent its whole budget thinking: raise its max tokens on the server, or turn thinking off (AI Edge Gallery: Model configs > Enable thinking). |
+| `the model only thought and gave no answer` | The same without running out: turn thinking off. |
+| `the agent answered nothing` | The server sent an empty answer: try another model; the server's own log says more. |
+| `the agent gave no answer` | It only asked for photos or notes, three rounds, and never answered: a model too small to follow the prompt. |
+| Halo shows the question and `tap = ask`, never the answer | Before 0.56.2: Halo waited for a window of the chat the phone never sends once it has four lines. A streamed Assistant (docs/HALO.md, "Thin client") comes fixed with the phone app; one kept on the glasses with an Upload. |
+| Answers not heard on Halo, **More > Log** says `read aloud in Halo AC` | Before 4.33.0: Android sent the speech to Halo's LE Audio, which refused it. Now the glasses' speaker reads it; with Headphones first on, switch it off (monkey-glaz > Menu > Assistant). |
+| The Assistant opens another app, or changes a setting, unasked | The model used a command it was not asked for: switch off Control the glasses (monkey-glaz > Menu > Assistant). |
+| Nothing, the answer only on the phone | The glasses were not connected when it came (**More > Log**: `the glasses are not connected: the answer waits for them`): it goes to them, and is read, when they connect again within five minutes. A tap on the glasses while the agent thinks listens again, and drops the answer to the question before. |
 | `plain http:// only on your network or tailnet` | Plain `http://` to an address on the Internet: use `https://`, or the server's LAN or tailnet address. |

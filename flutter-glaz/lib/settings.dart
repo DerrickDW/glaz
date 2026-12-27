@@ -142,11 +142,23 @@ class Settings extends ChangeNotifier {
       _prefs.getString('agent.language') ?? speechLanguage;
   set assistantLanguage(String tag) => _set('agent.language', tag);
 
-  /// Whether the assistant's answers are read aloud too -- in headphones,
-  /// or else on the glasses' own speaker (services/voice.dart); off, they
-  /// are on the glasses' screen only.
+  /// Whether the assistant's answers are read aloud too -- on the glasses'
+  /// own speaker if they have one, else in headphones (services/voice.dart);
+  /// off, they are on the glasses' screen only.
   bool get assistantSpeaks => _prefs.getBool('agent.speak') ?? true;
   set assistantSpeaks(bool on) => _set('agent.speak', on);
+
+  /// Whether answers read aloud go to headphones before the glasses' own
+  /// speaker, on glasses that have one (Halo): its LE Audio among them,
+  /// which can take the sound and play nothing. Off until asked for.
+  bool get assistantHeadphonesFirst =>
+      _prefs.getBool('agent.headphones') ?? false;
+  set assistantHeadphonesFirst(bool on) => _set('agent.headphones', on);
+
+  /// Whether the agent may control the glasses: open apps, change their
+  /// settings, press buttons, show notifications (services/assistant.dart).
+  bool get agentCommands => _prefs.getBool('agent.commands') ?? true;
+  set agentCommands(bool on) => _set('agent.commands', on);
 
   /// Whether the agent may see monkey-glaz's photos and recordings, and take a
   /// photo with the glasses (services/agent_files.dart).

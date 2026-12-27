@@ -149,9 +149,16 @@ device says Wearable / Glasses (`0x000714`), not audio.
   context, sink only, Halo's microphone left alone). monkey-glaz sets no
   connection or LE Audio parameters.
 
-monkey-glaz reads the Assistant's answers over LE Audio when Android sends
-speech to Halo (or other headphones), and on Halo's speaker over AUDIO RX
-when it would not (docs/PROTOCOL.md, "Assistant"). It does not touch
+- The voice-assistant context it refuses, on the same phone, 2026-12-27,
+  restarted or not: text to speech as `USAGE_ASSISTANT` (context VOICEA)
+  got Config Codec answered with Unspecified Error (`0xe`) on sink ASE 1,
+  ASE 2 released on Enable, then `UNSUPPORTED_CODEC_CONFIGURATION` for as
+  long as the speech played, while music (MEDIA) streamed after the
+  restart. Android kept routing the speech there, into nothing.
+
+monkey-glaz reads the Assistant's answers on Halo's speaker over AUDIO RX,
+which it feeds itself; over LE Audio, as media (`USAGE_MEDIA`), only with
+Headphones first on (docs/PROTOCOL.md, "Assistant"). It does not touch
 `le_audio()`.
 
 ## Lua: what differs from Frame
@@ -437,7 +444,7 @@ than the firmware's today (`lua_file.c`, 0.8.22):
      Video, Halo's only, films with `glaz_cam`.
    - Draw-heavy mic apps next (tuner, translate, assistant, factcheck).
    - Then Halo's own: firmware updates over SMP.
-5. **Sound.** The Assistant's answers go over LE Audio, or as 8 kHz PCM
-   on Halo's speaker when Android would not send them there. LC3 at
-   16 kHz, as Noa sends, would make that fallback sound better for a
-   quarter of the radio; it needs an LC3 encoder on the phone (liblc3).
+5. **Sound.** The Assistant's answers go as 8 kHz PCM on Halo's speaker
+   (AUDIO RX), over LE Audio only when asked for. LC3 at 16 kHz, as Noa
+   sends, would sound better for a quarter of the radio; it needs an LC3
+   encoder on the phone (liblc3).

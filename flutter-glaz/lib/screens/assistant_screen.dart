@@ -62,6 +62,26 @@ class _AssistantSettingsState extends State<AssistantSettings> {
             ),
           ),
           const SizedBox(height: 16),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListenableBuilder(
+              listenable: _settings,
+              builder: (context, _) => SwitchListTile(
+                secondary: const Icon(
+                  Icons.touch_app_outlined,
+                  color: FrameColors.skyBlue,
+                ),
+                title: const Text('Control the glasses'),
+                subtitle: const Text(
+                  'The agent may open apps, change their settings, press '
+                  'buttons and show notifications when asked to.',
+                ),
+                value: _settings.agentCommands,
+                onChanged: (on) => _settings.agentCommands = on,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           _ReadAloud(_assistant),
           const SizedBox(height: 16),
           _Chats(_assistant),
@@ -71,8 +91,8 @@ class _AssistantSettingsState extends State<AssistantSettings> {
   }
 }
 
-/// Whether answers are read aloud too, and where they would go now:
-/// headphones, or else the glasses' own speaker.
+/// Whether answers are read aloud too, and where they would go now: the
+/// glasses' own speaker, or headphones.
 class _ReadAloud extends StatefulWidget {
   const _ReadAloud(this.assistant);
   final AssistantService assistant;
@@ -103,9 +123,9 @@ class _ReadAloudState extends State<_ReadAloud> {
               ),
               title: const Text('Read answers aloud'),
               subtitle: const Text(
-                'In headphones, Halo over LE Audio among them, else on the '
-                'glasses\' own speaker -- never the phone\'s speaker or a '
-                'Bluetooth speaker. Off: on the glasses\' screen only.',
+                'On the glasses\' own speaker (Halo\'s), else in headphones '
+                '-- never the phone\'s speaker or a Bluetooth speaker. Off: '
+                'on the glasses\' screen only.',
               ),
               value: settings.assistantSpeaks,
               onChanged: (on) {
@@ -113,6 +133,24 @@ class _ReadAloudState extends State<_ReadAloud> {
                 _check();
               },
             ),
+            if (settings.assistantSpeaks)
+              SwitchListTile(
+                secondary: const Icon(
+                  Icons.bluetooth_audio,
+                  color: FrameColors.skyBlue,
+                ),
+                title: const Text('Headphones first'),
+                subtitle: const Text(
+                  'In headphones before the glasses\' speaker, Halo over LE '
+                  'Audio among them. Halo can take LE Audio and play '
+                  'nothing, which the phone cannot tell.',
+                ),
+                value: settings.assistantHeadphonesFirst,
+                onChanged: (on) {
+                  settings.assistantHeadphonesFirst = on;
+                  _check();
+                },
+              ),
             if (settings.assistantSpeaks && _now != null)
               FutureBuilder<Headphones>(
                 future: _now,

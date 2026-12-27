@@ -507,3 +507,32 @@ def test_halo_opens_listening(halo):
     # round panel clips the Frame phrases (D.fit)
     assert "Tap when you" in text or "tap = ch" in text
     halo.assert_ok()
+
+
+def test_halo_shows_its_last_three_of_the_phones_four(halo):
+    # the phone's windows are four rows from its own tail; Halo shows three:
+    # before 0.56.2 it waited for a window from its own tail, which never
+    # came, and no list of four facts or more showed
+    opened(halo, numbered(5))
+    text = halo.screen_text()
+    assert "Fact 3" in text and "Fact 4" in text and "Fact 5" in text
+    assert "Fact 2" not in text
+    halo.assert_ok()
+
+
+def test_halo_reads_a_check_to_its_end(halo):
+    # its last screen starts a line after the phone's last window
+    opened(halo, FOUR)
+    for _ in range(3):
+        halo.tilt(-1)
+    halo.tap(1)
+    assert asked(halo, 2) == (2, 1)
+    halo.call("factcheck", check_window(2, "F", CHECK, 1))
+    assert "FALSE" in halo.screen_text()
+    for start in (3, 4):
+        halo.tilt(1)
+        assert asked(halo, 2) == (2, start)
+        halo.call("factcheck", check_window(2, "F", CHECK, start))
+    text = halo.screen_text()
+    assert "belstat.gov" in text and "Minsk." in text
+    halo.assert_ok()

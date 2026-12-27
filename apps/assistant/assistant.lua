@@ -213,15 +213,22 @@ local function take(arg)
         -- shorter than the view: the chat changed under it
         top, follow = tail_top(), true
       end
-      if from ~= top then
-        -- for a view since left: the one on screen is asked for
+      -- the phone's window is its own rows (four) from its own first line;
+      -- taken if it holds the lines this part shows from top (Halo's three
+      -- are its last three), else it is for a view since left, and the
+      -- one on screen is asked for
+      local got = {}
+      for k, t in string.gmatch(body, '(%a)|([^\n]*)') do
+        got[#got + 1] = { k, t }
+      end
+      local last = math.min(total, top + LOG_ROWS - 1)
+      if from > top or from + #got - 1 < last then
         if asked == nil then want_window() end
         return
       end
       rows, errs = {}, {}
-      for k, t in string.gmatch(body, '(%a)|([^\n]*)') do
-        rows[from] = { k, t }
-        from = from + 1
+      for i = top - from + 1, last - from + 1 do
+        rows[from + i - 1] = got[i]
       end
       if asked == 0 or asked == top then asked = nil end
     else
