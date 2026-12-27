@@ -8,8 +8,10 @@ import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/main.dart';
 import 'package:glaz/screens/agent_screen.dart';
 import 'package:glaz/screens/app_settings_screen.dart';
+import 'package:glaz/screens/assistant_screen.dart';
 import 'package:glaz/screens/menu_screen.dart';
 import 'package:glaz/services/agent.dart';
+import 'package:glaz/services/assistant.dart';
 import 'package:glaz/services/module_settings.dart';
 import 'package:glaz/services/services.dart';
 import 'package:glaz/settings.dart';
@@ -17,6 +19,14 @@ import 'package:glaz/settings.dart';
 /// A phone's window: the tabs at the bottom, not in the wide rail.
 void phone(WidgetTester tester) {
   tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+/// A window tall enough for the whole AI agent page, which sits in a
+/// scrolling list on the phone.
+void tall(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
@@ -227,6 +237,7 @@ void main() {
   testWidgets('the AI agent page: a provider fills the server and model', (
     tester,
   ) async {
+    tall(tester);
     final settings = Services.instance.settings;
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: AgentSettings())),
@@ -256,6 +267,90 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('http://192.168.1.20:11434'), findsOne);
     expect(settings.agentKey, isEmpty);
+  });
+
+  testWidgets('the AI agent page: headers and an extra body, checked', (
+    tester,
+  ) async {
+    tall(tester);
+    final settings = Services.instance.settings;
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AgentSettings())),
+    );
+    await tester.tap(find.text('Add header'));
+    await tester.pump();
+    await tester.enterText(find.widgetWithText(TextField, 'Value'), 'on');
+    expect(settings.agentHeaders, isEmpty, reason: 'no name yet');
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'X Search');
+    await tester.pump();
+    expect(find.textContaining('letters, digits and - only'), findsOne);
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'X-Search');
+    await tester.pump();
+    expect(find.textContaining('letters, digits'), findsNothing);
+    expect(settings.agentHeaders, [('X-Search', 'on')]);
+    // the value masked, as the key
+    final value = tester.widget<TextField>(
+      find.widgetWithText(TextField, 'Value'),
+    );
+    expect(value.obscureText, isTrue);
+
+    final body = find.widgetWithText(TextField, 'Extra body (JSON)');
+    await tester.enterText(body, '{"temperature": ');
+    await tester.pump();
+    expect(find.textContaining('not JSON'), findsOne);
+    await tester.enterText(body, '{"messages": []}');
+    await tester.pump();
+    expect(find.textContaining("the phone's own"), findsOne);
+    await tester.enterText(body, '{"temperature": 0.3}');
+    await tester.pump();
+    expect(find.textContaining('not JSON'), findsNothing);
+    expect(settings.agentBody, '{"temperature": 0.3}');
+
+    await tester.tap(find.byTooltip('Remove'));
+    await tester.pump();
+    expect(settings.agentHeaders, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets("the system prompt: glaz's own shown, edited, reset", (
+    tester,
+  ) async {
+    phone(tester);
+    final settings = Services.instance.settings;
+    await tester.pumpWidget(
+      MaterialApp(home: AssistantPromptScreen(Services.instance.assistant)),
+    );
+    final field = find.widgetWithText(TextField, 'Prompt');
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      defaultPromptTemplate,
+    );
+    expect(find.textContaining("glaz's own prompt"), findsOne);
+    expect(find.textContaining('{commands}  @open'), findsOne);
+
+    await tester.enterText(field, 'Be a pirate.\n{commands}');
+    await tester.pump();
+    expect(settings.assistantPrompt, 'Be a pirate.\n{commands}');
+    expect(find.textContaining('Your own prompt'), findsOne);
+
+    await tester.tap(find.byTooltip('Preview'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Be a pirate.\nYou can control'), findsOne);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Reset to default'));
+    await tester.pump();
+    expect(settings.assistantPrompt, isEmpty);
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      defaultPromptTemplate,
+    );
+    // typed back as it was: glaz's own, which follows glaz
+    await tester.enterText(field, '$defaultPromptTemplate\n');
+    await tester.pump();
+    expect(settings.assistantPrompt, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('Settings picks the accent colour Halo draws in', (tester) async {

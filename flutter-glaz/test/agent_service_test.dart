@@ -70,7 +70,15 @@ void main() {
       expect(settings.agentProvider, 'local');
       expect(
         [for (final p in agentProviders) p.id],
-        ['local', 'openai', 'openrouter', 'gemini', 'anthropic', 'custom'],
+        [
+          'local',
+          'openai',
+          'openrouter',
+          'gemini',
+          'anthropic',
+          'deepseek',
+          'custom',
+        ],
       );
       expect(agentProviderOf('nonsense').id, 'local');
     });
@@ -85,6 +93,9 @@ void main() {
         'https://generativelanguage.googleapis.com/v1beta/openai',
       );
       expect(url('anthropic'), 'https://api.anthropic.com');
+      expect(url('deepseek'), 'https://api.deepseek.com');
+      // deepseek-chat and deepseek-reasoner are retired names
+      expect(model('deepseek'), 'deepseek-flash');
       // a retired Gemini model is a 404 for new keys; see the deprecations
       // page before changing it
       expect(model('gemini'), 'gemini-helium');
@@ -149,7 +160,7 @@ void main() {
     });
 
     test('the provider picks the API', () {
-      for (final id in ['openai', 'openrouter', 'gemini']) {
+      for (final id in ['openai', 'openrouter', 'gemini', 'deepseek']) {
         settings.agentProvider = id;
         final agent = agentFrom(settings);
         expect(agent, isA<ChatCompletionsAgent>(), reason: id);
@@ -193,6 +204,181 @@ void main() {
         AnthropicAgent.endpoint('https://api.anthropic.com/v1/').toString(),
         'https://api.anthropic.com/v1/messages',
       );
+    });
+  });
+
+  group('headers and extra body', () {
+    late http.Request seen;
+    var calls = 0;
+    final ok = MockClient((r) async {
+      seen = r;
+      calls++;
+      return http.Response(
+        jsonEncode({
+          'choices': [
+            {
+              'message': {'role': 'assistant', 'content': 'Hi'},
+            },
+          ],
+          'content': [
+            {'type': 'text', 'text': 'Hi'},
+          ],
+        }),
+        200,
+      );
+    });
+
+    setUp(() => calls = 0);
+
+    test('chat completions: the headers sent, the body merged', () async {
+      final agent = ChatCompletionsAgent(
+        url: 'https://api.deepseek.com',
+        key: 'sk-ds',
+        model: 'deepseek-flash',
+        extraHeaders: const [
+          ('X-Search', 'on'),
+          ('authorization', 'Bearer proxy'),
+          ('', 'left out'),
+        ],
+        extraBody:
+            '{"temperature": 0.3, "model": "deepseek-v4-pro", '
+            '"thinking": {"type": "disabled"}}',
+        client: ok,
+      );
+      await agent.ask(const [
+        AgentMessage('system', 'glaz'),
+        AgentMessage('user', 'hi'),
+      ]);
+      expect(
+        seen.url.toString(),
+        'https://api.deepseek.com/v1/chat/completions',
+      );
+      expect(seen.headers['x-search'], 'on');
+      // the user's over the API's own, whatever the case
+      expect(seen.headers['Authorization'], 'Bearer proxy');
+      expect(seen.headers['Content-Type'], startsWith('application/json'));
+      expect(jsonDecode(seen.body), {
+        'model': 'deepseek-v4-pro',
+        'messages': [
+          {'role': 'system', 'content': 'glaz'},
+          {'role': 'user', 'content': 'hi'},
+        ],
+        'temperature': 0.3,
+        'thinking': {'type': 'disabled'},
+      });
+    });
+
+    test('Anthropic: the headers sent, the body merged', () async {
+      final agent = AnthropicAgent(
+        url: 'https://api.anthropic.com',
+        key: 'sk-ant',
+        model: 'claude-sonnet-4-5',
+        extraHeaders: const [('anthropic-beta', 'web-search-2025-03-05')],
+        extraBody: '{"max_tokens": 512, "temperature": 0}',
+        client: ok,
+      );
+      expect(
+        await agent.ask(const [
+          AgentMessage('system', 'glaz'),
+          AgentMessage('user', 'hi'),
+        ]),
+        'Hi',
+      );
+      expect(seen.headers['anthropic-beta'], 'web-search-2025-03-05');
+      expect(seen.headers['x-api-key'], 'sk-ant');
+      expect(jsonDecode(seen.body), {
+        'model': 'claude-sonnet-4-5',
+        'max_tokens': 512,
+        'system': 'glaz',
+        'messages': [
+          {'role': 'user', 'content': 'hi'},
+        ],
+        'temperature': 0,
+      });
+    });
+
+    test(
+      'the conversation, the system prompt and stream stay the phone\'s',
+      () {
+        expect(
+          withExtraBody(
+            {'model': 'm', 'messages': [], 'system': 'glaz'},
+            {'messages': 'x', 'system': 'y', 'stream': true, 'top_p': 1},
+          ),
+          {'model': 'm', 'messages': [], 'system': 'glaz', 'top_p': 1},
+        );
+        expect(agentBodyOf('').error, isNull);
+        expect(agentBodyOf('  ').body, isEmpty);
+        expect(agentBodyOf('{"a": 1}').body, {'a': 1});
+        expect(agentBodyOf('[1]').error, startsWith('not a JSON object'));
+        expect(agentBodyOf('{"a": ').error, startsWith('not JSON'));
+        expect(agentBodyOf('{"messages": []}').error, contains('messages'));
+      },
+    );
+
+    test('a broken body or header: an error, and nothing sent', () async {
+      for (final agent in [
+        ChatCompletionsAgent(
+          url: 'https://api.deepseek.com',
+          key: 'k',
+          model: 'm',
+          extraBody: '{"temperature": ',
+          client: ok,
+        ),
+        AnthropicAgent(
+          url: 'https://api.anthropic.com',
+          key: 'k',
+          model: 'm',
+          extraHeaders: const [('X Bad', 'v')],
+          client: ok,
+        ),
+        ChatCompletionsAgent(
+          url: 'https://api.deepseek.com',
+          key: 'k',
+          model: 'm',
+          extraHeaders: const [('X-Ok', 'line\nbreak')],
+          client: ok,
+        ),
+      ]) {
+        await expectLater(
+          agent.ask(const [AgentMessage('user', 'q')]),
+          throwsA(
+            isA<AgentError>().having(
+              (e) => e.message,
+              'message',
+              endsWith('fix it in monkey-glaz > More > Services, AI agent'),
+            ),
+          ),
+        );
+      }
+      expect(calls, 0);
+      expect(agentHeaderError('X-Search', 'on'), isNull);
+      expect(agentHeaderError('', 'anything'), isNull);
+    });
+
+    test('kept for each provider apart, across restarts', () async {
+      settings
+        ..agentProvider = 'deepseek'
+        ..agentKey = 'sk-ds'
+        ..agentHeaders = const [('X-Search', 'on')]
+        ..agentBody = ' {"temperature": 0.3} ';
+      expect(settings.agentHeaders, [('X-Search', 'on')]);
+      expect(settings.agentBody, '{"temperature": 0.3}');
+      settings.agentProvider = 'openai';
+      expect(settings.agentHeaders, isEmpty, reason: "not DeepSeek's");
+      expect(settings.agentBody, isEmpty);
+
+      final again = await Settings.load();
+      again.agentProvider = 'deepseek';
+      expect(again.agentHeaders, [('X-Search', 'on')]);
+      expect(again.agentBody, '{"temperature": 0.3}');
+      final agent = agentFrom(again)! as ChatCompletionsAgent;
+      expect(agent.extraHeaders, [('X-Search', 'on')]);
+      expect(agent.extraBody, '{"temperature": 0.3}');
+
+      again.agentHeaders = const [];
+      expect(again.agentTyped('headers'), isEmpty);
+      expect(agentHeadersOf('not json'), isEmpty);
     });
   });
 

@@ -858,7 +858,10 @@ results, not the photos. monkey-glaz > Menu > Assistant, Photos and recordings,
 takes all of this away from the agent, prompt included.
 
 The system prompt describes all the commands, with the installed apps,
-their settings and what they are set to. The phone runs the commands, takes them out, and
+their settings and what they are set to; the user may write their own
+(monkey-glaz > Menu > Assistant, System prompt), which keeps the commands
+while Control the glasses is on ([AI.md, The system
+prompt](AI.md#the-system-prompt)). The phone runs the commands, takes them out, and
 sends the rest to the glasses as `APP_OPEN` `assistant` with an argument the
 module takes in `start()` or `remote()`:
 
