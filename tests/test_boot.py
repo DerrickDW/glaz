@@ -393,6 +393,20 @@ def test_the_boots_own_globals_outlive_a_restart(make, device):
     assert "ready 137\t137\tfalse\ttable\ttable" in g.lines
 
 
+def test_halo_holds_a_source_ahead_of_its_file_until_a_restart(make):
+    # glaz_hold: a streamed app's files (glaz/glaz_stream.halo.lua)
+    files = {"mod137.lua": "return 137\n"}
+    app = ("if not pcall(frame.file.open, 'crash.txt', 'read') then\n"
+           "  glaz_hold('mod137.lua', 'return 1')\n"
+           "  print('held 137', require('mod137'))\n"
+           "  error('boom 137')\n"
+           "end\n"
+           "print('ready 137', require('mod137'))\n")
+    g = make("halo", app, files)
+    assert "held 137\t1" in g.lines
+    assert "ready 137\t137" in g.lines
+
+
 @pytest.mark.parametrize("device", DEVICES)
 def test_a_restart_clears_what_the_app_left(make, device):
     g = make(device, CRASH_AT_ONCE, wait_for="app start")

@@ -9,6 +9,7 @@ import '../term/hosts.dart';
 import 'agent_files.dart';
 import 'agent_history.dart';
 import 'app_check.dart';
+import 'app_stream.dart';
 import 'assistant.dart';
 import 'factcheck.dart';
 import 'flipper.dart';
@@ -60,6 +61,7 @@ class Services {
     this.parts,
     this.scales,
     this.factcheck,
+    this.stream,
   ) : hold = LinkHold(link, settings, flipperRemote);
 
   final Settings settings;
@@ -88,6 +90,10 @@ class Services {
   final TunerService tuner;
   final ScalesService scales;
   final FactCheckService factcheck;
+
+  /// The Halo apps the phone keeps and sends when opened (docs/HALO.md,
+  /// "Thin client").
+  final AppStream stream;
 
   /// Which apps each pair of glasses has (docs/DEVICES.md).
   final GlassesParts parts;
@@ -154,10 +160,12 @@ class Services {
       await GlassesParts.load(rootBundle),
       ScalesService(link),
       FactCheckService(link, s, Transcriber.platform, dir: assistantAt),
+      AppStream(link, s),
     );
     await services.reader.load();
     await services.assistant.load();
     await services.factcheck.load();
+    await services.stream.load();
     await AgentHistory.instance.attach(
       File('${assistantAt.path}/agent_history.json'),
     );
@@ -169,6 +177,7 @@ class Services {
     services.term.attach();
     services.tuner.attach();
     services.scales.attach();
+    services.stream.attach();
     services.keys.terminal = services.term;
     link.onConnected.add(() async {
       if (s.serviceOn('clock')) await link.sendClock();

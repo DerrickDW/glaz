@@ -496,10 +496,17 @@ class _GlassesAppCard extends StatelessWidget {
   Future<void> _upload(BuildContext context, FrameLink link) async {
     HaloRoomEstimate? haloRoom;
     if (link.model == GlassesModel.halo) {
+      final settings = Services.instance.settings;
       final files = await luaFiles(
         rootBundle,
-        Services.instance.settings.installed,
+        settings.installed,
         model: GlassesModel.halo,
+        streamed: await uploadStreamed(
+          rootBundle,
+          GlassesModel.halo,
+          settings.installed,
+          settings.keepOnGlasses,
+        ),
       );
       haloRoom = estimateHaloRoom(files);
     }

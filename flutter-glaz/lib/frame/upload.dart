@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:frame_ble/frame_ble.dart';
 
+import '../glasses_menu.dart';
 import '../services/glaz_log.dart';
 import 'lua_min.dart';
 import 'model.dart';
@@ -74,10 +75,15 @@ Future<Map<String, int>> _compiled(AssetBundle bundle) async {
 /// memory for the app ([needBytecode]). The text is minified
 /// (lua_min.dart), for what goes up as source: half the time, and less
 /// to load.
+///
+/// [streamed]: modules that stay on the phone, sent to the glasses' memory
+/// when opened ([streamedApps]; Halo's only): a stub goes up in place of
+/// their files ([appStub]).
 Future<List<LuaFile>> luaFiles(
   AssetBundle bundle,
   bool Function(String module) installed, {
   GlassesModel model = GlassesModel.frame,
+  Set<String> streamed = const {},
 }) async {
   final manifest = await AssetManifest.loadFromAssetBundle(bundle);
   final assets = manifest.listAssets().where((a) => a.endsWith('.lua'));
@@ -117,7 +123,8 @@ Future<List<LuaFile>> luaFiles(
 
   // camera.min is Frame's capture library; Halo uses glaz_cam (its part).
   // Shipping camera.min to Halo burns ~3 KB of a 128 KB LittleFS for nothing.
-  bool libOk(String stem) => model != GlassesModel.halo || stem != 'camera.min';
+  bool libOk(String stem) =>
+      model != GlassesModel.halo || stem != 'camera.min';
 
   return [
     ...await under('lib', libOk),
@@ -128,7 +135,13 @@ Future<List<LuaFile>> luaFiles(
           stemOf(f.$1) != 'glaz' &&
           (partFor(f.$1) == null || stemOf(f.$1) != _boot),
     ),
-    ...await under('apps', (m) => installed(m) && modules.contains(m)),
+    ...await under(
+      'apps',
+      (m) => installed(m) && modules.contains(m) && !streamed.contains(m),
+    ),
+    if (model == GlassesModel.halo)
+      for (final m in modules.toList()..sort())
+        if (installed(m) && streamed.contains(m)) appStub(m),
     // the app itself, loaded by main.lua: the firmware's require() cannot
     // be trusted with a file its size (glaz/glaz_boot.frame.lua)
     await file(
@@ -711,11 +724,107 @@ class HaloRoomEstimate {
 
 /// Preflight size for Halo (no `frame.file.space()` on the glasses).
 HaloRoomEstimate estimateHaloRoom(List<LuaFile> files) => HaloRoomEstimate(
-  needBytes: haloBlocksFor(files) + 2 * haloFileBlock, // sums + spare
-  usableBytes: haloUsableBytes,
-  totalBytes: haloLfsBytes,
-  files: files.length,
-);
+      needBytes: haloBlocksFor(files) + 2 * haloFileBlock, // sums + spare
+      usableBytes: haloUsableBytes,
+      totalBytes: haloLfsBytes,
+      files: files.length,
+    );
+
+/// Halo's thin client (docs/HALO.md, "Thin client"): an app whose files,
+/// minified, come to at most this many bytes stays in Halo's file system
+/// unless the user says otherwise (Settings.keepOnGlasses); a bigger one
+/// stays on the phone, which sends it to the glasses' memory when it is
+/// opened (services/app_stream.dart). Halo has megabytes of memory and a
+/// 128 KB file system.
+const haloResidentMax = 4 * 1024;
+
+/// What Upload writes in place of an app Halo streams, as [module].lua:
+/// one line, so the menu lists it, whose stand-in fetches the app when it
+/// is opened (glaz/glaz_stream.halo.lua, docs/PROTOCOL.md "Streamed
+/// apps").
+LuaFile appStub(String module) {
+  final label = glassesMenu
+          .expand((s) => s.modules)
+          .where((m) => m.id == module)
+          .firstOrNull
+          ?.label ??
+      module;
+  String quoted(String s) =>
+      "'${s.replaceAll(r'\', r'\\').replaceAll("'", r"\'")}'";
+  return (
+    '$module.lua',
+    "return require('glaz_stream')(${quoted(module)}, ${quoted(label)})\n",
+    null,
+  );
+}
+
+/// [module]'s own files for [model], as they would go up: its part first,
+/// then the module, minified; an empty part left out. Text, never
+/// bytecode: for Halo, whose require() takes text only.
+Future<List<LuaFile>> appFiles(
+  AssetBundle bundle,
+  String module,
+  GlassesModel model,
+) async {
+  final out = <LuaFile>[];
+  for (final name in ['$module.${model.name}.lua', '$module.lua']) {
+    final String text;
+    try {
+      final bytes = (await bundle.load('assets/lua/apps/$module/$name')).buffer
+          .asUint8List();
+      text = String.fromCharCodes(bytes);
+    } catch (_) {
+      continue; // no such file: a module with only a part, say
+    }
+    final f = (name, minifyLua(text), null);
+    if (!emptyPart(f)) out.add(f);
+  }
+  return out;
+}
+
+/// The bytes each of [model]'s modules takes, its files minified
+/// ([appFiles]).
+Future<Map<String, int>> appSizes(
+  AssetBundle bundle,
+  GlassesModel model,
+) async {
+  final manifest = await AssetManifest.loadFromAssetBundle(bundle);
+  final modules = modulesFor(
+    manifest.listAssets().where((a) => a.endsWith('.lua')),
+    model,
+  );
+  return {
+    for (final m in modules)
+      m: (await appFiles(bundle, m, model)).fold(0, (n, f) => n + f.$2.length),
+  };
+}
+
+/// Whether Halo keeps [module] in its file system: as the user said
+/// ([keep]), else when it is no bigger than [haloResidentMax].
+bool keptOnHalo(String module, Map<String, int> sizes, bool? keep) =>
+    keep ?? (sizes[module] ?? 0) <= haloResidentMax;
+
+/// The modules [installed] that Halo does not keep ([keptOnHalo]): the
+/// phone streams them, and Upload leaves them off ([luaFiles]).
+Set<String> streamedApps(
+  Map<String, int> sizes,
+  bool Function(String module) installed,
+  bool? Function(String module) keep,
+) => {
+  for (final m in sizes.keys)
+    if (installed(m) && !keptOnHalo(m, sizes, keep(m))) m,
+};
+
+/// What Upload leaves on the phone for [model]: Halo's [streamedApps];
+/// none elsewhere.
+Future<Set<String>> uploadStreamed(
+  AssetBundle bundle,
+  GlassesModel model,
+  bool Function(String module) installed,
+  bool? Function(String module) keep,
+) async => model == GlassesModel.halo
+    ? streamedApps(await appSizes(bundle, model), installed, keep)
+    : const <String>{};
 
 /// Throws when the full Halo upload (not only the delta) would not fit
 /// `/lfs`. Call before stopping the app so a too-big Menu never leaves
@@ -730,9 +839,9 @@ void ensureHaloRoom(List<LuaFile> files) {
     '${est.needBytes ~/ 1024} KB and LittleFS is only '
     '${est.totalBytes ~/ 1024} KB '
     '(keep ~${est.usableBytes ~/ 1024} KB free). '
-    'In monkey-glaz > Menu switch off large apps (Assistant, Factchecker, '
-    'Translate, Camera, Time series), Upload again, then turn a few back '
-    'on. If the glasses already look full or hung: hold the temple button '
+    'In monkey-glaz > Menu unpin apps from the glasses, so the phone streams '
+    'them, or switch some off, and Upload again. '
+    'If the glasses already look full or hung: hold the temple button '
     'while plugging the charger for 10+ s until the LED blinks once a '
     'second (erases /lfs; forget the bond on the phone and re-pair).',
   );
