@@ -66,8 +66,11 @@ const agentProviders = [
     id: 'gemini',
     name: 'Google Gemini',
     url: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: 'gemini-2.5-flash',
+    // Google refuses retired models to new keys with a 404 (gemini-2.5-flash
+    // since December 2026): ai.google.dev/gemini-api/docs/deprecations
+    model: 'gemini-helium',
     keyHelp: 'From aistudio.google.com, Get API key',
+    modelHelp: 'Any model id from ai.google.dev/gemini-api/docs/models',
   ),
   AgentProvider(
     id: 'anthropic',
