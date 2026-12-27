@@ -51,6 +51,48 @@ class ModuleSetting {
   }
 }
 
+/// The app's own settings on the glasses, no module's: sent as `glaz.key`
+/// lines with the modules' (services/module_settings.dart) and read by
+/// glaz.halo.lua. Frame draws as before.
+const glazSettings = [
+  ModuleSetting.choice(
+    'accent',
+    'Accent colour',
+    'SKYBLUE',
+    [
+      'SKYBLUE',
+      'CLOUDBLUE',
+      'LIGHTGREEN',
+      'GREEN',
+      'YELLOW',
+      'ORANGE',
+      'PINK',
+      'RED',
+      'WHITE',
+    ],
+    optionLabels: [
+      'Sky blue',
+      'Cloud blue',
+      'Light green',
+      'Green',
+      'Yellow',
+      'Orange',
+      'Pink',
+      'Red',
+      'White',
+    ],
+    help: 'The breadcrumb, the bar under the cursor and the edge ring.',
+  ),
+  ModuleSetting.choice(
+    'ring',
+    'Edge ring',
+    'off',
+    ['off', 'on'],
+    optionLabels: ['None', 'Thin'],
+    help: 'A ring round the edge of the round screen.',
+  ),
+];
+
 const _resolution = ModuleSetting.choice(
   'resolution',
   'Resolution',

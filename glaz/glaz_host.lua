@@ -61,9 +61,12 @@ local function save_prefs()
   if not ok and glaz_break(e) then error(e, 0) end
 end
 
--- owner's pref key: default when unset, a number when default is one
-local function pref(owner, key, default)
-  local v = prefs[owner] and prefs[owner][key]
+-- owner's pref key: default when unset, a number when default is one;
+-- with phone, the setting from the phone instead (glaz.halo.lua reads the
+-- app's own, owner 'glaz', so)
+local function pref(owner, key, default, phone)
+  local t = phone and settings or prefs
+  local v = t[owner] and t[owner][key]
   if v == nil or v == '' then return default end
   if type(default) == 'number' then return tonumber(v) or default end
   return v

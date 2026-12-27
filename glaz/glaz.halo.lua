@@ -35,6 +35,16 @@ local RGB = {
 }
 D.RGB = RGB
 
+-- The accent, picked on the phone (glaz.accent, a palette name; phone:
+-- More > Settings): the breadcrumb, the bar behind the cursor and the
+-- ring at the edge (glaz.ring) are drawn in it. D.pref is glaz_host.lua's,
+-- which glaz.lua hands in once the settings are read.
+local function accent()
+  local c = RGB[D.pref and D.pref('glaz', 'accent', 'SKYBLUE', true)]
+  if not c or c == 0 then c = RGB.SKYBLUE end
+  return c
+end
+
 -- The font has printable ASCII only: anything else becomes '?', one per
 -- character, so lengths stay right.
 local function ascii(s)
@@ -55,25 +65,52 @@ function D.fit(y, size)
   return math.max(math.floor((2 * half - 8) / size), 0)
 end
 
--- Text on the row at y in a palette colour (name, nil for WHITE), cut to
--- the circle there and centred; x is Frame's and ignored. size: the font
--- size, a row's if nil.
+-- Text on the row at y in a palette colour (name, nil for WHITE, or a
+-- 0xRRGGBB number), cut to the circle there and centred; x is Frame's and
+-- ignored. size: the font size, a row's if nil.
 function D.text(s, _, y, color, size)
   size = size or SIZE
   s = ascii(s)
   local n = D.fit(y, size)
   if #s > n then s = string.sub(s, 1, n) end
   if s == '' then return end
+  if type(color) ~= 'number' then color = RGB[color or 'WHITE'] end
   disp.set_font(0, size, 1)
-  disp.text(s, CX - (#s * size) // 2 + 1, math.floor(y), RGB[color or 'WHITE'])
+  disp.text(s, CX - (#s * size) // 2 + 1, math.floor(y), color)
+end
+
+-- Behind the menu row at y under the cursor, whose text is s: a bar with
+-- round ends in the accent at half its brightness, so WHITE reads on it,
+-- as wide as the text and inside the ring (EDGE) at its height.
+local BAR_H, EDGE = 26, 120
+function D.cursor(s, y)
+  local n = math.min(#ascii(s), D.fit(y))
+  if n == 0 then return end
+  local r = BAR_H // 2
+  local top = math.floor(y) + SIZE // 2 - 1 - r
+  local d = math.max(math.abs(top - CY), math.abs(top + BAR_H - CY))
+  local half = math.sqrt(EDGE * EDGE - d * d) - r - 2
+  local w = math.min(n * SIZE + 8, math.floor(2 * half))
+  if w <= 0 then return end
+  local x, c = CX - w // 2, (accent() >> 1) & 0x7F7F7F
+  pcall(function()
+    disp.rect(x, top, w, BAR_H, c, true)
+    disp.circle(x, top + r, r, c, true)
+    disp.circle(x + w, top + r, r, c, true)
+  end)
 end
 
 -- Drawn already: nothing to put on the screen.
 function D.show() end
 
--- A screen begins: the panel keeps what was drawn, so it is cleared.
+-- A screen begins: the panel keeps what was drawn, so it is cleared; with
+-- glaz.ring on, a thin ring in the accent goes round it, just outside
+-- the text's circle.
 function D.begin()
   disp.clear()
+  if D.pref and D.pref('glaz', 'ring', 'off', true) == 'on' then
+    pcall(disp.circle, CX, CY, EDGE, accent(), false)
+  end
 end
 
 function D.blank()
@@ -96,11 +133,26 @@ local function icon(x, pick)
   pcall(disp.bitmap, x, ICON_Y, ICON_W, 2, pick[1], pick[2])
 end
 
--- bar: as in glaz.frame.lua's D.top_bar.
+-- The battery level's colour: RED when low (glaz.lua's BATTERY_LOW),
+-- YELLOW up to BATTERY_MID percent, LIGHTGREEN above.
+local BATTERY_MID = 40
+
+-- bar: as in glaz.frame.lua's D.top_bar. The clock and the level are one
+-- line, centred, each in its colour: the font is as wide as it is high,
+-- so where the level starts is a count of characters.
 function D.top_bar(bar)
-  local status = bar.clock .. (bar.level and '  ' .. bar.level .. '%' or '')
-  D.text(status, 0, STATUS_Y, bar.low and 'RED' or 'GREY', SMALL)
-  D.text(bar.path(D.fit(CRUMB_Y, SMALL)), 0, CRUMB_Y, 'SKYBLUE', SMALL)
+  if bar.level then
+    local level = bar.level .. '%'
+    local x = CX - ((#bar.clock + 2 + #level) * SMALL) // 2 + 1
+    disp.set_font(0, SMALL, 1)
+    disp.text(bar.clock, x, STATUS_Y, RGB.GREY)
+    disp.text(level, x + (#bar.clock + 2) * SMALL, STATUS_Y,
+              bar.low and RGB.RED or bar.level <= BATTERY_MID and RGB.YELLOW
+              or RGB.LIGHTGREEN)
+  else
+    D.text(bar.clock, 0, STATUS_Y, 'GREY', SMALL)
+  end
+  D.text(bar.path(D.fit(CRUMB_Y, SMALL)), 0, CRUMB_Y, accent(), SMALL)
   if bar.icon then icon(ICON_X, bar.icon) end
   icon(BT_X, bar.link)
 end

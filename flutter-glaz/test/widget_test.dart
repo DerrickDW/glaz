@@ -231,6 +231,33 @@ void main() {
     expect(settings.agentKey, isEmpty);
   });
 
+  testWidgets('Settings picks the accent colour Halo draws in', (tester) async {
+    phone(tester);
+    final settings = Services.instance.settings;
+    await tester.pumpWidget(const GlazApp());
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Colour on Halo'), findsOneWidget);
+    expect(find.text('Sky blue'), findsOneWidget);
+    await tester.tap(find.text('Sky blue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pink').last);
+    await tester.pumpAndSettle();
+    expect(settings.config('glaz', 'accent'), 'PINK');
+
+    await tester.ensureVisible(find.text('None'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('None'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thin').last);
+    await tester.pumpAndSettle();
+    expect(settings.config('glaz', 'ring'), 'on');
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   test('a saved tab order is kept, cleaned and completed', () {
     expect(tabOrderFrom(null), [
       'glasses',

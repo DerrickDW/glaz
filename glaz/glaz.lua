@@ -310,6 +310,7 @@ local send_packet, send_chunks = host.send_packet, host.send_chunks
 local host_api, store_settings = host.api, host.store_settings
 local LOCATION_WHY = host.LOCATION_WHY
 host.read_piece = D.read_piece   -- for glaz_files.lua; nil: whole lines
+D.pref = host.pref               -- for the part: the app's own settings
 
 -- Load the modules and build the tree. A broken module must not take the
 -- whole menu down, so each require is guarded and failures become visible
@@ -768,6 +769,7 @@ local function render()
     local label = items[i].label
     if items[i].items then label = label .. ' >' end   -- a submenu
     if i == lv.sel then
+      if D.cursor then D.cursor('> ' .. label, y) end   -- Halo's bar
       draw('> ' .. label, LEFT_X, y, 'WHITE')
     else
       draw('  ' .. label, LEFT_X, y, 'GREY')

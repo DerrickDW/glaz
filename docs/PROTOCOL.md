@@ -1559,7 +1559,20 @@ The glasses replace what they had with it and write the text to
 module reads one with `_M.host.setting(key, default)`: the default when it
 is unset or empty, converted to a number when the default is one. Modules
 read them when they need them -- at a shot, at a fetch -- so a change
-applies from the next one and nothing restarts. Values are UTF-8 (a city may
+applies from the next one and nothing restarts.
+
+The app's own settings, which no module owns, come in the same message as
+`glaz.key=value` lines (`glazSettings` in `lib/glasses_menu.dart`;
+monkey-glaz > More > Settings). Halo's part of the app reads them with
+`host.pref('glaz', key, default, true)`, handed to it as `D.pref`, at
+every screen it draws; Frame's ignores them:
+
+```
+glaz.accent=SKYBLUE   -- a palette name: the breadcrumb, the cursor's bar, the ring
+glaz.ring=off         -- on: a thin ring in the accent round the screen's edge
+```
+
+Values are UTF-8 (a city may
 be in Cyrillic, and is shown as it is); a module that cuts one counts
 characters with `utf8.len`, not bytes.
 
