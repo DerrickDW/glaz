@@ -30,6 +30,11 @@ abstract class Voice {
   /// headphones; false, and nothing said, otherwise.
   Future<bool> speak(String text, String language);
 
+  /// [text] spoken in [language] as a WAV file, played nowhere: for the
+  /// glasses' own speaker (HaloSpeaker). Null when it could not be made, or
+  /// [stop] came first.
+  Future<Uint8List?> synthesize(String text, String language);
+
   Future<void> stop();
 }
 
@@ -60,6 +65,18 @@ class AndroidVoice implements Voice {
           false;
     } catch (_) {
       return false;
+    }
+  }
+
+  @override
+  Future<Uint8List?> synthesize(String text, String language) async {
+    try {
+      return await _calls.invokeMethod<Uint8List>('synthesize', {
+        'text': text,
+        'language': language,
+      });
+    } catch (_) {
+      return null;
     }
   }
 

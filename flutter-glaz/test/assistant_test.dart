@@ -8,17 +8,20 @@ import 'package:http/testing.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:glaz/frame/halo_speaker.dart';
 import 'package:glaz/frame/link.dart';
 import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/services/agent.dart';
 import 'package:glaz/services/agent_files.dart';
 import 'package:glaz/services/assistant.dart';
+import 'package:glaz/services/glasses_lua.dart';
 import 'package:glaz/services/photos.dart';
 import 'package:glaz/services/recordings.dart';
 import 'package:glaz/services/transcripts.dart';
 import 'package:glaz/services/voice.dart';
 import 'package:glaz/settings.dart';
 
+import 'halo_speaker_test.dart' show wavTone;
 import 'speech_test.dart' show FakeTranscriber;
 
 /// Keeps what would go to the glasses.
@@ -65,6 +68,36 @@ class FakeVoice implements Voice {
   Future<bool> speak(String text, String language) async {
     if (!now.ok) return false;
     said.add((text, language));
+    return true;
+  }
+
+  /// What [synthesize] gives; null: it could not.
+  Uint8List? wav;
+  final made = <(String, String)>[];
+
+  @override
+  Future<Uint8List?> synthesize(String text, String language) async {
+    made.add((text, language));
+    return wav;
+  }
+
+  @override
+  Future<void> stop() async => stops++;
+}
+
+/// A speaker on the glasses that keeps what it is given to play.
+class FakeSpeaker extends HaloSpeaker {
+  FakeSpeaker(FrameLink link) : super(link, GlassesLua(link));
+  bool has = true;
+  final played = <int>[];
+  int stops = 0;
+
+  @override
+  bool get available => has;
+
+  @override
+  Future<bool> play(Uint8List pcm, {int rate = HaloSpeaker.speechRate}) async {
+    played.add(pcm.length);
     return true;
   }
 
@@ -270,6 +303,60 @@ void main() {
       // the glasses' screen has it all the same
       expect(link.sent.last.$1, appOpen);
       expect(link.sent.last.$2, endsWith('A|Сорок два.'));
+    });
+
+    test('read aloud on the glasses\' own speaker, whatever Android routes '
+        'to', () async {
+      // Halo is an LE Audio device Android would route speech to, which
+      // the headphones check refuses (Voice.kt)
+      final voice = FakeVoice(
+        const Headphones(false, why: 'a Bluetooth device that is not audio'),
+      )..wav = wavTone(rate: 24000, ms: 500);
+      final speaker = FakeSpeaker(link);
+      final a = AssistantService(
+        link,
+        settings,
+        FakeTranscriber(),
+        agent: (_) => agent,
+        voice: voice,
+        speaker: speaker,
+      );
+      settings.assistantLanguage = 'ru-RU';
+      agent.reply = 'Сорок два.';
+      expect((await a.whereSpoken())!.ok, isTrue);
+      await a.ask('Сколько?');
+      expect(voice.made, [('Сорок два.', 'ru-RU')]);
+      expect(voice.said, isEmpty);
+      expect(speaker.played, [4000 * 2]); // 0.5 s at 8 kHz
+
+      // no speaker on these glasses: headphones or nothing, as before
+      speaker.has = false;
+      voice.made.clear();
+      await a.ask('Сколько?');
+      expect(voice.made, isEmpty);
+      expect(speaker.played, hasLength(1));
+      expect((await a.whereSpoken())!.ok, isFalse);
+
+      // switched off: nothing made
+      speaker.has = true;
+      settings.assistantSpeaks = false;
+      await a.ask('Сколько?');
+      expect(voice.made, isEmpty);
+    });
+
+    test('a new question stops the glasses\' speaker too', () async {
+      final speaker = FakeSpeaker(link);
+      final a = AssistantService(
+        link,
+        settings,
+        FakeTranscriber(),
+        agent: (_) => agent,
+        voice: FakeVoice(const Headphones(true)),
+        speaker: speaker,
+      );
+      a.onMessage([recStart, 16, 8, forAssistant]);
+      a.onMessage([recDrop]);
+      expect(speaker.stops, 2);
     });
 
     test('a new question or a drop stops the reading', () async {

@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../frame/glyphs.dart';
+import '../frame/halo_speaker.dart';
 import '../frame/link.dart';
 import '../frame/model.dart';
 import '../frame/protocol.dart';
@@ -285,6 +287,7 @@ class AssistantService extends ChangeNotifier {
     Agent? Function(Settings)? agent,
     this.queries,
     this.voice,
+    this.speaker,
     this.dir,
   }) : _agentFor = agent ?? ((s) => agentFrom(s, who: 'Assistant')) {
     link.events.listen(onMessage);
@@ -311,6 +314,22 @@ class AssistantService extends ChangeNotifier {
 
   /// Reads answers aloud, in headphones only; null where there is none.
   final Voice? voice;
+
+  /// The glasses' own speaker: when they have one, answers are read aloud
+  /// there instead, made by [voice] and streamed over Bluetooth.
+  final HaloSpeaker? speaker;
+
+  static const _onGlasses = Headphones(true, name: "the glasses' speaker");
+
+  /// Where answers would be read aloud now; null where they cannot be.
+  Future<Headphones>? whereSpoken() => speaker?.available == true
+      ? Future.value(_onGlasses)
+      : voice?.headphones();
+
+  void _hush() {
+    voice?.stop();
+    speaker?.stop();
+  }
 
   /// Where the chats are kept, chats.json; null: not kept (tests).
   final Directory? dir;
@@ -508,7 +527,7 @@ class AssistantService extends ChangeNotifier {
       case recDrop:
         // the wearer went back: nothing is asked, an answer on its way is
         // thrown away, and one being read stops
-        voice?.stop();
+        _hush();
         if (_transcription == null && state == AssistantState.idle) return;
         _drop();
         _turn++;
@@ -633,7 +652,7 @@ class AssistantService extends ChangeNotifier {
   }
 
   void _listen(int bits, int rate) {
-    voice?.stop(); // a new question: the last answer has been heard enough
+    _hush(); // a new question: the last answer has been heard enough
     _drop();
     _turn++;
     if (!_on) {
@@ -783,15 +802,31 @@ class AssistantService extends ChangeNotifier {
     _save();
     final opened = await run(commands);
     if (!opened) _toGlasses(open: true);
-    await _say(text);
+    await _say(text, turn);
   }
 
-  /// [text] read aloud as well, if the user wants it and headphones are
-  /// what it would come out of; said as the agent wrote it, not
-  /// transliterated.
-  Future<void> _say(String text) async {
+  /// [text] read aloud as well, if the user wants it: on the glasses' own
+  /// speaker when they have one, else only if headphones are what it would
+  /// come out of; said as the agent wrote it, not transliterated.
+  Future<void> _say(String text, int turn) async {
     final v = voice;
     if (v == null || text.isEmpty || !settings.assistantSpeaks) return;
+    final s = speaker;
+    if (s != null && s.available) {
+      final wav = await v.synthesize(text, settings.assistantLanguage);
+      if (turn != _turn) return;
+      final pcm = wav == null
+          ? null
+          : await Isolate.run(() => pcmFromWav(wav, HaloSpeaker.speechRate));
+      if (turn != _turn) return;
+      if (pcm == null) {
+        glazLog(LogKind.assistant, 'not read aloud: no speech was made');
+        return;
+      }
+      glazLog(LogKind.assistant, "read aloud on the glasses' speaker");
+      await s.play(pcm);
+      return;
+    }
     final h = await v.headphones();
     if (!h.ok) {
       glazLog(LogKind.assistant, 'not read aloud: ${h.why ?? 'no headphones'}');

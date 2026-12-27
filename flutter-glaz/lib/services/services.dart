@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../frame/halo_speaker.dart';
 import '../frame/link.dart';
 import '../frame/parts.dart';
 import '../settings.dart';
@@ -159,6 +160,7 @@ class Services {
         Transcriber.platform,
         queries: GlazFiles(link, s, photos, recordings, transcripts),
         voice: Voice.platform,
+        speaker: HaloSpeaker(link, lua),
         dir: assistantAt,
       ),
       TranslateService(
