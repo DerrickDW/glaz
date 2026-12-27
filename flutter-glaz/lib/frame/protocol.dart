@@ -24,6 +24,10 @@ const handsOffKeyboard = 2; // a keyboard remote
 const appOpen = 0x2F;
 const luaEval = 0x30;
 
+/// ['>HH' piece, pieces, then its bytes]: a piece of Halo's clean font,
+/// the answer to [fontGet] (docs/PROTOCOL.md, "Halo's font")
+const fontPiece = 0x31;
+
 // Frame -> Host
 const menuSelect = 0x11;
 const menuCursor = 0x12;
@@ -47,6 +51,10 @@ const textGet = 0x0A;
 /// [0x33, piece (2), name...]: Halo wants that piece of an app the phone
 /// streams; answered with a MODULE_CALL (docs/PROTOCOL.md, "Streamed apps")
 const appFetch = 0x33;
+
+/// [0x35, piece (2)]: Halo wants that piece of its clean font; answered
+/// with [fontPiece] (docs/PROTOCOL.md, "Halo's font")
+const fontGet = 0x35;
 
 /// apps/video/video.lua: [1] a clip begins, [0] it ends; its frames come
 /// between as photos, PHOTO_FROM [photoForVideo] (docs/PROTOCOL.md,
@@ -135,6 +143,8 @@ const codeNames = {
   appOpen: 'APP_OPEN',
   luaEval: 'LUA_EVAL',
   appFetch: 'APP_FETCH',
+  fontPiece: 'FONT',
+  fontGet: 'FONT_GET',
   video: 'VIDEO',
   menuSelect: 'MENU_SELECT',
   menuCursor: 'MENU_CURSOR',

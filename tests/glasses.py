@@ -46,6 +46,16 @@ NET_REQUEST, STATUS, LOCATION_GET = 0x19, 0x1B, 0x1C
 FILES, FILE_DATA = 0x1D, 0x1E
 APP_FETCH = 0x33                     # Halo's streamed apps (glaz_stream)
 
+# Halo's font (glaz.halo.lua, "fonts"): the glyphs the phone sends, as
+# scripts/halo_font.py rasterises them, in pieces of at most FONT_PIECE
+FONT, FONT_GET, FONT_PIECE = 0x31, 0x35, 3 * 1024
+# what the phone sends: '>s2' the code that draws the font, then its glyphs
+_ROOT = Path(__file__).resolve().parents[1]
+_FONT_CODE = (_ROOT / "glaz" / "glaz_font.halo.lua").read_bytes()
+HALO_FONT = (struct.pack(">H", len(_FONT_CODE)) + _FONT_CODE
+             + (_ROOT / "flutter-glaz" / "assets" / "fonts"
+                / "halo_text.bin").read_bytes())
+
 # A fixed time the phone sets: 2026-10-27 11:37 UTC, UTC+2, so every
 # screen shows 13:37
 NOW = 1_793_101_020
@@ -214,6 +224,24 @@ class Glasses:
         """Every module's settings, as the phone sends them (SETTINGS_SET)."""
         self.send(SETTINGS_SET,
                   "\n".join(f"{k}={v}" for k, v in lines.items()))
+
+    def font(self, name: str = "clean", serve: bool = True):
+        """Halo's text font picked on the phone (glaz.font: clean, small,
+        large); with serve, the phone's glyphs sent as the glasses ask for
+        them, piece by piece (FONT_GET, FONT)."""
+        self.clear_sent()
+        self.settings({"glaz.font": name})
+        while serve:
+            asks = self.sent(FONT_GET)
+            self.clear_sent()
+            if not asks:
+                break
+            for ask in asks:
+                i = struct.unpack(">H", ask[1:3])[0]
+                piece = HALO_FONT[i * FONT_PIECE:(i + 1) * FONT_PIECE]
+                n = -(-len(HALO_FONT) // FONT_PIECE)
+                self.send(FONT, struct.pack(">HH", i, n) + piece)
+        self.advance(0.2)
 
     def notify(self, app: str, title: str, text: str):
         self.send(NOTIFY, f"{app}\n{title}\n{text}")

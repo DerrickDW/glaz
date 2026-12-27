@@ -60,59 +60,117 @@ local function ascii(s)
 end
 D.ascii = ascii
 
--- How many characters of size px fit on a line whose top is y, inside the
--- circle.
+-- How many px of a line whose top is y and h px high fit inside the
+-- circle, less 4 px at either end.
+local function chord(y, h)
+  local d = math.max(math.abs(y - CY), math.abs(y + h - CY))
+  if d >= R then return 0 end
+  return math.max(math.floor(2 * math.sqrt(R * R - d * d) - 8), 0)
+end
+
+-- How many characters of Dogica size px fit on a line whose top is y.
 function D.fit(y, size)
   size = size or SIZE
-  local d = math.max(math.abs(y - CY), math.abs(y + size - CY))
-  if d >= R then return 0 end
-  local half = math.sqrt(R * R - d * d)
-  return math.max(math.floor((2 * half - 8) / size), 0)
+  return chord(y, size) // size
+end
+
+-- Fonts. The rows' text is in the font picked on the phone (glaz.font,
+-- docs/HALO.md "Fonts"): 'clean', Noto Sans 15 px, which the phone
+-- rasterises and sends with the code that draws it (FONT, below;
+-- glaz_font.halo.lua); 'small', Dogica 8 px, as Noa draws its answers;
+-- 'large', Dogica 16 px. Until the phone's font is in, and with no phone
+-- since the app started, 'clean' is 'large'. The top bar and the clock of
+-- a press keep Dogica. A font: h, its height; w(s), how wide s is in px,
+-- glyph by glyph; draw(s, x, y, color).
+local function dogica(size)
+  return {
+    h = size,
+    w = function(s) return #s * size end,
+    draw = function(s, x, y, color)
+      disp.set_font(0, size, 1)
+      disp.text(s, x, y, color)
+    end,
+  }
+end
+local LARGE, SMALL_FONT, CLEAN = dogica(SIZE), dogica(SMALL), nil
+local sized = { [SIZE] = LARGE, [SMALL] = SMALL_FONT }
+
+-- The font the rows' text is drawn in now.
+local function font()
+  local f = D.pref and D.pref('glaz', 'font', 'clean', true)
+  if f == 'small' then return SMALL_FONT end
+  if f == 'clean' and CLEAN then return CLEAN end
+  return LARGE
+end
+
+-- The px of f a row at y holds, and how far below y the font's top is:
+-- a smaller font sits in the middle of the row's 16 px.
+local function room(f, y)
+  local dy = (SIZE - f.h) // 2
+  return chord(y + dy, f.h), dy
+end
+local function row_room(y) return (room(font(), y)) end
+
+-- How many characters from the start of s are at most w px of f.
+local function fits(f, s, w)
+  local x = 0
+  for i = 1, #s do
+    x = x + f.w(string.sub(s, i, i))
+    if x > w then return i - 1 end
+  end
+  return #s
 end
 
 -- A list's row as Frame's are written, '> ' before the one under the
--- cursor and '  ' before the rest, for a row n characters wide: without
+-- cursor and '  ' before the rest, for a row w px of f wide: without
 -- the blanks, text here being centred, and without the '> ' when the
 -- row has no room for it, the cursor's bar (D.cursor) saying it too.
 -- s is ASCII already.
-local function bare(s, n)
+local function bare(s, f, w)
   s = string.match(s, '^%s*(.-)%s*$')
-  if #s > n and string.sub(s, 1, 2) == '> ' then s = string.sub(s, 3) end
+  if f.w(s) > w and string.sub(s, 1, 2) == '> ' then s = string.sub(s, 3) end
   return s
 end
 
 -- Text on the row at y in a palette colour (name, nil for WHITE, or a
--- 0xRRGGBB number), centred; x is Frame's and ignored. size: the font
--- size, a row's if nil. A line longer than the circle is wide there ends
--- in '..': a cut shows. Text longer than a row goes through D.wrap.
+-- 0xRRGGBB number), centred; x is Frame's and ignored. size: Dogica of
+-- that size; nil, the rows' font. A line longer than the circle is wide
+-- there ends in '..': a cut shows. Text longer than a row goes through
+-- D.wrap.
 function D.text(s, _, y, color, size)
-  size = size or SIZE
-  local n = D.fit(y, size)
-  s = bare(ascii(s), n)
-  if #s > n then s = n > 2 and string.sub(s, 1, n - 2) .. '..' or '' end
+  local f = size and sized[size] or font()
+  if not f then
+    f = dogica(size)
+    sized[size] = f
+  end
+  local w, dy = room(f, y)
+  s = bare(ascii(s), f, w)
+  if f.w(s) > w then
+    local keep = fits(f, s, w - f.w('..'))
+    s = keep > 0 and string.sub(s, 1, keep) .. '..' or ''
+  end
   if s == '' then return end
   if type(color) ~= 'number' then color = RGB[color or 'WHITE'] end
-  disp.set_font(0, size, 1)
-  disp.text(s, CX - (#s * size) // 2 + 1, math.floor(y), color)
+  f.draw(s, CX - f.w(s) // 2 + 1, math.floor(y) + dy, color)
 end
 
 -- The row's top: row r of the five, from 0.
 local function row_y(r) return TOP_Y + ROW_H * r end
 
--- Text into lines, line i at most width(i) characters: the circle's
--- width on the row it lands on. A line break in text starts a new line.
--- The modules part what a line says with two spaces ('0:05  tap =
+-- Text into lines, line i at most width(i) px of the rows' font: the
+-- circle's width on the row it lands on. A line break in text starts a
+-- new line. The modules part what a line says with two spaces ('0:05  tap =
 -- check'): a line breaks there first, keeping each part whole, and
 -- between words only in a part longer than a line, never around ' = ';
 -- a word longer than its line goes on over the next, after a '-' if it
 -- has one.
 function D.wrap(text, width)
-  local out, line = {}, ''
-  local function room() return math.max(width(#out + 1), 1) end
+  local out, line, W = {}, '', font().w
+  local function room() return width(#out + 1) end
   for para in string.gmatch(text, '[^\n]+') do
     for part in string.gmatch(ascii(para) .. '  ', '%s*(.-)  +') do
       if part == '' then
-      elseif line ~= '' and #line + 2 + #part <= room() then
+      elseif line ~= '' and W(line .. '  ' .. part) <= room() then
         line = line .. '  ' .. part
       else
         if line ~= '' then out[#out + 1], line = line, '' end
@@ -120,15 +178,16 @@ function D.wrap(text, width)
           word = string.gsub(word, '\1', ' ')   -- 'tap = ask' stays whole
           repeat
             local w, done = room(), true
-            if line == '' and #word > w then
+            if line == '' and W(word) > w then
               -- after a '-' in it if there is one: '0.8.12-', 'emulator'
-              local cut = string.match(string.sub(word, 1, w), '^.*%-()') or w + 1
-              if cut <= 2 then cut = w + 1 end
+              local n = math.max(fits(font(), word, w), 1)
+              local cut = string.match(string.sub(word, 1, n), '^.*%-()') or n + 1
+              if cut <= 2 then cut = n + 1 end
               out[#out + 1] = string.sub(word, 1, cut - 1)
               word, done = string.sub(word, cut), false
             elseif line == '' then
               line = word
-            elseif #line + 1 + #word <= w then
+            elseif W(line .. ' ' .. word) <= w then
               line = line .. ' ' .. word
             else
               out[#out + 1], line, done = line, '', false
@@ -148,7 +207,7 @@ end
 -- for themselves (Assistant, Factchecker, Translate), through glaz_screen.
 function D.status(s, y, color, rows)
   rows = rows or 2
-  local lines = D.wrap(s, function(i) return D.fit(y + ROW_H * (i - 1)) end)
+  local lines = D.wrap(s, function(i) return row_room(y + ROW_H * (i - 1)) end)
   if #lines > rows then lines[rows] = table.concat(lines, ' ', rows) end
   for i = 1, math.min(#lines, rows) do
     D.text(lines[i], 0, y + ROW_H * (i - 1), color)
@@ -160,13 +219,15 @@ end
 -- as wide as the text and inside the ring (EDGE) at its height.
 local BAR_H, EDGE = 26, 120
 function D.cursor(s, y)
-  local n = math.min(#bare(ascii(s), D.fit(y)), D.fit(y))
+  local f = font()
+  local w0 = room(f, y)
+  local n = math.min(f.w(bare(ascii(s), f, w0)), w0)
   if n == 0 then return end
   local r = BAR_H // 2
   local top = math.floor(y) + SIZE // 2 - 1 - r
   local d = math.max(math.abs(top - CY), math.abs(top + BAR_H - CY))
   local half = math.sqrt(EDGE * EDGE - d * d) - r - 2
-  local w = math.min(n * SIZE + 8, math.floor(2 * half))
+  local w = math.min(n + 8, math.floor(2 * half))
   if w <= 0 then return end
   local x, c = CX - w // 2, (accent() >> 1) & 0x7F7F7F
   pcall(function()
@@ -181,12 +242,12 @@ end
 -- more rows starts higher, up to the first row under the top bar, and
 -- past all five the last ends in '..'. A list's rows ('> ', '  ') stay a
 -- row each, as the module counts them, the cursor's on its bar.
--- A list item too long for its row of n characters without its last
--- parts, as the module parts them with two spaces ('about.lua  749 B' is
+-- A list item too long for its row of w px without its last parts, as
+-- the module parts them with two spaces ('about.lua  749 B' is
 -- 'about.lua'), before it is cut.
-local function shorten(item, n)
-  local mark, body = string.sub(item, 1, 2), string.sub(item, 3)
-  while #body > n do
+local function shorten(item, w)
+  local mark, body, W = string.sub(item, 1, 2), string.sub(item, 3), font().w
+  while W(body) > w do
     local head = string.match(body, '^(.*%S)%s%s')
     if not head then break end
     body = head
@@ -205,7 +266,7 @@ function D.rows(text, first, rows)
         lines[#lines + 1] = { line, item == '> ' }   -- [2]: a list item
       else
         for _, l in ipairs(D.wrap(line, function(i)
-          return D.fit(row_y(start + #lines + i - 1))
+          return row_room(row_y(start + #lines + i - 1))
         end)) do
           lines[#lines + 1] = { l }
         end
@@ -217,9 +278,10 @@ function D.rows(text, first, rows)
   local shown = math.min(#lines, last - first + 1)
   for i = 1, shown do
     local l, y = lines[i], row_y(first + i - 1)
-    local s = l[2] ~= nil and shorten(l[1], D.fit(y)) or l[1]
+    local s = l[2] ~= nil and shorten(l[1], row_room(y)) or l[1]
     if i == shown and #lines > i then
-      s = string.sub(s, 1, math.max(D.fit(y) - 2, 0)) .. '..'
+      local f = font()
+      s = string.sub(s, 1, fits(f, s, row_room(y) - f.w('..'))) .. '..'
     end
     if l[2] then D.cursor(s, y) end
     D.text(s, 0, y, 'WHITE')
@@ -239,7 +301,7 @@ end
 
 function D.notice(title, text, age)
   local lines, n = {}, 0
-  local function width(i) return D.fit(row_y((n + i - 1) % ROWS)) end
+  local function width(i) return row_room(row_y((n + i - 1) % ROWS)) end
   for _, part in ipairs({ { title, 'YELLOW' }, { text, 'WHITE' } }) do
     for _, l in ipairs(D.wrap(part[1], width)) do
       n = n + 1
@@ -302,14 +364,69 @@ function D.power(on)
   pcall(disp.power_save, not on)
 end
 
--- The picture moved by the phone's glaz.pan_x and glaz.pan_y, each
--- -50..50 as set_pan takes them, for the wearer's eye. glaz.lua calls it
--- once D.pref is there and after every SETTINGS_SET.
-function D.pan()
+-- The phone's font (docs/PROTOCOL.md, "Halo's font"), asked for piece by
+-- piece (FONT_GET) while glaz.font is 'clean' and it is not here; each
+-- piece comes as FONT, '>I2I2' piece and pieces, then its bytes. All in:
+-- '>s2' the code that draws it (glaz_font.halo.lua), then the glyphs
+-- (scripts/halo_font.py), about 4 KB, and the code given them is CLEAN.
+-- Every SETTINGS_SET asks again for the piece next wanted, the phone
+-- sending them on each connect; a piece out of turn, or twice, is
+-- dropped. fresh: the screen is to be drawn again, in the new font or
+-- another (D.fresh).
+local FONT, FONT_GET = 0x31, 0x35
+local fetch, fresh, font_was = nil, false, nil   -- fetch: { parts }
+
+local function ask_font(i)
+  local packet = string.char(FONT_GET) .. string.pack('>I2', i)
+  for _ = 1, 50 do   -- the radio may still be busy with the last packet
+    if pcall(frame.bluetooth.send, packet) then return true end
+    frame.sleep(0.01)
+  end
+  fetch = nil
+end
+
+-- FONT's parser (data.min.lua): nothing is kept for glaz.lua
+local function take_font(block)
+  if not fetch or #block < 4 then return end
+  local i, n = string.unpack('>I2I2', block)
+  if i ~= #fetch.parts then return end
+  if n == 0 then fetch = nil return end   -- the phone has none
+  fetch.parts[i + 1] = string.sub(block, 5)
+  if i + 1 < n then ask_font(i + 1) return end
+  local ok, f = pcall(function(blob)
+    local code, at = string.unpack('>s2', blob)
+    return load(code, '=glaz_font', 't')()(string.sub(blob, at), disp)
+  end, table.concat(fetch.parts))
+  fetch = nil
+  if ok and f then CLEAN, fresh = f, true end
+end
+
+-- The screen is to be drawn again (glaz.lua asks after each message).
+function D.fresh()
+  local f = fresh
+  fresh = false
+  return f
+end
+
+-- The settings from the phone (glaz.lua calls it once D.pref is there
+-- and after every SETTINGS_SET): the picture moved by glaz.pan_x and
+-- glaz.pan_y, each -50..50 as set_pan takes them, for the wearer's eye;
+-- the font, and its glyphs asked for.
+function D.settings()
   local function at(k)
     return math.max(-50, math.min(50, math.floor(D.pref('glaz', k, 0, true))))
   end
   pcall(disp.set_pan, at('pan_x'), at('pan_y'))
+  -- glaz.lua's table: require('data.min') here would be a second copy,
+  -- and take the link's messages from glaz.lua's
+  D.parsers[FONT] = take_font
+  local f = D.pref('glaz', 'font', 'clean', true)
+  if font_was and f ~= font_was then fresh = true end
+  font_was = f
+  if f == 'clean' and not CLEAN and frame.bluetooth.is_connected() then
+    fetch = fetch or { parts = {} }
+    ask_font(#fetch.parts)
+  end
 end
 
 -- The top bar: the clock and the battery in one centred line near the top
@@ -455,12 +572,12 @@ local function draw_glance(bar)
   D.text(time, 0, y, 'WHITE', GLANCE_SIZE)
   y = y + GLANCE_SIZE + 12
   if half ~= '' then
-    D.text(half, 0, y - 8, 'WHITE')
+    D.text(half, 0, y - 8, 'WHITE', SIZE)
     y = y + SIZE + 4
   end
   if not phone then
     if bar.level then
-      D.text(bar.level .. '%', 0, y, bar.low and 'RED' or 'GREY')
+      D.text(bar.level .. '%', 0, y, bar.low and 'RED' or 'GREY', SIZE)
     end
     return
   end
@@ -559,8 +676,8 @@ function D.splash(word, color, brackets)
   disp.clear()   -- over whatever was drawn: a notification, say
   shown, away = true, false
   local y = CY - SIZE // 2
-  D.text('<' .. word .. '>', 0, y, brackets)
-  D.text(word, 0, y, color)
+  D.text('<' .. word .. '>', 0, y, brackets, SIZE)
+  D.text(word, 0, y, color, SIZE)
 end
 
 -- The screen for the modules' Halo parts that draw for themselves

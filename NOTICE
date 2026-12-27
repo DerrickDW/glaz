@@ -51,3 +51,13 @@ Noa's own NOTICE says:
 
 The Noa, Halo and Brilliant Labs names are used here only to say where
 the material came from; no Noa art or logos are used in monkey-glaz.
+
+-------------------------------------------------------------------------
+Noto Sans
+https://notofonts.github.io/
+Copyright 2022 The Noto Project Authors (github.com/notofonts/latin-greek-cyrillic)
+SIL Open Font License, Version 1.1: https://openfontlicense.org
+
+Halo's clean font, flutter-glaz/assets/fonts/halo_text.bin, is Noto
+Sans Regular at 15 px, printable ASCII, rasterised to bitmaps by
+scripts/halo_font.py. The font itself is not included.

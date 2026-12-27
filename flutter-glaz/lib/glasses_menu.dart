@@ -91,6 +91,19 @@ const glazSettings = [
     optionLabels: ['None', 'Thin'],
     help: 'A ring round the edge of the round screen.',
   ),
+  // HaloFont in frame/halo_text.dart, in the same order
+  ModuleSetting.choice(
+    'font',
+    'Text font',
+    'clean',
+    ['clean', 'small', 'large'],
+    optionLabels: ['Clean', 'Small', 'Large'],
+    help:
+        'Clean is Noto Sans, drawn by the phone and sent once a '
+        'connection (4 KB); until it is in, and without the phone, Halo '
+        'draws Large. Small and Large are its own Dogica, 8 and 16 px; '
+        'Small fits the most on a line.',
+  ),
 ];
 
 const _resolution = ModuleSetting.choice(

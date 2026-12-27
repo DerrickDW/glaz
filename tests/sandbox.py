@@ -53,7 +53,8 @@ def files(device: str) -> dict[str, Path]:
             continue
         out[p.name] = p
     for p in sorted(APP.glob("*.lua")):
-        if stem(p) == "glaz":
+        # glaz_font: Halo's clean font, which the phone sends, never kept
+        if stem(p) in ("glaz", "glaz_font"):
             continue
         if ours(p) and stem(p) != "glaz_boot" or p.name == "glaz_boot.lua":
             out[p.name] = p

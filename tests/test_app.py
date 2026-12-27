@@ -276,6 +276,130 @@ def test_frame_keeps_its_colours(frame):
     frame.assert_ok()
 
 
+# ---------------------------------------------------------------- fonts
+# Halo's text font (glaz.font; docs/HALO.md, "Fonts"): clean, the phone's,
+# drawn as bitmaps, so no text is recorded for it; small, Dogica 8 px, in
+# the middle of its 16 px row; large, Dogica 16 px.
+
+ROWS_Y = [62 + 30 * r for r in range(5)]
+
+
+def row_texts(g):
+    """The strings drawn on the five rows, and how far below its row's top
+    each is."""
+    return [(t.text, t.y - max(y for y in ROWS_Y if y <= t.y))
+            for t in sorted(g.texts(), key=lambda t: t.y) if t.y >= 62]
+
+
+def outside_circle(g, top=62, bottom=200):
+    """Lit pixels between top and bottom, outside the text's circle."""
+    img = g.image()
+    return [(x, y) for y in range(top, bottom) for x in range(img.width)
+            if sum(img.getpixel((x, y))) > 60
+            and (x - 128) ** 2 + (y - 128) ** 2 > 119 ** 2]
+
+
+def test_halo_draws_its_rows_in_the_phone_s_font(tmp_path):
+    g = halo_menu(tmp_path)
+    assert ("> Apps >", 0) in row_texts(g)       # Dogica 16 until it comes
+    g.font("clean")
+    # drawn again in it, unasked: the rows are bitmaps now
+    assert row_texts(g) == []
+    assert "Menu" in g.screen_text()             # the top bar keeps Dogica
+    # smoothed: a third and two thirds of the text's colour at its edges,
+    # the cursor's row WHITE, the others GREY
+    for c in (0xFF, 0xAA, 0x55, 0x9D, 0x68, 0x34):
+        assert pixels(g, (c, c, c)) > 40, hex(c)
+    assert pixels(g, halved(SKYBLUE)) > 1000     # the cursor's bar, under it
+    g.screenshot("font-clean")
+    g.tilt(1)                                    # and every screen after
+    assert row_texts(g) == []
+    g.assert_ok()
+    g.stop()
+
+
+def test_halo_asks_for_the_font_piece_by_piece(tmp_path):
+    from glasses import FONT_GET, FONT_PIECE, HALO_FONT
+    g = halo_menu(tmp_path)
+    g.font("clean")
+    pieces = -(-len(HALO_FONT) // FONT_PIECE)
+    assert pieces >= 2                           # each under 4 KB
+    g.font("small")
+    g.font("clean")                              # kept: not asked again
+    assert not g.sent(FONT_GET)
+    assert row_texts(g) == []
+    g.assert_ok()
+    g.stop()
+
+
+def test_halo_draws_small_text_in_the_middle_of_its_row(tmp_path):
+    g = halo_menu(tmp_path)
+    g.font("small")
+    shown = row_texts(g)
+    assert ("> Apps >", 4) in shown
+    assert all(dy == 4 for _, dy in shown), shown
+    g.screenshot("font-small")
+    g.font("large")                              # and back, unasked
+    assert ("> Apps >", 0) in row_texts(g)
+    g.assert_ok()
+    g.stop()
+
+
+def test_halo_without_the_phone_s_font_draws_large(tmp_path):
+    g = halo_menu(tmp_path)
+    g.font("clean", serve=False)                 # asked for, never sent
+    assert ("> Apps >", 0) in row_texts(g)
+    g.tilt(1)
+    assert ("> Sensors >", 0) in row_texts(g)
+    g.assert_ok()
+    g.stop()
+
+
+def test_halo_a_font_it_cannot_read_leaves_it_on_large(tmp_path, monkeypatch):
+    import glasses
+    blob = bytearray(glasses.HALO_FONT)
+    at = 2 + struct.unpack(">H", blob[:2])[0]
+    blob[at] = 9                                 # a version it does not know
+    monkeypatch.setattr(glasses, "HALO_FONT", bytes(blob))
+    g = halo_menu(tmp_path)
+    g.font("clean")
+    assert ("> Apps >", 0) in row_texts(g)
+    g.assert_ok()
+    g.stop()
+
+
+@pytest.mark.parametrize("name", ["clean", "small", "large"])
+def test_halo_wraps_a_long_notification_inside_the_circle(tmp_path, name):
+    g = halo_menu(tmp_path)
+    g.font(name)
+    g.notify("Messages", "Derrick",
+             "lorem ipsum dolor sit amet consectetur adipiscing elit sed "
+             "do eiusmod tempor incididunt ut labore")
+    g.advance(0.5)
+    assert outside_circle(g) == []
+    if name != "clean":
+        dy = 4 if name == "small" else 0
+        assert all(d == dy for _, d in row_texts(g))
+        assert not any(t.endswith("..") for t, _ in row_texts(g))
+    g.screenshot(f"font-{name}-notification")
+    g.assert_ok()
+    g.stop()
+
+
+def test_frame_has_one_font(frame):
+    from glasses import FONT_GET
+    frame.advance(4)
+    frame.tap(2)
+    before = frame.screen_text()
+    frame.font("clean")
+    assert not frame.sent(FONT_GET)
+    frame.font("small")
+    frame.tilt(1)
+    frame.tilt(-1)
+    assert frame.screen_text() == before
+    frame.assert_ok()
+
+
 # ---------------------------------------------------------------- sleep
 
 def test_a_triple_tap_sleeps_and_a_tap_wakes(glasses):

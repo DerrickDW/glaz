@@ -19,6 +19,7 @@ import 'flipper_remote.dart';
 import 'gemini.dart';
 import 'glasses_files.dart';
 import 'glasses_lua.dart';
+import 'halo_font.dart';
 import 'hold.dart';
 import 'keys.dart';
 import 'location.dart';
@@ -67,6 +68,7 @@ class Services {
     this.factcheck,
     this.stream,
     this.videos,
+    this.haloFont,
   ) : hold = LinkHold(link, settings, flipperRemote);
 
   final Settings settings;
@@ -102,6 +104,9 @@ class Services {
 
   /// Video's clips (apps/video): their frames, made into MP4s.
   final VideoService videos;
+
+  /// Halo's clean font, sent when Halo asks for it.
+  final HaloFontService haloFont;
 
   /// Which apps each pair of glasses has (docs/DEVICES.md).
   final GlassesParts parts;
@@ -184,11 +189,13 @@ class Services {
       FactCheckService(link, s, Transcriber.platform, dir: assistantAt),
       AppStream(link, s),
       VideoService(link, s, videoStore, maker: await VideoMaker.platform()),
+      HaloFontService(link, s),
     );
     await services.reader.load();
     await services.assistant.load();
     await services.factcheck.load();
     await services.stream.load();
+    await services.haloFont.load();
     await AgentHistory.instance.attach(
       File('${assistantAt.path}/agent_history.json'),
     );
@@ -203,6 +210,7 @@ class Services {
     services.tuner.attach();
     services.scales.attach();
     services.stream.attach();
+    services.haloFont.attach();
     services.keys.terminal = services.term;
     link.onConnected.add(() async {
       if (s.serviceOn('clock')) await link.sendClock();

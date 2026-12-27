@@ -56,7 +56,7 @@ class AppSettingsScreen extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
-            child: Text('Colour on Halo', style: text.titleMedium),
+            child: Text('Halo\'s screen', style: text.titleMedium),
           ),
           Card(
             clipBehavior: Clip.antiAlias,
@@ -75,7 +75,7 @@ class AppSettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
             child: Text(
               'Sent to the glasses as you change them; the next screen they '
-              'draw has them. Frame keeps its colours.',
+              'draw has them. Frame keeps its colours and font.',
               style: text.bodySmall?.copyWith(color: FrameColors.grey),
             ),
           ),
