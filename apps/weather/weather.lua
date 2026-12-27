@@ -6,7 +6,7 @@
 --
 -- The example of a module using the Internet through the phone (_M.host, see
 -- glaz.lua). The phone answers only if this module is allowed the
--- Internet in monkey-glaz > Menu; otherwise the status is 403.
+-- Internet in phone: Menu; otherwise the status is 403.
 --
 -- wttr.in places the request by the phone's IP address, unless the phone
 -- names a place (url() below). format= picks the
@@ -18,7 +18,7 @@ _M.label = 'Weather'
 _M.mode = 'app'
 _M.background = false
 
--- Where: the city and country set on the phone (monkey-glaz > Menu > Weather),
+-- Where: the city and country set on the phone (phone: Menu > Weather),
 -- sent as wttr.in wants them, 'City,Country'. With none set, the phone's
 -- position if Weather may have it (Location, docs/PROTOCOL.md), as
 -- 'lat,lon'; failing that, wttr.in goes by the phone's IP. Anything but

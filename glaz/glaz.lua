@@ -199,8 +199,7 @@ local NOTICE_CHARS   = DL.notice_chars  -- characters per line, what
 local NET_TIMEOUT    = 20
 
 -- Startup banner. IDLE is a blank screen, which is indistinguishable from
--- "the app is not running" -- this is the sign of life: '<monkey-glaz>'
--- in text, 13 characters, which Halo's middle row holds (D.fit: 14).
+-- "the app is not running" -- this is the sign of life: '<name>' in text.
 -- The eye is drawn by the phone, while it uploads; a sprite here took the
 -- memory the app needs (it ran out at start with line numbers kept).
 local SPLASH_TEXT     = 'monkey-glaz'
@@ -355,7 +354,7 @@ local function try_require(name)
 end
 
 -- The modules on the glasses, by file name. The phone uploads only those
--- switched on (monkey-glaz > Menu); MENU lists them all, and an entry with no file
+-- switched on (phone: Menu); MENU lists them all, and an entry with no file
 -- is left out of the menu. main.lua goes up compiled, so the phone cannot
 -- edit MENU itself.
 local present = nil
@@ -674,7 +673,7 @@ local function draw_top_bar(last, crumbs)
 end
 
 -- A module's error, as its screen shows it: printed too, for the phone's
--- log (monkey-glaz > More > Log), once -- not on every tick that repeats it.
+-- log (phone: More > Log), once -- not on every tick that repeats it.
 local last_err = nil
 local function err_text(e)
   local text = 'err: ' .. tostring(e)
@@ -1383,7 +1382,7 @@ function app_loop()
           if ok and #block >= 1 then try(eval, block, host) end
         end
 
-        -- The phone's remote (monkey-glaz > Remote). It goes through the same
+        -- The phone's remote (phone: Remote). It goes through the same
         -- paths as the wearer: taps into the tap counter, already a whole
         -- gesture, classified below as soon as no further tap could join;
         -- a tilt into remote_dir, which steps 3 and 4 take like a finished

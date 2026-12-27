@@ -12,7 +12,7 @@
 -- Voice: listening is Recorder's streaming with a fourth byte in
 -- REC_START, 2, so the phone hands the sound to its Translate service.
 -- The phone transcribes what the other speaker says, translates it on the
--- phone (ML Kit, monkey-glaz > Menu > Translate: languages, 8 or 16 bit) and
+-- phone (ML Kit, phone: Menu > Translate: languages, 8 or 16 bit) and
 -- keeps the whole log, cut into lines that fit the screen
 -- (flutter-glaz/lib/services/translate.dart). The glasses hold a window
 -- of it: TRANSLATE asks, '>BBBI2B': op, sess, from, count -- op 0 the
@@ -59,7 +59,7 @@ local PHOTO_SIZE = 720    -- px, the most: small print must stay legible
 local PHOTO_QUALITY = 4   -- HIGH, of 1..5
 
 local RATE = 8000
-local BITS = 16           -- or 8; monkey-glaz > Menu > Translate
+local BITS = 16           -- or 8; phone: Menu > Translate
 local MAX_LISTEN = 1800   -- s; then it pauses by itself
 local ROWS = D.ROWS       -- log rows; status under them
 local BEFORE = 4          -- lines asked for above the first on screen

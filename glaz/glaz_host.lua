@@ -10,7 +10,7 @@ local NET_REQUEST  = 0x19 -- [0x19, id, more, bytes...] a module's HTTP request
 local LOCATION_GET = 0x1C -- [0x1C, id, module...] a module asks where it is
 local NET_TIMEOUT  = 20   -- seconds before a request is given up on
 
--- Module settings, set on the phone (monkey-glaz > Menu > a module). The phone
+-- Module settings, set on the phone (phone: Menu > a module). The phone
 -- sends the whole set on connect and on every change; it is kept in
 -- SETTINGS_FILE too, so the glasses remember it without the phone.
 -- module -> { key -> value }, values as text.
@@ -98,7 +98,7 @@ load_settings()
 
 -- Services the phone provides to modules. Each module is handed its own
 -- copy as _M.host, bound to its file name: that name is what the phone
--- checks the Internet permission against (monkey-glaz > Menu).
+-- checks the Internet permission against (phone: Menu).
 --
 --   local id, err = _M.host.http('GET', url[, body])  -- nil, why on failure
 --   local status, body = _M.host.result(id)  -- nil while pending; then once
@@ -178,7 +178,7 @@ local function host_api(owner)
 
   -- Where the phone is: locate() asks, location(id) gives nil while
   -- pending, then once { lat, lon, accuracy, age } -- degrees, metres,
-  -- seconds -- or nil and why: 'not allowed' (monkey-glaz > Menu), 'no fix',
+  -- seconds -- or nil and why: 'not allowed' (phone: Menu), 'no fix',
   -- 'timeout'.
   function api.locate()
     if not frame.bluetooth.is_connected() then return nil, 'no phone' end

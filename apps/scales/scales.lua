@@ -12,7 +12,7 @@
 -- A Flipper or a keyboard does the same through the phone (docs/REMOTE.md):
 -- Left and Right tilt, OK taps, Back is the double tap, and Up and Down
 -- (on_up_down) pick the previous / next scale. The key and the view (two
--- scales or one) are set on the phone, monkey-glaz > Menu > Scales.
+-- scales or one) are set on the phone, phone: Menu > Scales.
 --
 -- Two at once: a scale under the pentatonic it grows from, the minor one
 -- or, for a major scale, the major one. Colours: the root red, the scale's

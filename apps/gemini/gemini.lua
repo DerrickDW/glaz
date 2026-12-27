@@ -13,7 +13,7 @@
 -- The phone fetches the pages (gemini://, over TLS), keeps the one open
 -- and where it came from, and cuts it into lines that fit the screen
 -- (flutter-glaz/lib/services/gemini.dart). Its home page is the bookmarks
--- set on the phone (monkey-glaz > Menu > Gemini); every other page starts and
+-- set on the phone (phone: Menu > Gemini); every other page starts and
 -- ends with '< back', and ends with 'home'. The glasses hold a few dozen
 -- lines and ask for others as they scroll. GEM_GET asks, the phone
 -- answers through remote(arg):

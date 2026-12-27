@@ -9,7 +9,7 @@
 -- true while recording: the top bar shows a red dot for it.
 --
 -- The glasses keep nothing: the sound is streamed to the phone as it is
--- recorded, and the phone saves each recording as a WAV file (monkey-glaz >
+-- recorded, and the phone saves each recording as a WAV file (phone:
 -- Recordings). With no host connected the module says so and does not start.
 --
 -- The microphone fills a buffer of about 2 s in the firmware; every tick
@@ -35,7 +35,7 @@ local AUDIO     = 0x05
 local AUDIO_END = 0x06
 
 local RATE = 8000         -- Hz; 16000 is more than the link carries
-local BITS = 8            -- 8 or 16; the phone may set 16 (monkey-glaz > Menu)
+local BITS = 8            -- 8 or 16; the phone may set 16 (phone: Menu)
 
 local started = nil       -- utc() when recording began; nil when not
 local sent = 0            -- bytes of sound sent

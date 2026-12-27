@@ -211,7 +211,7 @@ function D.sleep(status)
   until not (single and status and glance(status))
 end
 
--- '<monkey-glaz>' centred, the brackets in a second colour: one width for every
+-- '<name>' centred, the brackets in a second colour: one width for every
 -- character, so the word drawn alone, centred too, lands inside them.
 function D.splash(word, color, brackets)
   disp.clear()   -- over whatever was drawn: a notification, say
