@@ -182,8 +182,13 @@ class Glasses:
             self.emu.inject_bluetooth_data(data)
             self.emu.settle()
 
-    def set_clock(self, unix: int = NOW, zone_minutes: int = ZONE_MINUTES):
-        self.send(CLOCK_SET, struct.pack(">Ih", unix, zone_minutes))
+    def set_clock(self, unix: int = NOW, zone_minutes: int = ZONE_MINUTES,
+                  phone: int | None = None):
+        """The phone's time, and its battery percent when given."""
+        payload = struct.pack(">Ih", unix, zone_minutes)
+        if phone is not None:
+            payload += bytes([phone])
+        self.send(CLOCK_SET, payload)
 
     def open_app(self, name: str, arg: str = "", settle: float = 0.5):
         """The phone puts a module on screen (APP_OPEN), as from its Menu

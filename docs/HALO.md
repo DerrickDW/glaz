@@ -207,8 +207,13 @@ What has a Halo part (docs/DEVICES.md):
   Tap and button callbacks are set again after standby, as Santos does.
 - **The clock of a press.** A single press of the button on a dark
   screen shows the time large and the battery under it for 5 s: a glance,
-  not a tap. The screen is dark two ways, and the press does the same in
-  both:
+  not a tap. Under it, `glasses 85%` and `phone 72%`: the phone sends its
+  battery with the time (`CLOCK_SET`'s seventh byte, docs/PROTOCOL.md),
+  again whenever the percent changes (`PhoneBattery.kt`,
+  `services/phone_battery.dart`); from a phone that does not, or with the
+  Clock service off, the glasses' level alone, unnamed. Frame keeps the
+  byte and shows nothing of it. The screen is dark two ways, and the
+  press does the same in both:
   - *Away*: the menu or a module timed out (docs/PROTOCOL.md, "Activity")
     and the screen went blank, the phone still connected and the app
     running. This is what a dark Halo usually is: the app sleeps only

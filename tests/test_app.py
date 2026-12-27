@@ -491,6 +491,45 @@ def test_halo_a_tap_on_the_blank_screen_still_opens_the_last_app(halo):
     halo.assert_ok()
 
 
+def test_halo_the_clock_of_a_press_shows_the_phone_battery(halo):
+    halo.set_clock(phone=72)
+    away_halo(halo)
+    halo.button("single")
+    text = halo.screen_text()
+    assert "13:37" in text
+    assert "glasses 85%" in text and "phone 72%" in text
+    halo.screenshot("away-clock-phone")
+    halo.set_clock(phone=71)                     # it changed: sent again
+    halo.advance(6)
+    halo.button("single")
+    assert "phone 71%" in halo.screen_text()
+    halo.assert_ok()
+
+
+def test_halo_asleep_the_clock_shows_the_phone_battery_too(halo):
+    halo.set_clock(phone=72)
+    asleep_halo(halo)
+    halo.button("single")
+    assert "phone 72%" in halo.screen_text()
+    halo.assert_ok()
+
+
+def test_halo_without_the_phone_battery_the_clock_is_as_it_was(halo):
+    away_halo(halo)                              # an older phone: 6 bytes
+    halo.button("single")
+    text = halo.screen_text()
+    assert "85%" in text and "phone" not in text and "glasses" not in text
+    halo.assert_ok()
+
+
+def test_frame_takes_the_phone_battery_and_shows_nothing_of_it(frame):
+    frame.set_clock(phone=72)
+    frame.tap(2)
+    assert "Apps" in frame.screen_text()
+    assert "72" not in frame.screen_text()
+    frame.assert_ok()
+
+
 def test_halo_a_double_press_on_the_blank_screen_opens_the_menu(halo):
     away_halo(halo)
     halo.button("double")

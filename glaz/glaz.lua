@@ -567,6 +567,7 @@ end
 -- each of them jump by fifty years. The host sends the real time instead
 -- (CLOCK_SET) and only the offset is kept, so utc() stays monotonic.
 local clock_offset = nil   -- seconds to add to utc() for local time
+local phone_level = nil    -- the phone's battery percent, sent with the time
 
 local function clock_text()
   if not clock_offset then return '--:--' end
@@ -640,13 +641,14 @@ local function crumbs_text(parts, n)
 end
 
 -- The clock and the battery, for the top bar and for a part that shows
--- them while asleep (D.sleep).
+-- them on a dark screen (D.idle, D.sleep), with the phone's battery.
 local function status_bar()
   local level = battery_level()
   return {
     clock = clock_text(),
     level = level,            -- percent, or nil before the first sample
     low   = level ~= nil and level <= BATTERY_LOW,
+    phone = phone_level,      -- percent, or nil
   }
 end
 
@@ -1312,6 +1314,7 @@ function app_loop()
           if #block >= 6 then
             local unix, tz = string.unpack('>I4i2', block)
             clock_offset = unix + tz * 60 - frame.time.utc()
+            phone_level = string.byte(block, 7)   -- nil from an older phone
             if visible or running then render() end
           end
         end

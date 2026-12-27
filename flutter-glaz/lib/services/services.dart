@@ -23,6 +23,7 @@ import 'location.dart';
 import 'module_settings.dart';
 import 'network.dart';
 import 'notifications.dart';
+import 'phone_battery.dart';
 import 'photo_dir.dart';
 import 'photos.dart';
 import 'reader.dart';
@@ -190,6 +191,7 @@ class Services {
     );
     LuaBridge(s, services.lua);
     SettingsSync(link, s);
+    await PhoneBattery(link, s).attach();
     services.keys.attach();
     services.flipper.attach();
     services.flipperRemote.attach();

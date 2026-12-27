@@ -43,6 +43,7 @@ object GlazEngine {
     private var voice: Voice? = null
     private var tuner: Tuner? = null
     private var keyboards: Keyboards? = null
+    private var battery: PhoneBattery? = null
 
     /** The engine, made and running main() if there is none. Main thread. */
     fun get(context: Context, why: String): FlutterEngine {
@@ -100,6 +101,7 @@ object GlazEngine {
         voice = Voice(app, messenger)
         tuner = Tuner(app, messenger)
         VideoMaker(messenger)
+        battery = PhoneBattery(app, messenger)
         companion = Companion(app, messenger).also { it.activity = activity }
         LinkService.attach(app, messenger)
     }
@@ -114,6 +116,8 @@ object GlazEngine {
         tuner = null
         keyboards?.close()
         keyboards = null
+        battery?.close()
+        battery = null
         companion?.close()
         companion = null
         KeyRemoteService.channel = null

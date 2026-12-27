@@ -199,7 +199,8 @@ local fire = nil     -- glaz.lua's gesture(n)
 local stirred = nil  -- the last input: 'tap', or the press, 'single' ...
 
 -- The clock of a press: the time large in the middle, the battery under
--- it. bar: clock, level (percent or nil), low.
+-- it, and the phone's. bar: clock, level (percent or nil), low, phone
+-- (percent or nil).
 local GLANCE_SIZE = 40   -- 5 characters across the middle
 local GLANCE = 5         -- seconds it stays up
 -- The firmware says a press is a single one only once no second press
@@ -254,13 +255,21 @@ function D.taps(_, gesture)
   wire_input()
 end
 
+-- With the phone's battery (bar.phone, sent with the time) each level is
+-- named, the glasses' first.
 local function draw_glance(bar)
   disp.clear()
   shown, away = true, false
-  local y = CY - (GLANCE_SIZE + 12 + SIZE) // 2
+  local phone = bar.phone
+  local y = CY - (GLANCE_SIZE + 12 + SIZE + (phone and SIZE + 8 or 0)) // 2
   D.text(bar.clock, 0, y, 'WHITE', GLANCE_SIZE)
+  y = y + GLANCE_SIZE + 12
   if bar.level then
-    D.text(bar.level .. '%', 0, y + GLANCE_SIZE + 12, bar.low and 'RED' or 'GREY')
+    D.text((phone and 'glasses ' or '') .. bar.level .. '%', 0, y,
+           bar.low and 'RED' or 'GREY')
+  end
+  if phone then
+    D.text('phone ' .. phone .. '%', 0, y + SIZE + 8, 'GREY')
   end
 end
 
