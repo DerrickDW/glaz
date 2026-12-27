@@ -114,14 +114,16 @@ it; `FIRMWARE_FEATURE=glaz/<topic>` adds a feature branch's build, after
 Gradle alone takes about 4 minutes, so give the command a 10-minute
 timeout. Check that the build used the project key and not the debug key:
 `apksigner verify --print-certs` (from `$ANDROID_HOME/build-tools/*/`,
-inside the shell) shows `CN=glaz, O=glaz`.
+inside the shell) shows the fork's `CN=Derrick Welch`, not upstream's
+`CN=glaz, O=glaz`.
 
 The phone app is signed with one key everywhere, so any build installs
 over any other: `flutter-glaz/android/glaz.jks` and `key.properties`,
 kept encrypted by [git-secret](https://sobolevn.me/git-secret/) as
 `*.secret`. The app's devenv decrypts them (`reveal-key`) on entering the shell
 and before `apk`, when they are missing or older than their `.secret`,
-for those whose GPG key was added (`git secret tell`); without them a
+for those whose GPG key was added (`git secret tell`; in this fork,
+Derrick's only: `git secret whoknows`); without them a
 build is signed with the
 machine's own debug key and will not install over a release. After
 changing the key: `git secret hide`, and update the CI secrets
