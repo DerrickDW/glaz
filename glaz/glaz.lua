@@ -644,6 +644,17 @@ local function crumbs_text(parts, n)
   return text
 end
 
+-- The clock and the battery, for the top bar and for a part that shows
+-- them while asleep (D.sleep).
+local function status_bar()
+  local level = battery_level()
+  return {
+    clock = clock_text(),
+    level = level,            -- percent, or nil before the first sample
+    low   = level ~= nil and level <= BATTERY_LOW,
+  }
+end
+
 -- The whole top bar. last: an extra crumb (the running module's name).
 -- crumbs: shown instead of the menu path (a notification's app name).
 -- What it says is decided here; the part draws it (D.top_bar).
@@ -654,15 +665,11 @@ local function draw_top_bar(last, crumbs)
   end
   if last then parts[#parts + 1] = last end
 
-  local level = battery_level()
-  D.top_bar({
-    path  = function(n) return crumbs_text(parts, n) end,
-    icon  = recording() and ICONS.rec or bg and ICONS.play or nil,
-    link  = ICONS[link_state()],
-    clock = clock_text(),
-    level = level,            -- percent, or nil before the first sample
-    low   = level ~= nil and level <= BATTERY_LOW,
-  })
+  local bar = status_bar()
+  bar.path = function(n) return crumbs_text(parts, n) end
+  bar.icon = recording() and ICONS.rec or bg and ICONS.play or nil
+  bar.link = ICONS[link_state()]
+  D.top_bar(bar)
 end
 
 -- A module's error, as its screen shows it: printed too, for the phone's
@@ -1142,9 +1149,6 @@ local function tap_gesture(n)
 end
 
 D.taps(tap_hit, tap_gesture)
--- the picture where the wearer's eye has its middle: the phone's display.x
--- and display.y, kept in settings.txt, read through a host for 'display'
-D.pan(host_api('display'))
 
 local function draw_splash()
   set_display(true)
@@ -1300,7 +1304,7 @@ function app_loop()
           local text = data.app_data[SETTINGS_SET]
           data.app_data[SETTINGS_SET] = nil
           store_settings(text)
-          D.pan(host_api('display'))
+          D.pan(host_api('display'))   -- the picture's offset (display.x, y)
         end
 
         if data.app_data[CLOCK_SET] ~= nil then
@@ -1749,7 +1753,7 @@ function app_loop()
         say_goodnight()
         set_display(false)
         save_last(last)
-        D.sleep()   -- the glasses' deepest sleep that a tap wakes from
+        D.sleep(status_bar)   -- the deepest sleep that a tap wakes from
 
         local woke = frame.time.utc()
         tap_n, tap_at, tap_shake = 0, 0, woke

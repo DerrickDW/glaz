@@ -291,7 +291,9 @@ module's file name to `last.txt` on the way into `frame.sleep()`; the boot
 reads and deletes it, and on `frame.imu.woke_by_tap()` runs that module
 instead of showing the banner. Modules with `resume = false` (Sleep) are
 never the last one. On older firmware one tap wakes them and the banner
-shows.
+shows. Halo wakes from `standby()` on a tap, in place; a single press of
+its button only shows the clock for a few seconds (docs/HALO.md, "The
+clock while asleep").
 
 **Three taps put the glasses to sleep**, from any state: the module on
 screen stops, the menu closes, a background module is stopped too (as the
@@ -571,6 +573,7 @@ why, as text:
 | --- | --- | --- |
 | `403` | `not allowed: Glaz > Menu` | the module has no Internet permission, or the service is off |
 | `400` | `bad request` | not `GET` or `POST`, or not an `http(s)` URL |
+| `400` | `http:// only on the LAN; use https://` | plain `http://` to a host outside the user's own network or tailnet (`plainHttpAllowed`, `lib/services/agent_providers.dart`) |
 | `0` | the error | network error, or no answer within 15 s |
 
 The glasses give up on their own after `NET_TIMEOUT` (20 s): `result()` then
@@ -727,10 +730,12 @@ link did not take shows as `lost N KB` while listening.
 
 The phone (`flutter-glaz/lib/services/assistant.dart`) transcribes it as it
 comes, with ML Kit as for recordings but in a language of its own (Glaz >
-Menu > Assistant; the recordings' until one is picked), and asks the AI agent: any server with
-the OpenAI chat completions API -- Hermes Agent's API server on the user's
-tailnet, model `hermes-agent` -- set in Glaz > More > Services, AI agent,
-which Factchecker asks too; switched off there, neither asks. The phone
+Menu > Assistant; the recordings' until one is picked), and asks the AI agent set in Glaz > More > Services, AI agent
+([AI.md](AI.md)), which Factchecker asks too: a server of the user's own
+with the OpenAI chat completions API (Hermes Agent's API server on the
+user's tailnet, model `hermes-agent`; Ollama, LM Studio), OpenAI,
+OpenRouter, Google Gemini through its OpenAI-compatible endpoint, or
+Anthropic's Messages API; switched off there, neither asks. The phone
 keeps the chats, the newest 50, in its own folder (`assistant/chats.json`)
 and lists them under Glaz > Menu > Assistant, Chats; a tap opens one to
 read and to go on with in writing, and the glasses' next question goes to
@@ -752,7 +757,7 @@ commands in the answer, each on a line of its own:
 Other commands bring the agent something instead -- tool calls, made in
 text. The agent writes only them; the phone runs them and sends what they
 bring as the next user message, photos as `image_url` parts with `data:`
-URLs, which Hermes takes; then the agent answers the wearer. At most three
+URLs, which Hermes takes (to Anthropic, base64 `image` blocks); then the agent answers the wearer. At most three
 rounds a question; after that its last answer is what is shown.
 
 | Query | Brings |
@@ -1550,9 +1555,10 @@ display.y=0
 
 The last two are the glasses' own, under `display`, a name no module
 has: the picture's offset for the wearer's eye, -50 to 50 each (More >
-Settings on the phone). glaz.lua hands them to `D.pan` at start and after
-every `SETTINGS_SET`; Halo's part calls `display.set_pan`, Frame's has no
-pan and does nothing.
+Settings on the phone). glaz.lua hands them to `D.pan` after every
+`SETTINGS_SET`, and Halo's part reads them from `settings.txt` itself at
+start, so Frame's heap pays for no more. Halo's part calls
+`display.set_pan`; Frame's has no pan and does nothing.
 
 The glasses replace what they had with it and write the text to
 `settings.txt`, so the settings hold after a reboot without the phone. A

@@ -256,6 +256,79 @@ def test_with_a_phone_frame_stays_awake(frame):
     assert frame.emu.boots == 1
 
 
+def asleep_halo(halo):
+    """Halo put to sleep by three taps, with nothing on screen."""
+    halo.tap(3, settle=3.0)
+    halo.advance(3)
+    assert halo.asleep and halo.running()
+
+
+def test_halo_a_press_while_asleep_shows_the_clock(halo):
+    asleep_halo(halo)
+    halo.button("single")
+    text = halo.screen_text()
+    assert "13:37" in text and "%" in text
+    assert "Apps" not in text                    # not one tap: no menu
+    halo.screenshot("asleep-clock")
+    halo.advance(6)                              # the clock goes by itself
+    assert halo.asleep and halo.running()
+    halo.button("single")                        # and comes again
+    assert "13:37" in halo.screen_text()
+    halo.assert_ok()
+
+
+def test_halo_a_tap_on_the_clock_wakes_it(halo):
+    asleep_halo(halo)
+    halo.button("single")
+    halo.tap(1)
+    halo.advance(1)
+    text = halo.screen_text()
+    assert "Apps" in text                        # the menu at the root
+    halo.advance(6)
+    assert not halo.asleep
+    halo.assert_ok()
+
+
+def test_halo_a_second_press_on_the_clock_wakes_it(halo):
+    # the firmware hands the waking press to button.single as well, a
+    # moment later: that one is not a second press
+    asleep_halo(halo)
+    halo.emu.inject_button_single()
+    halo.emu.settle()
+    halo.advance(0.1)
+    halo.emu.inject_button_single()              # the firmware's echo
+    halo.emu.settle()
+    halo.advance(1)
+    assert "13:37" in halo.screen_text()
+    assert "Apps" not in halo.screen_text()
+    halo.button("single")                        # a press of its own
+    halo.advance(1)
+    assert "Apps" in halo.screen_text()
+    halo.assert_ok()
+
+
+def test_halo_a_double_press_while_asleep_wakes_it_at_once(halo):
+    # the firmware's callback says which press woke it; the emulator's
+    # wake does not, so the test sends it as the firmware does
+    asleep_halo(halo)
+    halo.emu.inject_button_double()
+    halo.emu.settle()
+    halo.emu.inject_button_double()
+    halo.emu.settle()
+    halo.advance(1)
+    assert "Apps" in halo.screen_text()
+    assert "13:37" in halo.screen_text()         # in the top bar
+    halo.assert_ok()
+
+
+def test_halo_a_tap_while_asleep_still_wakes_it(halo):
+    asleep_halo(halo)
+    halo.tap(1)
+    halo.advance(1)
+    assert "Apps" in halo.screen_text()
+    halo.assert_ok()
+
+
 # ---------------------------------------------------------------- notices
 
 def test_a_notification_pops_up_and_goes(glasses):

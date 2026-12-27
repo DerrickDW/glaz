@@ -187,8 +187,9 @@ What has a Halo part (docs/DEVICES.md):
   in `lib/frame/model.dart`); the cut on the glasses is only a fallback.
   The picture can be moved by up to 50 each way for the wearer's eye
   (More > Settings > Display on the phone, `display.x` and `display.y`
-  in `SETTINGS_SET`), with `display.set_pan` at start and on each
-  change (`D.pan`; Frame's does nothing). Above the rows go the clock and battery (8 px)
+  in `SETTINGS_SET`), with `display.set_pan` at start (from
+  `settings.txt`, read by Halo's part) and on each change (`D.pan`;
+  Frame's does nothing). Above the rows go the clock and battery (8 px)
   and the breadcrumb; below them, Frame's icons as bitmaps. Palette names
   become the same colours as numbers. Text is folded to printable ASCII.
   Every screen starts from `clear()`, since Halo keeps what was drawn.
@@ -198,6 +199,19 @@ What has a Halo part (docs/DEVICES.md):
   (long opens the menu). Sleep is `standby()`, which keeps Bluetooth and
   wakes on a tap or the button; `sleep()` would wake on the button only.
   Tap and button callbacks are set again after standby, as Santos does.
+- **The clock while asleep.** A single press of the button, while Halo
+  sleeps, shows the time large and the battery under it for 5 s, then
+  Halo goes back to standby: a glance, not a tap. A tap or a press while
+  the clock shows wakes it, into the last module or the menu, as a tap
+  while asleep does; a double or long press wakes it at once. The
+  firmware says what woke it (`frame.wakeup_source()`: `'button'` for any
+  press), and then also hands the waking press to its button callback
+  (FW `modules/halo/src/lua_button.c`), so that callback says which
+  press it was; the first single press within 0.5 s of waking is that
+  one, not a second press. The emulator gives the wake source but not
+  the callback, so its tests send the press again as the firmware does.
+  `D.sleep` in `glaz.halo.lua`; the clock and battery come from
+  `glaz.lua` (`status_bar`), as the top bar's do.
 - **The host's break** is `"interrupted"` on Halo and `"break signal"`
   on Frame, raised once on both (Frame's `luaport.c` sets its hook back
   to the watchdog's before raising it). glaz_boot's part says which (`D.BREAK`), `glaz_break(e)` tells

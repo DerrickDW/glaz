@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'services/agent_providers.dart';
+
 /// Everything the user picks, kept across restarts.
 class Settings extends ChangeNotifier {
   Settings(this._prefs);
@@ -74,15 +76,35 @@ class Settings extends ChangeNotifier {
   set speechLanguage(String tag) => _set('speech.language', tag);
 
   /// The AI agent (services/agent.dart, the 'agent' service), which
-  /// Assistant and Factchecker ask: an OpenAI-compatible server -- Hermes
-  /// Agent's API server -- its key and its model. Phone only: none of it
-  /// goes to the glasses.
-  String get agentUrl => _prefs.getString('agent.url') ?? '';
-  set agentUrl(String url) => _set('agent.url', url.trim());
-  String get agentKey => _prefs.getString('agent.key') ?? '';
-  set agentKey(String key) => _set('agent.key', key.trim());
-  String get agentModel => _prefs.getString('agent.model') ?? 'hermes-agent';
-  set agentModel(String model) => _set('agent.model', model.trim());
+  /// Assistant and Factchecker ask: its provider (services/
+  /// agent_providers.dart), and that provider's server, key and model,
+  /// kept for each provider apart. Phone only: none of it goes to the
+  /// glasses.
+  String get agentProvider =>
+      agentProviderOf(_prefs.getString('agent.provider') ?? '').id;
+  set agentProvider(String id) => _set('agent.provider', id);
+
+  /// The server, key or model ([field]) as typed for the current provider;
+  /// '' = none typed. The self-hosted provider keeps the keys it had before
+  /// there were providers.
+  String agentTyped(String field) => _prefs.getString(_agentPref(field)) ?? '';
+  String _agentPref(String field) {
+    final p = agentProvider;
+    return p == agentProviders.first.id ? 'agent.$field' : 'agent.$p.$field';
+  }
+
+  /// The server and model asked: as typed, or else the provider's own.
+  String get agentUrl => _typedOr('url', agentProviderOf(agentProvider).url);
+  set agentUrl(String url) => _set(_agentPref('url'), url.trim());
+  String get agentKey => agentTyped('key');
+  set agentKey(String key) => _set(_agentPref('key'), key.trim());
+  String get agentModel =>
+      _typedOr('model', agentProviderOf(agentProvider).model);
+  set agentModel(String model) => _set(_agentPref('model'), model.trim());
+  String _typedOr(String field, String preset) {
+    final typed = agentTyped(field);
+    return typed.isEmpty ? preset : typed;
+  }
 
   /// The language the assistant hears questions in, a BCP 47 tag as
   /// [speechLanguage]; the recordings' until the user picks one.
