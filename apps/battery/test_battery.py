@@ -111,15 +111,17 @@ def test_a_tap_while_shown_changes_nothing(glasses):
     glasses.assert_ok()
 
 
-def test_a_tap_does_not_keep_it_on_screen(glasses):
-    # unlike an 'app' module, an 'info' one is not kept alive by taps
+def test_a_tap_keeps_it_on_screen(glasses):
+    # any input starts INFO_TIMEOUT again (docs/PROTOCOL.md, "Activity")
     glasses.open_app("battery")
     glasses.advance(3)
     glasses.tap(1)                               # 4 s and more
     glasses.clear_sent()
     glasses.advance(2)
+    assert not glasses.sent(APP_STOP)
+    assert "%" in glasses.screen_text()
+    glasses.advance(4)                           # 5 s past the tap
     assert glasses.sent(APP_STOP)
-    assert "%" not in glasses.screen_text()
     glasses.assert_ok()
 
 

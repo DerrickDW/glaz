@@ -58,10 +58,12 @@ them nor listed in the phone's Menu tab for them. See docs/DEVICES.md.
 There are two kinds, chosen with `_M.mode`:
 
 **`info`** (the default) — produces one value and **clears itself after
-`INFO_TIMEOUT` (5 s)**. Implement `run()`, returning the string to show.
+`INFO_TIMEOUT` (5 s)** without input. Implement `run()`, returning the string to show.
 
 **`app`** — keeps running until closed with a double tap (back), or **until
-`APP_TIMEOUT` (60 s) passes with no tap**; a single tap restarts that clock.
+`APP_TIMEOUT` (60 s) passes with no input**. Input is anything the wearer
+or the phone does to the glasses (see [Activity](#activity)), and it
+restarts the clock of both kinds.
 Going to deep sleep also closes it. Implement `tick()`,
 which is called periodically and returns the current string; the display is
 only redrawn when the text actually changes. Optional `start()` and `stop()`
@@ -267,7 +269,33 @@ cannot be loaded: a dark screen alone looks the same as a hang.
 | --- | --- | --- | --- | --- | --- |
 | **IDLE** | blank | last module, or the banner if none yet | menu, at the root | sleep | not polled |
 | **MENU** | one level of the tree | launch / enter | up a level, hide at root | sleep | scrolls |
-| **RUNNING** | the module | `on_tap()`, else keep `app` alive | `on_back()` up a level inside, else back to menu (background modules keep running) | sleep | `on_roll()` only, never leaves |
+| **RUNNING** | the module | `on_tap()`, else keep it up | `on_back()` up a level inside, else back to menu (background modules keep running) | sleep | `on_roll()` only, never leaves |
+
+### Activity
+
+The menu hides after `MENU_TIMEOUT` (10 s), an `info` module after
+`INFO_TIMEOUT` (5 s) and an `app` module after `APP_TIMEOUT` (60 s), each
+counted from the last input, and the blank screen goes to deep sleep after
+`SLEEP_AFTER` with no phone. Input, which starts all of them again:
+
+- every gesture, taps or Halo's button, whatever it ends up doing: on a
+  module without `on_tap()`, on a notification it dismisses, or taps the
+  phone's remote holds off (`HANDS_OFF`);
+- a head tilt held past the threshold, even one that never comes back
+  level to step the cursor: the wearer is at it;
+- the phone: its remote (`INPUT`), a module called (`MODULE_CALL`) or
+  opened (`APP_OPEN`), a photo taken (`PHOTO_TAKE`), a notification (what
+  it covers waits under it), and the answer to a module's request
+  (`NET_RESPONSE`).
+
+A module that ticks new text by itself (a clock, Tilt) is not input, or it
+would never close; one busy with the wearer says so with `busy()`.
+
+On Halo the blank screen is not asleep: the phone is still there, the app
+still runs. A single press of the button there shows the clock and the
+battery for a few seconds and opens nothing (docs/HALO.md, "The clock of a
+press"); a tap, or a press while that clock shows, brings back the last
+module as above.
 
 Returning to the menu leaves the cursor on the module just closed, so it can
 be run again with a single tap -- however it was started: from the menu, by
@@ -293,7 +321,7 @@ instead of showing the banner. Modules with `resume = false` (Sleep) are
 never the last one. On older firmware one tap wakes them and the banner
 shows. Halo wakes from `standby()` on a tap, in place; a single press of
 its button only shows the clock for a few seconds (docs/HALO.md, "The
-clock while asleep").
+clock of a press").
 
 **Three taps put the glasses to sleep**, from any state: the module on
 screen stops, the menu closes, a background module is stopped too (as the

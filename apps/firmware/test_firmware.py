@@ -142,11 +142,14 @@ def test_stays_a_few_seconds_then_goes_by_itself(glasses):
     glasses.assert_ok()
 
 
-def test_a_tap_does_not_keep_it_longer(glasses):
+def test_a_tap_keeps_it_longer(glasses):
+    # any input starts INFO_TIMEOUT again (docs/PROTOCOL.md, "Activity")
     glasses.open_app("firmware")
     glasses.advance(3.5)
     glasses.tap(1)                               # 1 s to count
     glasses.advance(1)                           # 2 s past the tap, 6 s in
+    assert SHOWN[glasses.device] in glasses.screen_text()
+    glasses.advance(5)                           # 5 s past the tap
     assert SHOWN[glasses.device] not in glasses.screen_text()
     glasses.assert_ok()
 

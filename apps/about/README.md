@@ -36,7 +36,7 @@ returns its text once, and the app clears the screen after
   every change to the glasses' side (see AGENTS.md, Rules); it is not read
   from git, because the glasses never see the repository.
 - **Input.** A single tap, a tilt, the remote's arrows and Halo's button
-  change nothing; a tap does not keep it on screen longer. A double tap
+  change nothing but keep it on screen another `INFO_TIMEOUT`. A double tap
   (the arm's or the remote's Back) goes back to the Info menu, the
   remote's Menu shows the menu, three taps put the glasses to sleep
   ([PROTOCOL.md, States](../../docs/PROTOCOL.md#states)).

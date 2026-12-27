@@ -31,8 +31,8 @@ when it opens; the app clears the screen after `INFO_TIMEOUT`, 5 s.
   it was the last app, or the phone's `APP_OPEN` (the Menu tab). Each
   opening reads the level again; while it is shown the value is not
   refreshed.
-- **Input.** A single tap or a tilt changes nothing, and a tap does not
-  keep it on screen longer. A double tap (the arm's or the remote's Back)
+- **Input.** A single tap or a tilt changes nothing, but a tap keeps it
+  on screen another `INFO_TIMEOUT`. A double tap (the arm's or the remote's Back)
   goes back to the Sensors menu; three taps put the glasses to sleep
   ([PROTOCOL.md, States](../../docs/PROTOCOL.md#states)).
 - **The phone.** It has no `remote()`, so `MODULE_CALL` does nothing. The

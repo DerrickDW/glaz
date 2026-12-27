@@ -186,13 +186,18 @@ def emulator(sandbox: Path, print_handler=print):
             if event.type in ("stop", "break"):
                 return True
             if asleep:
-                return event.type in wake_sources
+                if event.type not in wake_sources:
+                    return False
+                # the press or tap that wakes Halo goes to its callback
+                # as well (FW lua_button.c, lua_imu.c: wake, then queue)
+                if event.type == "ble":
+                    return True
             try:
                 emu._dispatch_event(event)
             except Exception as e:   # a callback's Lua error
                 state["error"] = str(e)
                 return True
-            return False
+            return asleep
 
         try:
             ev = clock.wait(seconds, dispatch)
