@@ -43,7 +43,8 @@ MAC AA:BB:CC:DD:EE:FF
   every minute, so `heard` past a minute with the link up means its app is
   gone or stuck ([PROTOCOL.md, Status](../../docs/PROTOCOL.md#status)).
 - `MTU`, from `frame.bluetooth.max_length()`, only while the link is up:
-  it is the one negotiated with the current host.
+  it is the one negotiated with the current host; `?` if the firmware
+  would not say.
 - `MAC`, from `frame.bluetooth.address()`, as the firmware builds it:
   lowest byte first, the reverse of what AR Studio and macOS show
   ([FRAME.md](../../docs/FRAME.md)).
@@ -71,12 +72,13 @@ phone's own view of the link is monkey-glaz > Connection details and the log
 
 ### Frame and Halo
 
-Both parts ([bluetooth.frame.lua](bluetooth.frame.lua),
-[bluetooth.halo.lua](bluetooth.halo.lua)) are empty: the same three lines
-go to both. On Halo's round screen the lines are cut to its text rows, so
-the MTU, the number after `in` and most of the MAC do not show (see the
-Halo screenshots); [test_bluetooth.py](test_bluetooth.py)
-checks the MTU and the whole MAC on Frame only. Halo's `max_length()` is
+Frame's part ([bluetooth.frame.lua](bluetooth.frame.lua)) is empty.
+Halo's ([bluetooth.halo.lua](bluetooth.halo.lua)) shows only the MAC's
+last two bytes, `MAC ..EE:FF`: the whole of it fits none of the round
+screen's rows (11 to 14 characters). The other two lines go as they
+are, and the glasses wrap them at their two spaces over the five rows
+(`up 5s` / `drops 0` / `heard 1s  in 2` / `MTU 243`);
+[test_bluetooth.py](test_bluetooth.py) checks the whole MAC on Frame. Halo's `max_length()` is
 the MTU less 1 ([HALO.md, Bluetooth](../../docs/HALO.md#bluetooth)).
 
 ## Files

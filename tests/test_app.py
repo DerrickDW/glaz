@@ -848,7 +848,7 @@ def test_a_module_that_does_not_load_when_opened_says_why(tmp_path, device):
     g.clear_sent()
     g.open_app("stopwatch")
     assert g.sent(APP_START)
-    assert "err: " in g.screen_text()            # cut to Halo's row there
+    assert "err:" in g.screen_text()             # Halo wraps it after it
     said = [l for l in g.lines if "Stopwatch err:" in l]
     assert len(said) == 1 and "not enough memory" in said[0]
     g.call("stopwatch", "g0 137")
@@ -905,10 +905,23 @@ def test_a_long_notification_wraps_at_words_and_ends_with_dots(glasses):
                              "consectetur adipiscing",
                              "elit sed do eiusmod tempor",
                              "incididunt ut labore et.."]
-    else:                                        # 11
-        assert lines[1:] == ["lorem ipsum", "dolor sit", "amet",
-                             "consectet.."]
-    glasses.screenshot("notification-long")
+        glasses.screenshot("notification-long")
+    else:
+        # wrapped to each row's width on the round screen, then shown five
+        # rows at a time, the next after Noa's dwell for the page, none cut
+        assert lines[1:] == ["lorem ipsum", "dolor sit amet", "consectetur",
+                             "adipiscing"]
+        glasses.screenshot("notification-long")
+        pages = [lines]
+        for _ in range(40):                      # 20 s
+            glasses.advance(0.5)
+            shown = rows(glasses, top_y)
+            if shown and shown != pages[-1]:
+                pages.append(shown)
+        assert pages[1:] == [
+            ["elit sed do", "eiusmod", "tempor", "incididunt ut", "labore et"],
+            ["dolore", "magna aliqua"]]
+        assert not rows(glasses, top_y)          # gone after the last page
     glasses.assert_ok()
 
 
@@ -919,9 +932,9 @@ def test_a_word_longer_than_a_line_is_cut_into_lines(glasses):
     lines = rows(glasses, top_y)
     if glasses.device == "frame":
         assert lines == ["ok", "Supercalifragilisticexpial", "idocious!"]
-    else:
-        assert lines == ["ok", "Supercalifr", "agilisticex",
-                         "pialidoci.."]          # four lines, the fourth ..
+    else:                                        # each row's width
+        assert lines == ["ok", "Supercalifrag", "ilisticexpiali",
+                         "docious!"]
     glasses.assert_ok()
 
 

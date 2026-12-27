@@ -84,7 +84,9 @@ and how it is drawn is its parts', `glaz.frame.lua` and `glaz.halo.lua`
 
 | D. | What |
 | --- | --- |
-| `layout` | the list's rows: `row_h`, `top_y`, `left_x`, `visible_rows`, `text_rows`, `notice_chars` |
+| `layout` | the list's rows: `row_h`, `top_y`, `left_x`, `visible_rows`, `text_rows`, `notice_chars`, `margin` (rows kept in sight around the cursor) |
+| `rows(text, first, rows)` | a module's text from row `first`, `rows` of them: Frame's a line a row, cut to its width; Halo's wrapped to each row's width, moving up into free rows when it needs them |
+| `notice(title, text, age)` | a notification: Frame's title and four wrapped rows; Halo's paged five rows at a time, returning when the next page is due and how long all of it takes |
 | `text(s, x, y, color, size)` | text in a palette colour (a name); Halo ignores x and centres |
 | `show()` | puts what was drawn on the screen (Frame flips its back buffer; Halo has drawn already) |
 | `begin()` | a screen starts (Halo clears the panel) |

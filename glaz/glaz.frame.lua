@@ -48,6 +48,71 @@ function D.text(s, x, y, color)
   end
 end
 
+-- Text is UTF-8 (the font has Cyrillic): lengths are in characters, not
+-- bytes. Not valid UTF-8, it is taken byte by byte.
+local function ulen(s)
+  return utf8.len(s) or #s
+end
+
+-- The first n characters of s.
+local function ucut(s, n)
+  if not utf8.len(s) then return string.sub(s, 1, n) end
+  local i = utf8.offset(s, n + 1)
+  return i and string.sub(s, 1, i - 1) or s
+end
+
+-- Words into lines of at most width characters; a word longer than a line
+-- is cut. Past max lines the last one ends in '..'.
+local function wrap(text, width, max)
+  local lines, line = {}, ''
+  for word in string.gmatch(text, '%S+') do
+    while ulen(word) > width do
+      if line ~= '' then lines[#lines + 1] = line; line = '' end
+      local head = ucut(word, width)
+      lines[#lines + 1] = head
+      word = string.sub(word, #head + 1)
+    end
+    if line == '' then
+      line = word
+    elseif ulen(line) + 1 + ulen(word) <= width then
+      line = line .. ' ' .. word
+    else
+      lines[#lines + 1] = line
+      line = word
+    end
+  end
+  if line ~= '' then lines[#lines + 1] = line end
+  if #lines > max then
+    for i = #lines, max + 1, -1 do lines[i] = nil end
+    lines[max] = ucut(lines[max], width - 2) .. '..'
+  end
+  return lines
+end
+
+-- A module's text (glaz.lua's render): a line a row from row first (from
+-- 0), rows of them; a line wider than the screen is dropped at its edge.
+function D.rows(text, first, rows)
+  local L, row = D.layout, 0
+  for line in string.gmatch(text, '[^\n]+') do
+    if row >= rows then break end
+    D.text(line, L.left_x, L.top_y + L.row_h * (first + row), 'WHITE')
+    row = row + 1
+  end
+end
+
+-- A notification over everything (glaz.lua's render): its title on the
+-- first row, cut to it, its text wrapped over the other four, the last
+-- ending in '..' when it goes on. One page: nothing to say back.
+function D.notice(title, text)
+  local L = D.layout
+  if title ~= '' then
+    D.text(ucut(title, L.notice_chars), L.left_x, L.top_y, 'YELLOW')
+  end
+  for i, line in ipairs(wrap(text, L.notice_chars, L.visible_rows - 1)) do
+    D.text(line, L.left_x, L.top_y + L.row_h * i, 'WHITE')
+  end
+end
+
 -- show() only asks the FPGA to flip, and returns at once. The flip waits
 -- for the panel to finish its frame, and then the new back buffer is
 -- zeroed -- about 30 ms in all (display_buffers.sv). A draw in that window

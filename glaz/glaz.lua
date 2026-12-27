@@ -197,8 +197,6 @@ local LINK_GRACE      = 60    -- seconds
 -- answers is given up on after NET_TIMEOUT -- the phone has its own,
 -- shorter, timeout.
 local NOTICE_SECONDS = 5
-local NOTICE_CHARS   = DL.notice_chars  -- characters per line, what
-                                        -- the screen holds (the parts)
 local NET_TIMEOUT    = 20
 
 -- Startup banner. IDLE is a blank screen, which is indistinguishable from
@@ -222,6 +220,8 @@ local TOP_Y        = DL.top_y
 local LEFT_X       = DL.left_x
 local VISIBLE_ROWS = DL.visible_rows
 local TEXT_ROWS    = DL.text_rows  -- lines of module output: rows 3..5
+local MARGIN       = DL.margin or 0  -- rows the menu's cursor keeps from
+                                     -- the window's ends (Halo's round)
 
 -- The top bar: the breadcrumb, the background or recording icon, the
 -- Bluetooth icon, the clock and the battery level. Where each goes is the
@@ -464,6 +464,7 @@ local last_act = 0      -- utc() of the last input, drives the menu timeout
 local notice   = nil    -- the notification on screen, over everything else
 local notice_until = 0  -- utc() when it goes away by itself
 local notice_at = 0     -- utc() when it came
+local notice_next = nil -- utc() its next page is due (D.notice), or nil
 local notice_tap = false  -- the multi-tap under way dismissed a notification
 
 -- Tap state, filled by the callback and drained by the main loop
@@ -506,41 +507,6 @@ end
 -- bytes. Not valid UTF-8, it is taken byte by byte.
 local function ulen(s)
   return utf8.len(s) or #s
-end
-
--- The first n characters of s.
-local function ucut(s, n)
-  if not utf8.len(s) then return string.sub(s, 1, n) end
-  local i = utf8.offset(s, n + 1)
-  return i and string.sub(s, 1, i - 1) or s
-end
-
--- Words into lines of at most width characters; a word longer than a line
--- is cut. Past max lines the last one ends in '..'.
-local function wrap(text, width, max)
-  local lines, line = {}, ''
-  for word in string.gmatch(text, '%S+') do
-    while ulen(word) > width do
-      if line ~= '' then lines[#lines + 1] = line; line = '' end
-      local head = ucut(word, width)
-      lines[#lines + 1] = head
-      word = string.sub(word, #head + 1)
-    end
-    if line == '' then
-      line = word
-    elseif ulen(line) + 1 + ulen(word) <= width then
-      line = line .. ' ' .. word
-    else
-      lines[#lines + 1] = line
-      line = word
-    end
-  end
-  if line ~= '' then lines[#lines + 1] = line end
-  if #lines > max then
-    for i = #lines, max + 1, -1 do lines[i] = nil end
-    lines[max] = ucut(lines[max], width - 2) .. '..'
-  end
-  return lines
 end
 
 local function send(code, value)
@@ -696,15 +662,15 @@ local function render()
   D.begin()
   -- A notification covers everything; what was under it carries on and is
   -- drawn again when it goes.
+  -- Its title and text are the part's to lay out (D.notice); one that
+  -- pages says when the next page is due and how long they all take.
   if notice then
     set_display(true)
     draw_top_bar(nil, { notice[1] })
-    if notice[2] ~= '' then
-      draw(ucut(notice[2], NOTICE_CHARS), LEFT_X, TOP_Y, 'YELLOW')
-    end
-    for i, line in ipairs(wrap(notice[3], NOTICE_CHARS, VISIBLE_ROWS - 1)) do
-      draw(line, LEFT_X, TOP_Y + ROW_H * i, 'WHITE')
-    end
+    local due, need = D.notice(notice[2], notice[3],
+                               frame.time.utc() - notice_at)
+    notice_next = due and notice_at + due
+    notice_until = math.max(notice_until, notice_at + (need or 0))
     show()
     return
   end
@@ -732,15 +698,10 @@ local function render()
     -- a module may return several lines, separated by '\n': TEXT_ROWS of
     -- them at the bottom, or with _M.rows set, up to that many from the
     -- first row under the top bar (Assistant's answers)
+    -- (the part lays them out: D.rows)
     local rows = mod and mod.rows
-    local first = rows and 0 or 2
-    rows = rows and math.min(rows, VISIBLE_ROWS) or TEXT_ROWS
-    local row = 0
-    for line in string.gmatch(run_text, '[^\n]+') do
-      if row >= rows then break end
-      draw(line, LEFT_X, TOP_Y + ROW_H * (first + row), 'WHITE')
-      row = row + 1
-    end
+    D.rows(run_text, rows and 0 or 2,
+           rows and math.min(rows, VISIBLE_ROWS) or TEXT_ROWS)
     show()
     return
   end
@@ -761,10 +722,11 @@ local function render()
     return
   end
 
-  -- keep the cursor inside the scroll window
-  if lv.sel < lv.top then lv.top = lv.sel end
-  if lv.sel > lv.top + VISIBLE_ROWS - 1 then
-    lv.top = lv.sel - VISIBLE_ROWS + 1
+  -- keep the cursor inside the scroll window, MARGIN rows from its ends
+  -- but at the ends of the list
+  if lv.sel - MARGIN < lv.top then lv.top = math.max(1, lv.sel - MARGIN) end
+  if lv.sel + MARGIN > lv.top + VISIBLE_ROWS - 1 then
+    lv.top = math.max(1, math.min(lv.sel + MARGIN, #items) - VISIBLE_ROWS + 1)
   end
 
   draw_top_bar()
@@ -1262,6 +1224,8 @@ function app_loop()
       if notice and now > notice_until then
         notice = nil
         render()
+      elseif notice and notice_next and now >= notice_next then
+        render()   -- its next page
       end
 
       -- 0. the link: up, down, back

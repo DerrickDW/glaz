@@ -288,7 +288,7 @@ def test_a_tap_on_a_fact_opens_its_check(frame):
     assert "Minsk." not in text                  # four lines only
     assert color_of(frame, "FALSE") == "RED"
     assert color_of(frame, "people.") == "WHITE"
-    assert "tap = back  v" in text
+    assert "tap = more  v" in text
     frame.screenshot("factcheck-fact")
     frame.assert_ok()
 
@@ -311,6 +311,26 @@ def test_a_check_asks_for_the_next_lines_as_it_scrolls(frame):
     assert frame.sent(FACTS)[-1] == facts(2, 2, 1)
     frame.call("factcheck", check_window(2, "F", CHECK, 1))
     assert color_of(frame, "FALSE") == "RED"
+    frame.assert_ok()
+
+
+def test_a_tap_reads_a_check_on_and_at_its_end_goes_back(frame):
+    # tilting is not needed to read it all: a tap is a screen on
+    opened(frame)
+    for _ in range(3):
+        frame.tilt(-1)
+    frame.tap(1)
+    frame.call("factcheck", check_window(2, "F", CHECK, 1))
+    frame.clear_sent()
+    frame.tap(1)
+    assert frame.sent(FACTS) == [facts(2, 2, 3)]   # a screen on, 3 rows
+    frame.call("factcheck", check_window(2, "F", CHECK, 3))
+    text = frame.screen_text()
+    assert "belstat.gov.by" in text and "tap = back  ^" in text
+    frame.tap(1)                                 # the end: back
+    assert asked(frame, 3) == (1, 0)
+    answer(frame, FOUR)
+    assert cursor_row(frame) == "x Minsk has 137k people"
     frame.assert_ok()
 
 
@@ -503,9 +523,44 @@ def test_halo_opens_listening(halo):
     halo.open_app("factcheck")
     assert halo.sent(APP_START)
     assert halo.sent(REC_START)
-    text = halo.screen_text()
-    # round panel clips the Frame phrases (D.fit)
-    assert "Tap when you" in text or "tap = ch" in text
+    text = halo.module_lines()
+    # wrapped to the round screen's rows, nothing cut
+    assert text[:3] == ["Tap when", "you hear a", "claim to check"]
+    assert not any(l.endswith("..") for l in text)
+    halo.assert_ok()
+
+
+def test_halo_shows_the_facts_from_a_four_fact_window(halo):
+    # Halo's screen holds three facts; the phone's window has four
+    opened(halo, numbered(6))                    # 3..6, the newest four
+    text = halo.module_lines()
+    assert any("Fact 6" in l for l in text) and any("Fact 4" in l for l in text)
+    assert not any("Fact 3" in l for l in text)
+    halo.clear_sent()
+    halo.advance(6)
+    assert not halo.sent(FACTS)                  # nothing asked again
+    halo.assert_ok()
+
+
+def test_halo_reads_a_check_with_taps(halo):
+    opened(halo)
+    for _ in range(3):
+        halo.tilt(-1)
+    halo.tap(1)
+    halo.call("factcheck", check_window(2, "F", CHECK, 1))
+    text = halo.module_lines()
+    assert "FALSE" in text and "tap = more" in " ".join(text)
+    halo.clear_sent()
+    halo.tap(1)
+    assert halo.sent(FACTS) == [facts(2, 2, 3)]  # two rows on, three shown
+    halo.call("factcheck", check_window(2, "F", CHECK, 3))  # 3..5 shown
+    halo.tap(1)
+    assert halo.sent(FACTS)[-1] == facts(2, 2, 4)   # the last three
+    halo.call("factcheck", check_window(2, "F", CHECK, 4))
+    assert "tap = back" in " ".join(halo.module_lines())
+    halo.clear_sent()
+    halo.tap(1)
+    assert asked(halo, 3) == (2, 0)              # the end: back to the list
     halo.assert_ok()
 
 

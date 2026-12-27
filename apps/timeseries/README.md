@@ -31,7 +31,9 @@ shoots and sleeps while stopped
 [timeseries.lua](timeseries.lua).
 
 - **The screen.** Three lines: the interval scale
-  `1 2 [4] 8 10 20 30 40 60 s`, brackets on the choice; the status,
+  `1 2 [4] 8 10 20 30 40 60 s`, brackets on the choice (on Halo's round
+  screen only the choice and one each side, `2 [4] 8 s`: `D.span` in
+  [timeseries.halo.lua](timeseries.halo.lua)); the status,
   `stopped, tap = start`, `next in Ns, tap = stop` or `no host, waiting`;
   and `sent N  failed N` for the current series.
 - **Tilt** right or left moves to the next or previous interval; at an

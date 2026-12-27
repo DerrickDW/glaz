@@ -217,13 +217,29 @@ What has a Halo part (docs/DEVICES.md):
 - **`glaz/glaz_boot.halo.lua`**, Halo's `main.lua`. It loads files as text,
   under Halo's file names, and shows "restarted" on Halo's screen.
 - **`glaz.halo.lua`**, the app's display. It has five rows of 16 px text,
-  30 px apart, around the middle where the circle is widest. Each line is
-  centred and cut to the circle's width at its height (`fit()`): 11
-  characters on the top and bottom rows, 13 or 14 in the middle, so
-  notifications wrap at 11. The phone wraps what it sends Halo at 11
-  too -- Translate's log, a notification opened, Gemini's pages -- where
-  Frame gets lines as wide as its font draws them (`GlassesModel.line`
-  in `lib/frame/model.dart`); the cut on the glasses is only a fallback.
+  30 px apart, around the middle where the circle is widest. Each row is
+  centred and holds what fits the circle's width at its height (`fit()`):
+  11 characters on the top and bottom rows, 13 or 14 in the middle. Text
+  that is longer is wrapped, each row to its own width (`D.wrap`), not
+  cut: a module's text at the two spaces it parts what it says with
+  first, then between words (never around ` = `, so `tap = ask` stays
+  whole), a word too long for any row after a `-` in it if it has one;
+  a module's text over more rows than it has moves up into the free ones
+  above it (`D.rows`). A notification is wrapped the same way and shown
+  five rows at a time, a page on by itself at Noa's pace (`D.notice`); a
+  status row of a module that draws for itself goes on in the row under
+  it (`D.status`). Only what is still left over after that ends in `..`.
+  The phone wraps what it sends Halo at 11 -- Translate's log, a
+  notification opened, Gemini's pages, Assistant's chat, Factchecker's
+  checks -- where Frame gets lines as wide as its font draws them
+  (`GlassesModel.line` in `lib/frame/model.dart`). The menu's cursor is
+  a bar behind its row's text (`D.cursor`), not a `>`, which takes a
+  row's room; the modules that draw for themselves (Assistant,
+  Factchecker, Translate) use these through `glaz_screen`. The menu
+  keeps one row of room above and below the cursor as it scrolls
+  (`layout.margin`), so the next item is always in sight. Fonts: Halo's
+  firmware has Dogica 8 px and its bold, scaled by whole steps, and
+  loads no others (`font_list` in `modules/halo/src/lua_display.c`).
   The picture can be moved by up to 50 each way for the wearer's eye
   (monkey-glaz > More > Settings > Display on the phone, `glaz.pan_x` and
   `glaz.pan_y` in `SETTINGS_SET`), with `display.set_pan` at start and
@@ -437,8 +453,8 @@ than the firmware's today (`lua_file.c`, 0.8.22):
    - The temple button is wired (single/double as taps, long as the
      remote's Menu button).
    - The eye before sleep (`glaz_blink`, Frame's only).
-   - Module text is cut to the round rows; modules that draw for
-     themselves need Halo parts.
+   - Module text is wrapped to the round rows, a notification paged;
+     modules that draw for themselves draw through `glaz_screen`.
 4. **Modules, one by one.**
    - Camera and Time series are on Halo (`glaz_cam` / `glaz_photo` parts);
      Video, Halo's only, films with `glaz_cam`.

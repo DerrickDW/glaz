@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../frame/glyphs.dart';
 import '../frame/link.dart';
+import '../frame/model.dart';
 import '../frame/protocol.dart';
 import '../settings.dart';
 import 'agent.dart';
@@ -634,7 +635,11 @@ class FactCheckService extends ChangeNotifier {
     final out = StringBuffer('f:${s?.pending ?? 0}:${facts.length}:$start');
     var bytes = utf8.encode(out.toString()).length;
     for (final f in facts.skip(start - 1).take(rows)) {
-      final line = '\n${f.id}|${f.verdict.code}|${glassesShort(f.short)}';
+      final short = glassesShort(
+        f.short,
+        link.model == GlassesModel.halo ? GlassesModel.haloColumns - 2 : 22,
+      );
+      final line = '\n${f.id}|${f.verdict.code}|$short';
       final n = utf8.encode(line).length;
       if (bytes + n > maxBytes) break;
       bytes += n;
@@ -643,11 +648,11 @@ class FactCheckService extends ChangeNotifier {
     return out.toString();
   }
 
-  /// [short] cut to a row of the list: the glasses put a mark and a space
-  /// before it.
-  static String glassesShort(String short) {
+  /// [short] cut to a row of the list, [width] characters: the glasses
+  /// put a mark and a space before it.
+  static String glassesShort(String short, [int width = 22]) {
     final s = forGlasses(short).replaceAll(RegExp(r'[\s|]+'), ' ').trim();
-    return s.length > 22 ? '${s.substring(0, 20)}..' : s;
+    return s.length > width ? '${s.substring(0, width - 2)}..' : s;
   }
 
   /// [fact]'s check on the glasses' screen:
@@ -663,7 +668,12 @@ class FactCheckService extends ChangeNotifier {
       if (fact.summary.isNotEmpty) fact.summary,
       for (final s in fact.sources.map(site).toSet().take(3)) s,
     ].join('\n');
-    final all = wrapForGlasses(text, maxLines: 60).split('\n');
+    final width = glassesWidth(link.model);
+    final all = wrapForGlasses(
+      text,
+      width: width,
+      maxLines: 60 * 26 ~/ width,
+    ).split('\n');
     final last = all.length > rows ? all.length - rows + 1 : 1;
     final start = from.clamp(1, last);
     final out = StringBuffer(

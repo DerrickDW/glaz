@@ -4,7 +4,8 @@
 --   tilt right / left -- list: the next / previous (older / newer) one
 --                        open: page down / up
 --   single tap        -- list: open the one under the cursor, all of it
---                        open: back to the list
+--                        open: page down; on its last page back to the
+--                        list (tilt is not needed to read it all)
 --   double tap        -- open: back to the list; list: back to the menu
 --
 -- The list lives on the phone. The glasses hold a window of it, a few
@@ -150,6 +151,10 @@ function _M.on_roll(dir)
 end
 
 function _M.on_tap()
+  if open ~= true and open and first + ROWS - 1 < #open then
+    first = math.min(first + ROWS - 1, #open - ROWS + 1)
+    return open_screen()
+  end
   if open then
     open, asked = nil, nil
     return list_screen()

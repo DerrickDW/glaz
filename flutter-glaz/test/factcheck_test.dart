@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:glaz/frame/model.dart';
 import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/services/agent.dart';
 import 'package:glaz/services/assistant.dart';
@@ -493,6 +494,30 @@ void main() {
       expect(later.split('\n')[1], startsWith('Очень'));
       for (final l in later.split('\n').skip(1)) {
         expect(l.length, lessThanOrEqualTo(26));
+      }
+    });
+
+    test('on Halo: wrapped and cut to its rows', () {
+      link.name = 'Halo 3C';
+      final s = fc.current = FactSession(1);
+      for (var i = 0; i < 6; i++) {
+        s.facts.add(Fact(i + 1, 'claim $i', 'A rather long claim $i'));
+      }
+      final list = fc.glassesList();
+      expect(list.split('\n').first, 'f:0:6:3');
+      expect(list.split('\n').skip(1), [
+        '3|P|A rathe..',
+        '4|P|A rathe..',
+        '5|P|A rathe..',
+        '6|P|A rathe..',
+      ]);
+      final f = Fact(7, 'Minsk has 137k people', 'm')
+        ..verdict = Verdict.wrong
+        ..summary = 'About two million people live in Minsk.';
+      final d = fc.glassesFact(f).split('\n');
+      expect(d.skip(1), ['FALSE', 'Minsk has', '137k people', 'About two']);
+      for (final l in fc.glassesFact(f, from: 4).split('\n').skip(1)) {
+        expect(l.length, lessThanOrEqualTo(GlassesModel.haloColumns));
       }
     });
 

@@ -82,4 +82,9 @@ enum GlassesModel {
   /// through every row and Halo centres each where it lands. A test keeps
   /// it equal to the narrowest row's.
   static const haloColumns = 11;
+
+  /// The rows of a log the glasses draw for themselves (Assistant's chat,
+  /// Factchecker's facts and checks) on screen at once: Frame's four,
+  /// Halo's three over its status (apps/assistant/assistant.halo.lua).
+  int get logRows => this == halo ? 3 : 4;
 }
