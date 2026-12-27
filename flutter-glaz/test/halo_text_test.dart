@@ -195,17 +195,28 @@ void main() {
       );
     });
 
-    test('calibration Lua is ASCII and applies pan and scaled bounds', () {
-      final lua = haloCalibrationLua(
+    test('calibration Lua is ASCII and applies pan only when asked', () {
+      final withPan = haloCalibrationLua(
         panX: 12,
         panY: -8,
         scale: 85,
         showRing: true,
+        applyPan: true,
       );
-      expect(lua.codeUnits.every((c) => c < 128), isTrue);
-      expect(lua, contains('set_pan,12,-8'));
-      expect(lua, contains('Size 85%'));
-      expect(lua, contains('d.circle(128,128,102'));
+      expect(withPan.codeUnits.every((c) => c < 128), isTrue);
+      expect(withPan, contains('set_pan,12,-8'));
+      expect(withPan, contains('Size 85%'));
+      expect(withPan, contains('d.circle(128,128,102'));
+
+      final noPan = haloCalibrationLua(
+        panX: 12,
+        panY: -8,
+        scale: 85,
+        showRing: true,
+        applyPan: false,
+      );
+      expect(noPan, isNot(contains('set_pan')));
+      expect(noPan, contains('Size 85%'));
     });
   });
 }

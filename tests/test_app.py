@@ -433,6 +433,21 @@ def test_halo_hud_scale_shrinks_circle_bounds(tmp_path):
     g.stop()
 
 
+def test_halo_glance_clock_shows_time_with_clean_font_and_hud_scale(tmp_path):
+    g = halo_menu(tmp_path)
+    g.font("clean")
+    g.set_clock(phone=72, twelve=True)
+    g.settings({"glaz.scale": "80", "glaz.font": "clean"})
+    g.advance(12)                                # menu times out -> away
+    g.press("single")
+    shown = g.screen_text()
+    assert "1:37" in shown, shown                # Dogica clock, not Clean/cut
+    assert "PM" in shown, shown
+    assert "72%" in shown, shown
+    g.assert_ok()
+    g.stop()
+
+
 # ---------------------------------------------------------------- sleep
 
 def test_a_triple_tap_sleeps_and_a_tap_wakes(glasses):

@@ -143,12 +143,18 @@ end
 -- there ends in '..': a cut shows. Text longer than a row goes through
 -- D.wrap.
 function D.text(s, _, y, color, size)
-  local f = size and sized[size] or font()
-  if not f then
-    f = dogica(size)
-    sized[size] = f
+  local f, w, dy
+  if size then
+    f = sized[size]
+    if not f then
+      f = dogica(size)
+      sized[size] = f
+    end
+    w, dy = chord(y, f.h), 0
+  else
+    f = font()
+    w, dy = room(f, y)
   end
-  local w, dy = room(f, y)
   s = bare(ascii(s), f, w)
   if f.w(s) > w then
     local keep = fits(f, s, w - f.w('..'))
@@ -380,6 +386,7 @@ end
 -- another (D.fresh).
 local FONT, FONT_GET = 0x31, 0x35
 local fetch, fresh, font_was, scale_was = nil, false, nil, nil   -- fetch: { name, parts }
+local pan_x_was, pan_y_was = nil, nil
 
 local function ask_font(i)
   local packet = string.char(FONT_GET) .. string.pack('>I2', i)
@@ -423,7 +430,19 @@ function D.settings()
   local function at(k)
     return math.max(-50, math.min(50, math.floor(D.pref('glaz', k, 0, true))))
   end
-  pcall(disp.set_pan, at('pan_x'), at('pan_y'))
+  -- set_pan writes two NVS records in /lfs/settings (shared with BLE bonds):
+  -- call it only when the offset actually differs from Halo's current pan.
+  local px, py = at('pan_x'), at('pan_y')
+  if pan_x_was == nil then
+    local ok, cx, cy = pcall(disp.get_pan)
+    if ok and type(cx) == 'number' and type(cy) == 'number' then
+      pan_x_was, pan_y_was = cx, cy
+    end
+  end
+  if px ~= pan_x_was or py ~= pan_y_was then
+    pcall(disp.set_pan, px, py)
+    pan_x_was, pan_y_was = px, py
+  end
   local sc = math.max(75, math.min(100, math.floor(D.pref('glaz', 'scale', 100, true))))
   if sc ~= scale_was then
     if scale_was then fresh = true end
@@ -591,10 +610,13 @@ local function draw_glance(bar)
   local phone = bar.phone
   if phone and phone > 100 then phone = nil end
   local time, half = string.match(bar.clock, '^(%S+) ?(%a*)')
-  local y = CY - (GLANCE_SIZE + 12 + SIZE
+  -- shrink the clock from 32 to 24 px when HUD scale narrows the circle
+  local gsize = chord(CY - 36, GLANCE_SIZE) >= 5 * GLANCE_SIZE
+                and GLANCE_SIZE or 24
+  local y = CY - (gsize + 12 + SIZE
                   + (half ~= '' and SIZE + 4 or 0)) // 2
-  D.text(time, 0, y, 'WHITE', GLANCE_SIZE)
-  y = y + GLANCE_SIZE + 12
+  D.text(time, 0, y, 'WHITE', gsize)
+  y = y + gsize + 12
   if half ~= '' then
     D.text(half, 0, y - 8, 'WHITE', SIZE)
     y = y + SIZE + 4
@@ -609,19 +631,32 @@ local function draw_glance(bar)
   if bar.level then
     table.insert(levels, 1, { ICON_GLASSES, bar.level .. '%', bar.low })
   end
-  local width = SIZE * (#levels - 1)
-  for _, l in ipairs(levels) do
-    width = width + ICON_W + ICON_GAP + #l[2] * SIZE
+  local bsize, gap = SIZE, SIZE
+  local function row_w(sz, gp)
+    local w = gp * (#levels - 1)
+    for _, l in ipairs(levels) do w = w + ICON_W + ICON_GAP + #l[2] * sz end
+    return w
+  end
+  local width = row_w(bsize, gap)
+  local avail = chord(y, SIZE)
+  if width > avail then
+    gap = 8
+    width = row_w(bsize, gap)
+  end
+  if width > avail then
+    bsize = SMALL
+    width = row_w(bsize, gap)
   end
   local x = CX - width // 2
-  disp.set_font(0, SIZE, 1)
+  local ty = y + (ICON_W - bsize) // 2
+  disp.set_font(0, bsize, 1)
   for _, l in ipairs(levels) do
     local color = l[3] and RGB.RED or RGB.GREY
     pcall(disp.bitmap, x, y, ICON_W, 2, 0, l[1],
           { palette_data = string.pack('>I3I3', 0, color) })
     x = x + ICON_W + ICON_GAP
-    disp.text(l[2], x, y, color)
-    x = x + #l[2] * SIZE + SIZE
+    disp.text(l[2], x, ty, color)
+    x = x + #l[2] * bsize + gap
   end
 end
 
