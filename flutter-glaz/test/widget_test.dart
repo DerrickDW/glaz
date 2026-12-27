@@ -87,17 +87,18 @@ void main() {
 
     final take = find.textContaining('Take a photo');
     await tester.scrollUntilVisible(take, 200);
-    expect(find.textContaining('M, Mid'), findsOneWidget);
+    expect(find.textContaining('M, High'), findsOneWidget);
     expect(find.text('Quality'), findsNothing);
 
     await tester.tap(find.byTooltip('Photo settings'));
     await tester.pumpAndSettle();
     expect(find.text('Quality'), findsOneWidget);
     await tester.tap(find.text('L'));
-    await tester.tap(find.text('High'));
+    await tester.tap(find.text('Max'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('L, High'), findsOneWidget);
+    expect(find.textContaining('L, Max'), findsOneWidget);
     expect(Services.instance.settings.config('photo', 'resolution'), '720');
+    expect(Services.instance.settings.config('photo', 'quality'), 'VERY_HIGH');
   });
 
   testWidgets('recording settings hide behind the icon by Record', (

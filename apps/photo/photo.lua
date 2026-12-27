@@ -9,7 +9,8 @@
 -- saves it. With no host connected the module says so and does not shoot.
 --
 -- Capture is the part's (Frame: camera.min + auto exposure; Halo: glaz_cam
--- at 640 px, no AE). Before each photo it sends PHOTO_FROM [0x1A, 0].
+-- at 640 px, Noa's mpix pipeline, no AE). Before each photo it sends
+-- PHOTO_FROM [0x1A, 0].
 --
 -- Frame draws a cross at the photo's centre (aim_x / aim_y). Halo skips
 -- the cross on the round panel.
@@ -24,16 +25,18 @@ _M.mode = 'app'
 _M.background = false
 
 local RESOLUTION = 512
-local QUALITY    = 'MEDIUM'
+local QUALITY    = 'HIGH'
 local QUALITIES  = { VERY_LOW = true, LOW = true, MEDIUM = true, HIGH = true,
                      VERY_HIGH = true }
 
+-- denoise: Halo's mpix only; Frame's camera.min passes it by.
 local function capture_args()
   local res = _M.host.setting('resolution', RESOLUTION)
   if res % 2 ~= 0 or res < 100 or res > 720 then res = RESOLUTION end
   local q = _M.host.setting('quality', QUALITY)
   if not QUALITIES[q] then q = QUALITY end
-  return { resolution = res, quality = q, pan = 0, raw = false }
+  return { resolution = res, quality = q, pan = 0, raw = false,
+           denoise = _M.host.setting('denoise', 'off') == 'on' }
 end
 
 local WARMUP = 1.5

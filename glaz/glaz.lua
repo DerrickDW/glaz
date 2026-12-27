@@ -793,10 +793,12 @@ end
 
 -- A photo for the phone's remote: glaz_photo, loaded for it alone; Frame's
 -- only (glaz/glaz_photo.frame.lua), so elsewhere it does not load.
+-- Camera's denoise goes with it; only Halo's part uses it.
 local function take_photo(size, quality)
   local ok, shoot = try_require('glaz_photo')
   if ok then
-    try(shoot, size, quality, not running and not bg, release_hardware)
+    try(shoot, size, quality, not running and not bg, release_hardware, 0,
+        host_api('photo').setting('denoise', 'off') == 'on')
   end
 end
 

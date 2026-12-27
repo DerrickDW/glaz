@@ -1,6 +1,11 @@
 -- Halo-only camera helper: JPEG capture and send as PHOTO chunks
 -- (0x07 / 0x08), same wire as Frame's camera.min. No auto-exposure;
 -- resolution is always 640 (Brilliant Halo Lua docs). ASCII only.
+--
+-- Before each capture the libmpix pipeline is set as Noa sets it
+-- (brilliantlabsAR/noa-app, Apache-2.0; see NOTICE): debayer_2x2,
+-- correct_black_level, correct_white_balance, jpeg_encode; with
+-- args.denoise a 3x3 median denoise goes before the encoder.
 local CHUNK, END = 0x07, 0x08
 local M = {}
 
@@ -11,6 +16,17 @@ local function send_data(packet)
     frame.sleep(0.005)
   end
   error('Error sending photo data')
+end
+
+local function set_pipeline(denoise)
+  local mpix = frame.camera.mpix
+  local op, p = mpix.op, {}
+  op.debayer_2x2(p)
+  op.correct_black_level(p)
+  op.correct_white_balance(p)
+  if denoise then op.kernel_denoise_3x3(p) end
+  op.jpeg_encode(p)
+  mpix.set_pipeline(p)
 end
 
 function M.wake()
@@ -25,9 +41,11 @@ function M.warmup()
   -- Halo has no frame.camera.auto; nothing to settle here.
 end
 
--- args: { quality = 'MEDIUM', ... }; resolution ignored (always 640).
+-- args: { quality = 'MEDIUM', denoise = false, ... }; resolution ignored
+-- (always 640). A firmware without mpix keeps its own pipeline.
 function M.capture_and_send(args)
   local q = args and args.quality or 'MEDIUM'
+  pcall(set_pipeline, args and args.denoise)
   frame.camera.capture({ resolution = 640, quality = q })
   while not frame.camera.image_ready() do
     frame.sleep(0.005)
