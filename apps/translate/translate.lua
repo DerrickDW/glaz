@@ -69,6 +69,8 @@ local RETRY = 5           -- s without an answer before asking again
 local LEFT_X, TEXT_X = D.LEFT_X, D.TEXT_X
 local TOP_Y, ROW_H = D.TOP_Y, D.ROW_H
 local STATUS_Y = D.STATUS_Y
+-- a status row: Halo's part wraps it over the row under it as well
+local say = D.status or D.text
 local COLORS = { T = 'WHITE', S = 'GREY', P = 'GREY', I = 'SKYBLUE',
                  E = 'RED' }
 local MODES = { 'voice', 'photo' }
@@ -409,7 +411,9 @@ function _M.draw()
   if state == 'choose' then
     for r = 1, #MODES do
       local y = TOP_Y + ROW_H * (r - 1)
-      if r == sel then
+      if r == sel and D.cursor then
+        D.cursor(LABELS[r], y)
+      elseif r == sel then
         D.text('>', LEFT_X, y, 'YELLOW')
       end
       D.text(LABELS[r], TEXT_X, y, r == sel and 'YELLOW' or 'WHITE')
@@ -425,9 +429,9 @@ function _M.draw()
   if total == nil or not view_loaded() then
     D.text('loading..', TEXT_X, TOP_Y + ROW_H, 'GREY')
   elseif total == 0 then
-    D.text(state == 'photo' and 'tap = photo' or
-           (started and 'listening..' or 'paused, tap to listen'),
-           TEXT_X, TOP_Y + ROW_H, 'GREY')
+    say(state == 'photo' and 'tap = photo' or
+        (started and 'listening..' or 'paused, tap to listen'),
+        TEXT_X, TOP_Y + ROW_H, 'GREY')
   else
     for r = 0, ROWS - 1 do
       local l = lines[top + r]
@@ -440,13 +444,13 @@ function _M.draw()
   -- wider ' of ' cut 'lost NK' off the end of a long status
   local pos = total and total > 0 and
               (math.min(top + ROWS, total) .. ':' .. total) or '-'
-  D.text(pos .. '  ' ..
-         (note ~= '' and note or
-          (state == 'photo' and 'tap = photo' or
-           (started and 'listening' or 'paused'))) ..
-         (follow and '' or '  ^') ..
-         (lost > 0 and ('  lost ' .. lost // 1024 .. 'K') or ''),
-         LEFT_X, STATUS_Y, 'GREY')
+  say(pos .. '  ' ..
+      (note ~= '' and note or
+       (state == 'photo' and 'tap = photo' or
+        (started and 'listening' or 'paused'))) ..
+      (follow and '' or '  ^') ..
+      (lost > 0 and ('  lost ' .. lost // 1024 .. 'K') or ''),
+      LEFT_X, STATUS_Y, 'GREY')
 end
 
 return _M

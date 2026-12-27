@@ -11,11 +11,19 @@ pytestmark = pytest.mark.module("bluetooth")
 
 
 def lines(g):
-    """The module's three lines, below the top bar and the title."""
+    """The module's three lines, below the top bar and the title; on Halo
+    put together again from the rows the round screen wraps them over, at
+    their two spaces."""
     text = g.screen_text().split("\n")
     first = next(i for i, l in enumerate(text)
                  if l.startswith(("up", "down")))
-    return text[first:first + 3]
+    out = []
+    for row in text[first:]:
+        if not out or row.startswith(("heard", "MAC")):
+            out.append(row)
+        else:
+            out[-1] += "  " + row
+    return out[:3]
 
 
 def test_opens_with_the_link_up(glasses):
@@ -27,7 +35,9 @@ def test_opens_with_the_link_up(glasses):
     assert "drops 0" in up
     assert heard.startswith("heard ")
     assert "  in " in heard
-    assert mac.startswith("MAC AA:BB:C")     # cut to Halo's round screen
+    # on Halo's round screen only its last two bytes: the whole fits no row
+    assert mac == ("MAC ..EE:FF" if glasses.device == "halo"
+                   else "MAC AA:BB:CC:DD:EE:FF")
     assert "Bluetooth" in glasses.screen_text()
     glasses.screenshot("bluetooth")
     glasses.assert_ok()
@@ -120,7 +130,7 @@ def test_before_the_phone_is_heard_heard_is_a_dash(glasses):
     glasses.open_app("bluetooth")
     lua(glasses, "glaz_link.heard = nil; glaz_link.rx = 137")
     glasses.advance(1)
-    assert lines(glasses)[1].startswith("heard -  in 1")   # 137, cut on Halo
+    assert lines(glasses)[1].startswith("heard -  in 137")
     glasses.assert_ok()
 
 
@@ -132,7 +142,7 @@ def test_without_the_link_table_only_the_firmware_is_shown(glasses):
     assert up == "up"
     assert heard.startswith("heard -")
     assert "  in " not in heard
-    assert mac.startswith("MAC AA:BB:C")
+    assert mac.startswith("MAC ")
     glasses.assert_ok()
 
 
@@ -280,6 +290,7 @@ def test_a_failing_address_or_mtu_leaves_the_rest(glasses):
     assert heard.startswith("heard ") and "  in " in heard
     assert mac.startswith("MAC ")
     assert "AA:BB" not in mac
+    assert "MTU ?" in heard                  # not the error, too long a row
     glasses.assert_ok()
 
 

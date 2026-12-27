@@ -15,7 +15,11 @@
 -- The MAC is printed as the firmware builds it, lowest byte first -- the
 -- reverse of what AR Studio and macOS show (docs/FRAME.md). The MTU is the
 -- one negotiated with the current host, so it only means something while
--- connected.
+-- connected; '?' when the firmware would not say it.
+--
+-- How the three go on the screen is the part's, D.lines, when it has one
+-- (Halo's round screen: bluetooth.halo.lua).
+local D = select(2, ...) or {}
 local _M = {}
 
 _M.label = 'Bluetooth'
@@ -42,7 +46,8 @@ function _M.tick()
   if l then first = first .. '  drops ' .. l.drops end
   local second = 'heard ' .. ((l and l.heard) and span(now - l.heard) or '-')
   if l then second = second .. '  in ' .. l.rx end
-  if up then second = second .. '  MTU ' .. tostring(mtu) end
+  if up then second = second .. '  MTU ' .. (math.type(mtu) and mtu or '?') end
+  if D.lines then return D.lines(first, second, tostring(address)) end
   return first .. '\n' .. second .. '\n' .. 'MAC ' .. tostring(address)
 end
 

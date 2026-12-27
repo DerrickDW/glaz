@@ -3,6 +3,10 @@
 local cam = require('glaz_cam')
 local D = {}
 
+-- The interval scale: the choice and one each side of it ('4 [8] 10 s'),
+-- what a row of the round screen holds (glaz.halo.lua, D.fit).
+D.span = 1
+
 function D.wake()
   cam.wake()
 end

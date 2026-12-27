@@ -636,32 +636,57 @@ class AssistantService extends ChangeNotifier {
   /// answers, C the commands run, E what went wrong.
   @visibleForTesting
   List<String> glassesLines(AssistantChat chat) => [
-    for (final t in chat.turns) ...[
-      for (final l in _wrap(t.question)) 'Q|$l',
-      for (final q in t.queries)
-        for (final l in _wrap('* ${q.label}${q.result == null ? ' ..' : ''}'))
-          'T|$l',
-      if (t.error != null)
-        for (final l in _wrap(t.error!)) 'E|$l'
-      else ...[
-        if (t.answer != null)
-          for (final l in _wrap(t.answer!)) 'A|$l',
-        for (final c in t.commands) 'C|${_wrap('$c').first}',
-      ],
+    for (final t in chat.turns) ..._turnLines(t),
+  ];
+
+  List<String> _turnLines(AssistantTurn t) => [
+    ..._askedLines(t),
+    if (t.error != null)
+      for (final l in _wrap(t.error!)) 'E|$l'
+    else ...[
+      if (t.answer != null)
+        for (final l in _wrap(t.answer!)) 'A|$l',
+      for (final c in t.commands) 'C|${_wrap('$c').first}',
     ],
   ];
 
+  /// A turn's lines before its answer: the question and the tool calls.
+  List<String> _askedLines(AssistantTurn t) => [
+    for (final l in _wrap(t.question)) 'Q|$l',
+    for (final q in t.queries)
+      for (final l in _wrap('* ${q.label}${q.result == null ? ' ..' : ''}'))
+        'T|$l',
+  ];
+
+  /// The line [chat]'s last answer starts on (from 1), for the glasses to
+  /// read it from there; 0 when it has none.
+  int _answerLine(AssistantChat chat) {
+    final last = chat.turns.lastOrNull;
+    if (last == null || last.answer == null || last.error != null) return 0;
+    var n = 0;
+    for (final t in chat.turns.take(chat.turns.length - 1)) {
+      n += _turnLines(t).length;
+    }
+    return n + _askedLines(last).length + 1;
+  }
+
   /// A window of [chat] for the glasses: `t:<busy>:<total>:<from>`, then
-  /// at most [glassesRows] of its lines from line [from] (from 1; 0 the
-  /// newest), a screen's worth: the glasses hold no more of it
-  /// (docs/PROTOCOL.md, "Assistant" and "Memory on the glasses").
-  String onGlasses(AssistantChat chat, {int from = 0}) {
+  /// at most four of its lines from line [from] (from 1; 0 the newest), a
+  /// screen's worth: the glasses hold no more of it (docs/PROTOCOL.md,
+  /// "Assistant" and "Memory on the glasses"). With [read], a new answer
+  /// longer than the screen: the window from its first line, and
+  /// `:<read>` after `<from>` for the glasses to read it on from there.
+  String onGlasses(AssistantChat chat, {int from = 0, bool read = false}) {
     final busy = state == AssistantState.thinking && chat == current;
     final lines = glassesLines(chat);
     final tail = max(1, lines.length - glassesRows + 1);
-    final start = from <= 0 || from > tail ? tail : from;
+    var start = from <= 0 || from > tail ? tail : from;
+    final answer = read && from <= 0 ? _answerLine(chat) : 0;
+    // longer than the rows the glasses show: Frame's four, Halo's three
+    final reads = answer > 0 && answer + link.model.logRows - 1 < lines.length;
+    if (reads) start = answer;
     final shown = lines.skip(start - 1).take(glassesRows);
-    return 't:${busy ? 1 : 0}:${lines.length}:$start'
+    return 't:${busy ? 1 : 0}:${lines.length}:$start${reads ? ':$start' : ''}'
         '${shown.map((l) => '\n$l').join()}';
   }
 
@@ -672,13 +697,13 @@ class AssistantService extends ChangeNotifier {
 
   /// The current chat to the glasses: [open] puts Assistant on screen for
   /// it, else only an Assistant on screen sees it.
-  void _toGlasses({bool open = false}) {
+  void _toGlasses({bool open = false, bool answer = false}) {
     final chat = current;
     if (chat == null) return;
-    // put on screen, or another chat: the newest lines; else the view the
-    // glasses have
+    // put on screen, or another chat: the newest lines, a new answer from
+    // its start; else the view the glasses have
     if (open || chat != _glassesChat) _glassesView(chat, 0);
-    final arg = onGlasses(chat, from: _glassesFrom);
+    final arg = onGlasses(chat, from: _glassesFrom, read: answer);
     if (open) {
       link.openModule('assistant', arg);
     } else {
@@ -884,7 +909,7 @@ class AssistantService extends ChangeNotifier {
         problem: true,
       );
     }
-    if (show) _toGlasses(open: true);
+    if (show) _toGlasses(open: true, answer: true);
     final spoken = await _say(text, turn);
     if (away && turn == _turn && !link.connected) {
       _waiting = (
@@ -908,7 +933,7 @@ class AssistantService extends ChangeNotifier {
       return;
     }
     glazLog(LogKind.assistant, 'the answer that waited goes to the glasses');
-    if (w.show) _toGlasses(open: true);
+    if (w.show) _toGlasses(open: true, answer: true);
     if (!w.spoken) await _say(w.text, w.turn);
   }
 

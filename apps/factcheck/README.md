@@ -7,8 +7,11 @@ back to the glasses as a list: true in green, false in red, partly true in
 yellow, unknown in grey. Tap one to read why.
 
 Frame and Halo (`factcheck.frame.lua` / `factcheck.halo.lua`): mic and
-draw go through the part ([DEVICES.md](../../docs/DEVICES.md)). Halo
-clips long lines on the round panel.
+draw go through the part ([DEVICES.md](../../docs/DEVICES.md)). On
+Halo's round screen the phone wraps a check at 11 characters and cuts a
+fact's line to 9, three rows show, the status row goes on in the row
+under it and the cursor is a bar behind its row (`glaz_screen`,
+[HALO.md](../../docs/HALO.md)).
 
 ## Screenshots
 
@@ -52,7 +55,7 @@ under them that is both the status and the button.
 | Input | The list, cursor on the bottom row | The list, cursor on a fact | A fact open |
 | --- | --- | --- | --- |
 | tilt left / right | up to the newest fact | up / down; below the newest, the bottom row | a screen back / on |
-| tap | check what was said since the last tap; paused: listen again | open it | back to the list |
+| tap | check what was said since the last tap; paused: listen again | open it | a screen on (`tap = more`); on its last screen back to the list (`tap = back`) |
 | double tap | leave | leave | back to the list |
 
 **Made to be glanced at.** A verdict is a mark as well as a colour, so it

@@ -186,11 +186,11 @@ def test_its_memory_goes_with_it(halo):
 
 def test_the_arg_it_was_opened_with_reaches_it(halo):
     phone = Phone(halo)
-    halo.open_app("assistant", "e:No agent set")
+    halo.open_app("assistant", "e:No agent\nset")  # the phone wraps it
     phone.serve()
     halo.advance(0.5)
     assert len(halo.sent(APP_START)) == 1        # it became the app
-    assert "No agent set" in halo.screen_text()
+    assert "No agent\nset" in halo.screen_text()
     assert not halo.sent(ASSIST)                 # no chats asked for
     halo.assert_ok()
 

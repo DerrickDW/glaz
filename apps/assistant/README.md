@@ -5,8 +5,10 @@ again; the phone hears it, asks an AI agent and shows the answer on the
 glasses. The chats are kept on the phone and can be picked up again.
 
 Frame and Halo (`assistant.frame.lua` / `assistant.halo.lua`): mic and
-draw go through the part ([DEVICES.md](../../docs/DEVICES.md)). Halo
-clips long lines on the round panel. Spoken answers go to Halo over LE
+draw go through the part ([DEVICES.md](../../docs/DEVICES.md)). On
+Halo's round screen the phone wraps the chat at 11 characters, the
+status row goes on in the row under it, and the cursor in the chats is
+a bar behind the row (`glaz_screen`, [HALO.md](../../docs/HALO.md)). Spoken answers go to Halo over LE
 Audio, as to any headphones, or to its own speaker streamed by the phone
 when Android would not send them there; Frame has no speaker, so its
 answers are read in headphones.
@@ -59,6 +61,13 @@ microphone` in red. `^` in the status row means the view is not at the
 end; `lost N K` means sound the Bluetooth link did not take. Colours:
 questions sky blue, tool calls orange, answers white, commands grey,
 errors red. Text is UTF-8: the font has Cyrillic.
+
+**A long answer is read from its start.** An answer longer than the
+screen (four rows, Halo's three) comes from its first line, and the
+glasses turn it a screen on by themselves, at Noa for Halo's pace: 1.5 s
+and 60 ms a character a screen, 3 to 7 s; at its end the view follows
+the chat again. A tap or a tilt stops it where it is
+([PROTOCOL.md, Assistant](../../docs/PROTOCOL.md#assistant)).
 
 **Memory.** The phone keeps the chat; the glasses hold the four lines on
 screen and ask for the next four as a tilt moves the view, so a long

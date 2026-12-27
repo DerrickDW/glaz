@@ -553,7 +553,12 @@ between characters. The glasses count line lengths in characters
 
 On the glasses it covers whatever is on screen for 5 s: the app name in
 the top bar, the title in yellow, the text wrapped over the four rows
-below. A tap dismisses it early, at once, not after the tap window,
+below. On Halo's round screen title and text are wrapped together, each
+row to its own width (11 to 14 characters, `D.notice` in
+`glaz/glaz.halo.lua`), and shown five rows at a time: a longer one turns
+its pages by itself, each staying as long as Noa for Halo keeps a page
+(1.5 s and 60 ms a character, 3 to 7 s), and the notification stays
+until its last page has been seen, however short the pop-up's time. A tap dismisses it early, at once, not after the tap window,
 and that tap does nothing else -- nor do the taps that follow it in the same
 multi-tap, except three, which still sleep. What it covered keeps running
 and comes back as it was; while covered, a module gets no taps, raw hits or
@@ -583,8 +588,9 @@ Every line is cut to fit the screen by the font's widths
 (`flutter-glaz/lib/frame/font.dart`, the table in `apps/reader/reader.lua`),
 an answer to 900 bytes. Ids are the phone's and do not shift when a new
 one comes. Tilt moves the cursor (an open one: a screen down / up), a tap
-opens one and closes it again, and so does a double tap: back to the list,
-and from the list out of Notifications. Asked only from `tick()`, as
+opens one and pages it down, closing it from its last page, so that it
+can be read to its end without a tilt; a double tap closes it at once,
+and from the list leaves Notifications. Asked only from `tick()`, as
 Reader.
 
 The glasses park in deep sleep only with no host connected, so a connected
@@ -859,7 +865,7 @@ module takes in `start()` or `remote()`:
 | Argument | Means |
 | --- | --- |
 | `stop` | stop listening and ask (`MODULE_CALL`) |
-| `t:busy:total:from` | a window of the current chat: then `\nkind\|text` a line, at most four of its lines from line `from` (from 1), cut to the screen, a few hundred bytes; `total` the lines in the chat; `busy` `1` while the agent thinks. `kind`: `Q` a question, `T` a tool call (`* Took a photo with the glasses`, ` ..` while it runs), `A` the answer, `C` a command run, `E` went wrong. Sent for `ASSIST` `2` and `4`, as the question is heard and as each tool call starts and ends (`MODULE_CALL`, only seen with Assistant on screen), and with the answer (`APP_OPEN`): the window the glasses last asked for, the newest four for `APP_OPEN` or another chat |
+| `t:busy:total:from[:read]` | a window of the current chat: then `\nkind\|text` a line, at most four of its lines from line `from` (from 1), wrapped to the screen, a few hundred bytes; `read`, only with a new answer longer than the glasses' rows, the line the answer starts on, `from` then being that line too, for the glasses to read it from there (below); `total` the lines in the chat; `busy` `1` while the agent thinks. `kind`: `Q` a question, `T` a tool call (`* Took a photo with the glasses`, ` ..` while it runs), `A` the answer, `C` a command run, `E` went wrong. Sent for `ASSIST` `2` and `4`, as the question is heard and as each tool call starts and ends (`MODULE_CALL`, only seen with Assistant on screen), and with the answer (`APP_OPEN`): the window the glasses last asked for, the newest four for `APP_OPEN` or another chat |
 | `e:text` | went wrong outside a chat: nothing heard, the assistant off; red under the chat's lines, its last four lines kept |
 | `listen` | listen again |
 | `c:live` | the chats, then `\nid\|title` each, newest 12, titles cut to a row; `live` the id of the chat still going on (asked or picked within ten minutes), `0` for none (`MODULE_CALL`) |
@@ -900,6 +906,16 @@ included, in lines of at most 26 characters, on Halo 11
 (`GlassesModel.haloColumns`, the narrowest of its rows), about as much
 text in more lines; the system prompt tells the agent which glasses these
 are and how much they show. A tap asks again, in the same chat.
+
+**A long answer is read from its start.** An answer longer than the
+rows on screen would otherwise show only its end. The phone sends it
+from its first line instead, with `read` in the header (`t:0:12:5:5`);
+the glasses show it there and turn it a screen on by themselves, each
+screen staying as long as Noa for Halo keeps a page of an answer (1.5 s
+and 60 ms a character, 3 to 7 s), until its end, where they follow the
+chat again. Any tap or tilt stops that and leaves the view where the
+wearer put it. Glasses from before 0.57.0 take the header without
+`read` and show the answer's end, as before.
 
 Commands (`@open`, `@set`, `@notify`, `@press`) are offered to the agent
 only for when the wearer asks for that very thing, never to show the
@@ -1028,7 +1044,7 @@ app's `REC_START`, or the link down: to a module that is not running a
 | Argument | Means |
 | --- | --- |
 | `f:pending:total:from` | four facts at most from number `from`, then `\nid\|v\|short` each, no more than 300 bytes; `total` the facts in the session; `pending` the pieces still being transcribed or read; `short` at most 22 characters; `v`: `P` being checked, `T` true, `F` false, `M` partly, `U` unknown. `from` is what op 3 asked for, kept so that four fit (`0`: the newest four). Sent on `REC_START`, on op 3, and whenever the window changes |
-| `d:id:v:total:from` | four lines at most of fact `id`'s check from line `from`, `total` lines in all, then `\nline` each, cut to the screen: the verdict (`FALSE`), the whole claim, the summary, the sources' domains |
+| `d:id:v:total:from` | four lines at most of fact `id`'s check from line `from`, `total` lines in all, then `\nline` each, wrapped to the screen's lines (26 characters, on Halo 11, `glassesWidth`): the verdict (`FALSE`), the whole claim, the summary, the sources' domains |
 | `e:text` | went wrong: no speech recognition, no agent, the agent failed; red |
 | `n:text` | a note: `Nothing heard`, `No facts in that`; grey, gone after 5 s |
 
@@ -1037,7 +1053,12 @@ phone's four: a window is taken when it starts at or before the view's
 first row and holds its rows to the last. Before 0.56.2 it had to start
 there exactly, and Halo, whose newest view starts a row after the
 phone's, never showed a list of four facts or more, nor a check's last
-row.
+row. On Halo `short` is at most 9 characters, a row's 11 less the mark.
+
+An open check is read with taps: a tap turns it a screen on (two rows
+on Halo, three on Frame, the last row staying on top), and on its last
+screen goes back to the list (`tap = more` / `tap = back` in the
+status row); tilts still go a screen back or on.
 
 The glasses show the facts with a mark and a colour each: `+` true green,
 `x` false red, `~` partly yellow, `?` unknown grey, `.` being checked

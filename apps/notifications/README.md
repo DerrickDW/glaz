@@ -41,7 +41,7 @@ under the top bar (`_M.rows = 5`).
 | Input | The list | One opened |
 | --- | --- | --- |
 | tilt right / left | the next (older) / previous (newer) one | a screen down / up |
-| tap | open the one under the cursor | back to the list |
+| tap | open the one under the cursor | a screen down; from its last screen back to the list |
 | double tap | back to the menu | back to the list |
 
 Instead of the list it may show `loading..`, `no notifications`, or

@@ -16,14 +16,18 @@ local SIZE, SMALL = 16, 8         -- rows; the top bar
 
 -- Rows of 16 px text, 30 px apart, five of them around the middle where
 -- the circle is widest; x is ignored (text is centred). The top and
--- bottom rows hold 11 characters, the middle ones 13 or 14 (fit()), so
--- notifications are wrapped at 11, and so is the text the phone wraps for
--- Halo (haloColumns in flutter-glaz/lib/frame/model.dart).
+-- bottom rows hold 11 characters, the middle ones 13 or 14 (fit()). Text
+-- the glasses lay out is wrapped to each row's own width (D.wrap); the
+-- text the phone wraps for Halo, whose lines scroll through every row, at
+-- the narrowest, 11 (haloColumns in flutter-glaz/lib/frame/model.dart).
+-- margin: the menu's cursor keeps a row from the top and bottom rows,
+-- where a long label does not fit, but at the ends of a list.
 D.layout = {
   row_h = 30, top_y = 62, left_x = 0,
   visible_rows = 5, text_rows = 3,
-  notice_chars = 11,
+  notice_chars = 11, margin = 1,
 }
+local ROW_H, TOP_Y, ROWS = 30, 62, 5
 
 -- Frame's palette by name (DawnBringer 16, as Frame's firmware sets it),
 -- so the app's colours look the same here.
@@ -66,18 +70,89 @@ function D.fit(y, size)
   return math.max(math.floor((2 * half - 8) / size), 0)
 end
 
+-- A list's row as Frame's are written, '> ' before the one under the
+-- cursor and '  ' before the rest, for a row n characters wide: without
+-- the blanks, text here being centred, and without the '> ' when the
+-- row has no room for it, the cursor's bar (D.cursor) saying it too.
+-- s is ASCII already.
+local function bare(s, n)
+  s = string.match(s, '^%s*(.-)%s*$')
+  if #s > n and string.sub(s, 1, 2) == '> ' then s = string.sub(s, 3) end
+  return s
+end
+
 -- Text on the row at y in a palette colour (name, nil for WHITE, or a
--- 0xRRGGBB number), cut to the circle there and centred; x is Frame's and
--- ignored. size: the font size, a row's if nil.
+-- 0xRRGGBB number), centred; x is Frame's and ignored. size: the font
+-- size, a row's if nil. A line longer than the circle is wide there ends
+-- in '..': a cut shows. Text longer than a row goes through D.wrap.
 function D.text(s, _, y, color, size)
   size = size or SIZE
-  s = ascii(s)
   local n = D.fit(y, size)
-  if #s > n then s = string.sub(s, 1, n) end
+  s = bare(ascii(s), n)
+  if #s > n then s = n > 2 and string.sub(s, 1, n - 2) .. '..' or '' end
   if s == '' then return end
   if type(color) ~= 'number' then color = RGB[color or 'WHITE'] end
   disp.set_font(0, size, 1)
   disp.text(s, CX - (#s * size) // 2 + 1, math.floor(y), color)
+end
+
+-- The row's top: row r of the five, from 0.
+local function row_y(r) return TOP_Y + ROW_H * r end
+
+-- Text into lines, line i at most width(i) characters: the circle's
+-- width on the row it lands on. A line break in text starts a new line.
+-- The modules part what a line says with two spaces ('0:05  tap =
+-- check'): a line breaks there first, keeping each part whole, and
+-- between words only in a part longer than a line, never around ' = ';
+-- a word longer than its line goes on over the next, after a '-' if it
+-- has one.
+function D.wrap(text, width)
+  local out, line = {}, ''
+  local function room() return math.max(width(#out + 1), 1) end
+  for para in string.gmatch(text, '[^\n]+') do
+    for part in string.gmatch(ascii(para) .. '  ', '%s*(.-)  +') do
+      if part == '' then
+      elseif line ~= '' and #line + 2 + #part <= room() then
+        line = line .. '  ' .. part
+      else
+        if line ~= '' then out[#out + 1], line = line, '' end
+        for word in string.gmatch(string.gsub(part, ' = ', '\1=\1'), '%S+') do
+          word = string.gsub(word, '\1', ' ')   -- 'tap = ask' stays whole
+          repeat
+            local w, done = room(), true
+            if line == '' and #word > w then
+              -- after a '-' in it if there is one: '0.8.12-', 'emulator'
+              local cut = string.match(string.sub(word, 1, w), '^.*%-()') or w + 1
+              if cut <= 2 then cut = w + 1 end
+              out[#out + 1] = string.sub(word, 1, cut - 1)
+              word, done = string.sub(word, cut), false
+            elseif line == '' then
+              line = word
+            elseif #line + 1 + #word <= w then
+              line = line .. ' ' .. word
+            else
+              out[#out + 1], line, done = line, '', false
+            end
+          until done or word == ''
+        end
+      end
+    end
+    if line ~= '' then out[#out + 1], line = line, '' end
+  end
+  return out
+end
+
+-- A status line at row y, wrapped over that row and the next, or over
+-- rows of them ('listening 5s  tap = ask' is 'listening 5s', 'tap =
+-- ask'); what still does not fit ends in '..'. For the modules that draw
+-- for themselves (Assistant, Factchecker, Translate), through glaz_screen.
+function D.status(s, y, color, rows)
+  rows = rows or 2
+  local lines = D.wrap(s, function(i) return D.fit(y + ROW_H * (i - 1)) end)
+  if #lines > rows then lines[rows] = table.concat(lines, ' ', rows) end
+  for i = 1, math.min(#lines, rows) do
+    D.text(lines[i], 0, y + ROW_H * (i - 1), color)
+  end
 end
 
 -- Behind the menu row at y under the cursor, whose text is s: a bar with
@@ -85,7 +160,7 @@ end
 -- as wide as the text and inside the ring (EDGE) at its height.
 local BAR_H, EDGE = 26, 120
 function D.cursor(s, y)
-  local n = math.min(#ascii(s), D.fit(y))
+  local n = math.min(#bare(ascii(s), D.fit(y)), D.fit(y))
   if n == 0 then return end
   local r = BAR_H // 2
   local top = math.floor(y) + SIZE // 2 - 1 - r
@@ -99,6 +174,95 @@ function D.cursor(s, y)
     disp.circle(x, top + r, r, c, true)
     disp.circle(x + w, top + r, r, c, true)
   end)
+end
+
+-- A module's text (glaz.lua's render): its lines from row first (from 0),
+-- rows of them. Each is wrapped to the rows it lands on; text that needs
+-- more rows starts higher, up to the first row under the top bar, and
+-- past all five the last ends in '..'. A list's rows ('> ', '  ') stay a
+-- row each, as the module counts them, the cursor's on its bar.
+-- A list item too long for its row of n characters without its last
+-- parts, as the module parts them with two spaces ('about.lua  749 B' is
+-- 'about.lua'), before it is cut.
+local function shorten(item, n)
+  local mark, body = string.sub(item, 1, 2), string.sub(item, 3)
+  while #body > n do
+    local head = string.match(body, '^(.*%S)%s%s')
+    if not head then break end
+    body = head
+  end
+  return mark .. body
+end
+
+function D.rows(text, first, rows)
+  local last = first + rows - 1
+  local lines
+  for start = first, 0, -1 do
+    lines = {}
+    for line in string.gmatch(text, '[^\n]+') do
+      local item = string.match(line, '^[> ] ')
+      if item then
+        lines[#lines + 1] = { line, item == '> ' }   -- [2]: a list item
+      else
+        for _, l in ipairs(D.wrap(line, function(i)
+          return D.fit(row_y(start + #lines + i - 1))
+        end)) do
+          lines[#lines + 1] = { l }
+        end
+      end
+    end
+    first = start
+    if #lines <= last - start + 1 then break end
+  end
+  local shown = math.min(#lines, last - first + 1)
+  for i = 1, shown do
+    local l, y = lines[i], row_y(first + i - 1)
+    local s = l[2] ~= nil and shorten(l[1], D.fit(y)) or l[1]
+    if i == shown and #lines > i then
+      s = string.sub(s, 1, math.max(D.fit(y) - 2, 0)) .. '..'
+    end
+    if l[2] then D.cursor(s, y) end
+    D.text(s, 0, y, 'WHITE')
+  end
+end
+
+-- A notification over everything (glaz.lua's render): its title in
+-- YELLOW, then its text, wrapped to the five rows' widths, a page of
+-- five rows at a time. age: seconds since it came. Each page stays as
+-- Noa holds one, 1.5 s and 60 ms a character, 3 to 7 s. Returns when the
+-- next page is due, nil on the last, and how long all of them take, both
+-- in seconds from its coming: glaz.lua draws it again then, and keeps it
+-- up that long at least.
+local function dwell(chars)
+  return math.max(3, math.min(7, 1.5 + 0.06 * chars))
+end
+
+function D.notice(title, text, age)
+  local lines, n = {}, 0
+  local function width(i) return D.fit(row_y((n + i - 1) % ROWS)) end
+  for _, part in ipairs({ { title, 'YELLOW' }, { text, 'WHITE' } }) do
+    for _, l in ipairs(D.wrap(part[1], width)) do
+      n = n + 1
+      lines[n] = { l, part[2] }
+    end
+  end
+  local t, page, due = 0, nil, nil
+  for p = 0, (n - 1) // ROWS do
+    local chars = 0
+    for i = p * ROWS + 1, math.min(n, p * ROWS + ROWS) do
+      chars = chars + #lines[i][1]
+    end
+    t = t + dwell(chars)
+    if not page and (age < t or p == (n - 1) // ROWS) then
+      page = p
+      if p < (n - 1) // ROWS then due = t end
+    end
+  end
+  for r = 0, ROWS - 1 do
+    local l = lines[(page or 0) * ROWS + r + 1]
+    if l then D.text(l[1], 0, row_y(r), l[2]) end
+  end
+  return due, t
 end
 
 -- Drawn already: nothing to put on the screen.
@@ -365,5 +529,9 @@ function D.splash(word, color, brackets)
   D.text('<' .. word .. '>', 0, y, brackets)
   D.text(word, 0, y, color)
 end
+
+-- The screen for the modules' Halo parts that draw for themselves
+-- (assistant.halo.lua ...): one layout of text for all of them.
+glaz_screen = D
 
 return D

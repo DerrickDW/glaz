@@ -258,8 +258,15 @@ void main() {
       expect(link.model, GlassesModel.halo);
       agent.reply = 'It looks like a bottle of Olay sunscreen.';
       await assistant.ask('What is it?');
-      final lines = last(appOpen)!.split('\n').skip(2).toList();
-      expect(lines.last, 'A|sunscreen.');
+      // longer than Halo's three rows: sent from its start, to be read on
+      final shown = last(appOpen)!.split('\n');
+      expect(shown[1], 't:0:6:2:2');
+      expect(shown.skip(2), [
+        'A|It looks',
+        'A|like a',
+        'A|bottle of',
+        'A|Olay',
+      ]);
       for (final l in assistant.glassesLines(assistant.current!)) {
         expect(l.length - 2, lessThanOrEqualTo(GlassesModel.haloColumns));
       }
@@ -1126,6 +1133,57 @@ void main() {
       // past the end: the newest
       expect(a.onGlasses(a.current!, from: 9999), out);
     });
+
+    test('on Halo: the chat wrapped to its rows', () async {
+      final link = SentLink()..name = 'Halo 3C';
+      final a = AssistantService(
+        link,
+        settings,
+        FakeTranscriber(),
+        agent: (_) => agent,
+      );
+      agent.reply = 'Forty two, as everyone knows by now.';
+      await a.ask('What is six times seven');
+      final all = a.glassesLines(a.current!);
+      expect(all, [
+        'Q|What is six',
+        'Q|times seven',
+        'A|Forty two,',
+        'A|as everyone',
+        'A|knows by',
+        'A|now.',
+      ]);
+      // four lines, as for Frame: Halo shows the last three
+      final out = a.onGlasses(a.current!);
+      expect(out, startsWith('t:0:6:3\n'));
+      expect(out.split('\n'), hasLength(5));
+    });
+
+    test(
+      'a new answer longer than the screen is sent from its start',
+      () async {
+        final link = SentLink();
+        final a = AssistantService(
+          link,
+          settings,
+          FakeTranscriber(),
+          agent: (_) => agent,
+        );
+        agent.reply = 'слово ' * 40; // six lines of 26
+        await a.ask('Вопрос');
+        final n = a.glassesLines(a.current!).length;
+        // the answer on screen: from its first line, line 2, to be read on
+        expect(link.sent.last.$2, startsWith('assistant\nt:0:$n:2:2\nA|'));
+        // asked for again, the glasses' own window: no <read>
+        a.onMessage([assist, 4, 0, 0, 0, 0]);
+        expect(link.sent.last.$2, startsWith('assistant\nt:0:$n:${n - 3}\n'));
+        // a short answer fits the screen: the newest lines, no <read>
+        agent.reply = 'Да.';
+        await a.ask('Ещё');
+        final m = a.glassesLines(a.current!).length;
+        expect(link.sent.last.$2, startsWith('assistant\nt:0:$m:${m - 3}\n'));
+      },
+    );
 
     test('the glasses ask for a window, and keep it as it changes', () async {
       final link = SentLink();

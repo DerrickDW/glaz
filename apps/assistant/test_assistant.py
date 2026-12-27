@@ -1001,3 +1001,69 @@ def test_halo_tilts_back_two_rows_at_a_time(halo):
     text = halo.screen_text()
     assert "row j" in text and "^" not in text
     halo.assert_ok()
+
+
+# ---------------------------------------------------------------- Halo
+
+def test_halo_wraps_the_status_and_draws_the_cursor_behind_the_text(halo):
+    listening(halo)
+    halo.advance(5)
+    text = halo.module_lines()
+    assert "tap = ask" in text                   # 'listening 5s', its own row
+    assert not any(l.endswith("..") for l in text)
+    halo.tap(2)                                  # the chats
+    halo.call("assistant", CHATS)
+    assert ">" not in halo.screen_text().split("\n")   # a bar, not a '>'
+    halo.assert_ok()
+
+
+def test_a_long_answer_is_read_from_its_start_a_screen_at_a_time(glasses):
+    # the phone says where the new answer starts (<read>): shown from there,
+    # a screen on every few seconds (Noa's dwell), then the end followed
+    listening(glasses)
+    glasses.tap(1)
+    rows = 3 if glasses.device == "halo" else 4
+    lines = ["Q|tell me"] + [f"A|line {i}" for i in range(1, 13)]
+    shown = "".join("\n" + l for l in lines[1:1 + 4])
+    glasses.call("assistant", f"t:0:{len(lines)}:2:2{shown}")
+    text = glasses.module_lines()
+    assert "line 1" in text and "tell me" not in text
+    assert "^" in " ".join(text)                 # not at the end
+    glasses.clear_sent()
+    starts = []
+    for _ in range(40):                          # 20 s
+        glasses.advance(0.5)
+        if asked(glasses) is not None:
+            starts.append(asked(glasses))
+        serve(glasses, lines)
+    assert starts[0] == 2 + rows                 # a screen on
+    assert starts[-1] == 0                       # the end: followed again
+    assert "line 12" in glasses.module_lines()
+    glasses.assert_ok()
+
+
+def test_any_input_stops_the_reading(glasses):
+    listening(glasses)
+    glasses.tap(1)
+    lines = ["Q|tell me"] + [f"A|line {i}" for i in range(1, 13)]
+    shown = "".join("\n" + l for l in lines[1:1 + 4])
+    glasses.call("assistant", f"t:0:{len(lines)}:2:2{shown}")
+    glasses.tilt(-1)                             # back to the question
+    serve(glasses, lines)
+    glasses.clear_sent()
+    glasses.advance(10)
+    assert not glasses.sent(ASSIST)              # it stays where it was
+    assert "tell me" in glasses.module_lines()
+    glasses.assert_ok()
+
+
+def test_without_a_read_line_it_keeps_to_the_end(glasses):
+    listening(glasses)
+    glasses.tap(1)
+    lines = ["Q|tell me"] + [f"A|line {i}" for i in range(1, 13)]
+    glasses.call("assistant", window(lines))
+    glasses.clear_sent()
+    glasses.advance(10)
+    assert not glasses.sent(ASSIST)
+    assert "line 12" in glasses.module_lines()
+    glasses.assert_ok()

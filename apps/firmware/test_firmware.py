@@ -15,8 +15,9 @@ from glasses import (APP_BACKGROUND, APP_START, APP_STOP, LUA_EVAL,
 pytestmark = pytest.mark.module("firmware")
 
 # frame.FIRMWARE_VERSION in each emulator: Frame's as tests/frame_emulator
-# has it, Halo's as halo-emulator does (cut to Halo's round screen there)
-SHOWN = {"frame": "v25.080.0838", "halo": "0.8.12-emulato"}
+# has it, Halo's as halo-emulator does (wrapped after its '-' on Halo's
+# round screen, whose rows hold 11 to 14 characters)
+SHOWN = {"frame": "v25.080.0838", "halo": "0.8.12-\nemulator"}
 
 
 def version(glasses) -> str:
@@ -48,9 +49,9 @@ def test_shows_the_firmware_version(glasses):
 
 def test_the_version_is_the_one_the_phone_gets(glasses):
     said = version(glasses)
-    assert said.startswith(SHOWN[glasses.device])
+    assert said == SHOWN[glasses.device].replace("\n", "")
     glasses.open_app("firmware")
-    assert said[:len(SHOWN[glasses.device])] in glasses.screen_text()
+    assert said in glasses.screen_text().replace("\n", "")
 
 
 def test_picked_in_info(glasses):
@@ -295,9 +296,11 @@ def test_a_long_version_is_drawn_without_trouble(glasses):
     lua(glasses, "frame.FIRMWARE_VERSION = string.rep('7', 137)")
     glasses.open_app("firmware")
     shown = [t.text for t in glasses.texts() if t.text.startswith("777")]
-    assert len(shown) == 1
     if glasses.device == "halo":
-        assert len(shown[0]) < 137               # cut to the round screen
+        # over the rows left on the round screen, the last ending in '..'
+        assert len(shown) > 1 and shown[-1].endswith("..")
+    else:
+        assert len(shown) == 1
     glasses.assert_ok()
 
 
@@ -308,7 +311,7 @@ def test_a_version_that_cannot_be_read_shows_the_error(glasses):
                  "if k == 'FIRMWARE_VERSION' then error('no 137') end end})")
     glasses.open_app("firmware")
     assert glasses.sent(APP_START)
-    assert "err: console:1" in glasses.screen_text()
+    assert "console:1" in glasses.screen_text()
     assert any("Firmware err:" in line and "no 137" in line
                for line in glasses.lines)        # printed for the phone's Log
     glasses.screenshot("firmware_error")

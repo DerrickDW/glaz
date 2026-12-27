@@ -5,6 +5,8 @@
 --   the cursor on the one still going on, if any
 --   tilt        -- the chats: the next / previous one; a chat: a screen
 --                  back / on; at the end it follows again
+--   a new answer longer than the screen is shown from its start, a screen
+--   on every few seconds (Noa's pace), until its end: any input stops that
 --   single tap  -- 'New chat': listen, in a new chat; a chat: show it,
 --                  the next tap asks in it; listening: stop and ask
 --   double tap  -- back to the chats, from them to the menu; a question
@@ -12,8 +14,9 @@
 --
 -- A chat is a log of lines, coloured by kind: the wearer's questions, the
 -- agent's tool calls (a photo taken, notes read), its answers. The phone
--- keeps it; the glasses hold the four lines on screen and ask for the
--- next four as the view moves, so a long chat costs them no more memory
+-- keeps it, wrapped to the glasses' rows; the glasses hold the lines on
+-- screen (Frame four, Halo three) and ask for the next ones as the view
+-- moves, so a long chat costs them no more memory
 -- than a short one (docs/PROTOCOL.md, "Memory on the glasses").
 --
 -- Only taps start and stop it: nothing guesses where a question ends.
@@ -25,11 +28,14 @@
 -- was not running:
 --
 --   'stop'      -- stop listening and ask
---   't:<busy>:<total>:<from>' then '\n<kind>|<text>' per line -- at most
---                  four of the chat's lines from line <from>, already cut
---                  to the screen; <total> lines in all; <busy> 1 while the
---                  agent thinks. kind: Q question, T tool call, A answer,
---                  C a command run, E went wrong. Sent again as it changes
+--   't:<busy>:<total>:<from>[:<read>]' then '\n<kind>|<text>' per line --
+--                  at most four of the chat's lines from line <from>,
+--                  already wrapped to the screen; <total> lines in all;
+--                  <busy> 1 while the agent thinks; <read>, with a new
+--                  answer longer than the screen, the line it starts on,
+--                  to be read from there. kind: Q question, T tool call,
+--                  A answer, C a command run, E went wrong. Sent again as
+--                  it changes
 --   'e:<text>'  -- went wrong outside a chat (nothing heard, no agent):
 --                  red under the chat, its last four lines
 --   'listen'    -- listen again
@@ -66,10 +72,14 @@ local MAX_THINK = 360     -- s waited for an answer: the agent's three
 local ROWS = D.ROWS       -- the chats' rows
 local LOG_ROWS = D.LOG_ROWS
 local RETRY = 5           -- s without an answer before asking again
+local DWELL, PER_CHAR, MAX_DWELL = 3, 0.06, 7  -- s a screen of an answer
+                          -- stays, as Noa's: 1.5 s + 0.06 a character
 
 local LEFT_X, TEXT_X = D.LEFT_X, D.TEXT_X
 local TOP_Y, ROW_H = D.TOP_Y, D.ROW_H
 local STATUS_Y = D.STATUS_Y
+-- a status row: Halo's part wraps it over the row under it as well
+local say = D.status or D.text
 local COLORS = { Q = 'SKYBLUE', T = 'ORANGE', A = 'WHITE', C = 'GREY',
                  E = 'RED' }
 
@@ -93,6 +103,7 @@ local sel, ctop = 0, 0    -- the chat under the cursor, on the first row;
 local asked_at = nil      -- utc() the chats were asked for
 local wanted_at = 0       -- utc() the window was asked for
 local ver = 0             -- goes up with every change the phone brings
+local reading = nil       -- utc() the answer being read goes a screen on
 
 local function send(packet)
   for _ = 1, 20 do
@@ -202,11 +213,16 @@ local function take(arg)
     if view == 'chats' then return end
     view = 'chat'
     if kind == 't' then
-      local b, n, from, body =
-        string.match(text, '^(%d):(%d+):(%d+)\n?(.*)$')
+      local b, n, from, read, body =
+        string.match(text, '^(%d):(%d+):(%d+):?(%d*)\n?(.*)$')
       if not b then return end
       if b == '1' and not busy then busy_at = frame.time.utc() end
       busy, total, from = b == '1', tonumber(n), tonumber(from)
+      read = tonumber(read)
+      if read and follow and read < tail_top() then
+        -- a new answer: from its start, a screen on at a time (tick)
+        top, follow, reading = read, false, frame.time.utc()
+      end
       if follow then
         top = tail_top()
       elseif top > tail_top() then
@@ -231,6 +247,12 @@ local function take(arg)
         rows[from + i - 1] = got[i]
       end
       if asked == 0 or asked == top then asked = nil end
+      if reading then
+        local chars = 0
+        for _, l in pairs(rows) do chars = chars + #l[2] end
+        reading = frame.time.utc()
+          + math.min(MAX_DWELL, math.max(DWELL, 1.5 + PER_CHAR * chars))
+      end
     else
       finish()
       busy = false
@@ -250,7 +272,7 @@ end
 
 local function reset()
   rows, total, errs, top, follow = {}, 0, {}, 1, true
-  busy, note, asked = false, '', nil
+  busy, note, asked, reading = false, '', nil, nil
 end
 
 function _M.start(info)
@@ -271,6 +293,12 @@ function _M.tick()
   end
   if view == 'chat' and asked and frame.bluetooth.is_connected()
      and frame.time.utc() - wanted_at > RETRY then
+    want_window()
+  end
+  if reading and not asked and frame.time.utc() >= reading then
+    top = math.min(top + LOG_ROWS, tail_top())
+    follow = top == tail_top()
+    reading = not follow and reading or nil
     want_window()
   end
   if started then
@@ -298,6 +326,7 @@ function _M.busy()
 end
 
 function _M.on_tap()
+  reading = nil
   if started then
     ask()
   elseif view == 'chats' and chats and sel > 0 then
@@ -322,6 +351,7 @@ function _M.on_roll(dir)
     if sel < ctop then ctop = sel end
     if sel > ctop + ROWS - 1 then ctop = sel - ROWS + 1 end
   else
+    reading = nil
     local was = top
     top = math.max(1, math.min(top + dir * (LOG_ROWS - 1), tail_top()))
     follow = top == tail_top()
@@ -353,16 +383,19 @@ end
 function _M.draw()
   if view == 'chats' then
     if not chats then
-      D.text(frame.bluetooth.is_connected() and 'loading..'
-             or 'no phone, tap = ask', TEXT_X, TOP_Y, 'GREY')
+      say(frame.bluetooth.is_connected() and 'loading..'
+          or 'no phone, tap = ask', TEXT_X, TOP_Y, 'GREY')
       return
     end
     for i = ctop, math.min(ctop + ROWS - 1, #chats) do
       local y = TOP_Y + ROW_H * (i - ctop)
-      if i == sel then
+      local label = i == 0 and 'New chat' or chats[i][2]
+      if i == sel and D.cursor then
+        D.cursor(label, y)
+      elseif i == sel then
         D.text('>', LEFT_X, y, 'YELLOW')
       end
-      D.text(i == 0 and 'New chat' or chats[i][2], TEXT_X, y,
+      D.text(label, TEXT_X, y,
              i == sel and 'YELLOW' or (i == 0 and 'GREY' or 'WHITE'))
     end
     return
@@ -382,9 +415,9 @@ function _M.draw()
       D.text(l[2], LEFT_X, TOP_Y + ROW_H * r, COLORS[l[1]] or 'WHITE')
     end
   end
-  D.text(status() .. (follow and '' or '  ^'), LEFT_X, STATUS_Y,
-         (note ~= '' and note ~= 'loading..'
-          and not started and not busy) and 'RED' or 'GREY')
+  say(status() .. (follow and '' or '  ^'), LEFT_X, STATUS_Y,
+      (note ~= '' and note ~= 'loading..'
+       and not started and not busy) and 'RED' or 'GREY')
 end
 
 -- Going back to the chats or leaving drops the question: the sound is not

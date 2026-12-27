@@ -259,11 +259,10 @@ class Glasses:
             self.texts(), key=lambda t: (t.y, t.x)))
 
     def module_lines(self) -> list[str]:
-        """The module's own rows under the top bar. Frame draws crumb,
-        clock and battery as three lines; Halo draws clock+battery then
+        """The module's own rows under the top bar: three lines over them on
+        both, Frame's crumb, clock and battery, Halo's clock, battery and
         crumb (docs/HALO.md)."""
-        lines = self.screen_text().split("\n")
-        return lines[2:] if self.device == "halo" else lines[3:]
+        return self.screen_text().split("\n")[3:]
 
     @property
     def asleep(self) -> bool:

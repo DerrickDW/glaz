@@ -33,9 +33,15 @@ local series   = 0
 
 local function interval() return INTERVALS[idx] end
 
+-- The intervals, the choice in brackets; with the part's D.span (Halo's
+-- narrow rows) only that many on each side of it.
 local function scale()
-  local parts = {}
-  for i, v in ipairs(INTERVALS) do
+  local parts, lo, hi = {}, 1, #INTERVALS
+  if D.span then
+    lo, hi = math.max(1, idx - D.span), math.min(#INTERVALS, idx + D.span)
+  end
+  for i = lo, hi do
+    local v = INTERVALS[i]
     parts[#parts + 1] = (i == idx) and ('[' .. v .. ']') or tostring(v)
   end
   return table.concat(parts, ' ') .. ' s'

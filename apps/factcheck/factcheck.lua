@@ -5,7 +5,8 @@
 --   tilt        -- the list: the cursor up to a fact / down to the
 --                  bottom row; a fact: a screen back / on
 --   single tap  -- the bottom row: check what was said since the last
---                  tap; a fact: open it; an open fact: back to the list
+--                  tap; a fact: open it; an open fact: a screen on, at
+--                  its end back to the list
 --   double tap  -- an open fact: back to the list; the list: leave
 --
 -- Listening is Recorder's streaming with a fourth byte in REC_START, 4,
@@ -13,7 +14,7 @@
 -- (flutter-glaz/lib/services/factcheck.dart). It transcribes as it comes;
 -- a tap cuts it there, and the agent pulls the claims out of the piece
 -- and checks each. The phone keeps it all; the glasses hold what is on
--- screen, four rows, and ask for the next four as the view moves: a long
+-- screen, four rows (Halo three), and ask for the next as the view moves: a long
 -- session costs them no more memory than a short one. FACTS asks,
 -- '>BBI2I2': op, a, b -- 0 the wearer left, 1 check since the last cut,
 -- 2 fact <a>'s check from its line <b>, 3 the facts from number <a>
@@ -93,6 +94,9 @@ local asked_at = 0        -- utc() it was sent
 local function txt(text, x, y, color)
   D.text(text, x, y, color)
 end
+
+-- the status row: Halo's part wraps it over rows more, under it
+local status = D.status or D.text
 
 local function say(text, is_red)
   note, red, note_at = text, is_red, frame.time.utc()
@@ -308,8 +312,22 @@ function _M.busy()
   return started ~= nil
 end
 
+-- An open fact a screen on: false at its end.
+local function page(dir)
+  if ltotal == 0 then return false end
+  local was = ltop
+  ltop = math.max(1, math.min(ltop + dir * (ROWS - 1),
+                              math.max(1, ltotal - ROWS + 1)))
+  if ltop == was then return false end
+  lines = {}
+  want_window(2, open, ltop)
+  return true
+end
+
 function _M.on_tap()
-  if open then
+  if open and ltotal > 0 and ltop + ROWS <= ltotal then
+    page(1)
+  elseif open then
     open, lines, ltotal = nil, {}, 0
     ask_list()
   elseif sel > 0 and rows[sel] then
@@ -327,14 +345,7 @@ end
 
 function _M.on_roll(dir)
   if open then
-    if ltotal == 0 then return nil end
-    local was = ltop
-    ltop = math.max(1, math.min(ltop + dir * (ROWS - 1),
-                                math.max(1, ltotal - ROWS + 1)))
-    if ltop == was then return nil end
-    lines = {}
-    want_window(2, open, ltop)
-    return state_str()
+    return page(dir) and state_str() or nil
   end
   if not total or total == 0 then return nil end
   -- the bottom row is under the newest fact
@@ -378,31 +389,44 @@ function _M.draw()
             i == 1 and COLORS[verdict] or 'WHITE')
       end
     end
-    txt('tap = back' .. (ltop > 1 and '  ^' or '') ..
-        (ltop + ROWS <= ltotal and '  v' or ''), LEFT_X, BOTTOM_Y, 'GREY')
+    local more = ltop + ROWS <= ltotal
+    status((more and 'tap = more' or 'tap = back') .. (ltop > 1 and '  ^' or '')
+           .. (more and '  v' or ''), LEFT_X, BOTTOM_Y, 'GREY')
     return
   end
   if not total or total == 0 then
-    txt(started and 'Tap when you hear' or 'Not listening', TEXT_X, TOP_Y,
-        'GREY')
-    if started then
+    if not started then
+      txt('Not listening', TEXT_X, TOP_Y, 'GREY')
+    elseif D.status then
+      D.status('Tap when you hear a claim to check', TEXT_X, TOP_Y, 'GREY',
+               ROWS)
+    else
+      txt('Tap when you hear', TEXT_X, TOP_Y, 'GREY')
       txt('a claim to check', TEXT_X, TOP_Y + ROW_H, 'GREY')
     end
   else
     for i = top, math.min(top + ROWS - 1, total) do
       local y = TOP_Y + ROW_H * (i - top)
       local f = rows[i]
-      if i == sel then txt('>', LEFT_X, y, 'YELLOW') end
+      local s = f and (MARKS[f[2]] or ' ') .. ' ' .. f[3]
+      if i == sel and D.cursor then
+        D.cursor(s or '..', y)
+      elseif i == sel then
+        txt('>', LEFT_X, y, 'YELLOW')
+      end
       if f then
-        txt((MARKS[f[2]] or ' ') .. ' ' .. f[3], TEXT_X, y,
-            COLORS[f[2]] or 'WHITE')
+        txt(s, TEXT_X, y, COLORS[f[2]] or 'WHITE')
       else
         txt('..', TEXT_X, y, 'GREY')
       end
     end
   end
-  if sel == 0 then txt('>', LEFT_X, BOTTOM_Y, 'YELLOW') end
-  txt(bottom(), TEXT_X, BOTTOM_Y, red and 'RED' or
+  if sel == 0 and D.cursor then
+    D.cursor(bottom(), BOTTOM_Y)
+  elseif sel == 0 then
+    txt('>', LEFT_X, BOTTOM_Y, 'YELLOW')
+  end
+  status(bottom(), TEXT_X, BOTTOM_Y, red and 'RED' or
       ((sel == 0 and note == '') and 'YELLOW' or 'GREY'))
 end
 

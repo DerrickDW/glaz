@@ -15,8 +15,11 @@ TITLE = "Code 137"       # short enough for Halo's notification rows
 
 
 def rows(g):
-    """The module's own rows: the settings and the hint."""
-    return [l for l in g.screen_text().split("\n")
+    """The module's own rows: the settings and the hint, an item not under
+    the cursor in front of two blanks as Frame draws it (Halo centres a row
+    and drops them)."""
+    return [l if l.startswith(("> ", "  ", "tap = ")) else "  " + l
+            for l in g.screen_text().split("\n")
             if "pop-up" in l or "stays" in l or "tap = " in l]
 
 
@@ -225,7 +228,7 @@ def test_a_value_it_does_not_know_goes_to_the_first(fresh):
                            "notifyset.seconds=137"])
     g.open_app("notifyset")
     assert rows(g)[0] == "> pop-up: yes"
-    assert rows(g)[1].startswith("  stays: 137")   # cut on Halo
+    assert rows(g)[1].startswith("  stays: 137")
     g.tap(1)
     assert rows(g)[0] == "> pop-up: on"
     g.tilt(1)

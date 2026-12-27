@@ -377,6 +377,22 @@ def test_tilts_page_a_long_one_by_four_lines(frame):
     ok(frame)
 
 
+def test_taps_read_a_long_one_on_and_at_its_end_close_it(glasses):
+    # tilting is not needed to read it all: a tap is a page on
+    opened(glasses)
+    glasses.tap(1)
+    lines = [f"line {n}" for n in range(1, 14)]   # 13 lines
+    glasses.call("notifications", "f:137\n" + "\n".join(lines))
+    assert rows(glasses) == lines[0:5]
+    glasses.tap(1)
+    assert rows(glasses) == lines[4:9]         # the last row stays on top
+    glasses.tap(1)
+    assert rows(glasses) == lines[8:13]        # the end
+    glasses.tap(1)
+    assert rows(glasses)[0].startswith(("> App: titl", "App: titl"))  # list
+    ok(glasses)
+
+
 def test_tilts_do_nothing_while_it_loads(frame):
     opened(frame)
     frame.tap(1)
@@ -437,7 +453,7 @@ def test_reopened_it_starts_from_the_top(frame):
     lines = [f"line {n}" for n in range(1, 14)]
     frame.call("notifications", "f:137\n" + "\n".join(lines))
     frame.tilt(1)
-    frame.tap(1)                               # back to the list
+    frame.tap(2)                               # back to the list
     frame.clear_sent()
     frame.tap(1)                               # the same one again
     assert rows(frame) == ["loading.."]
@@ -698,8 +714,8 @@ def test_rapid_taps_open_close_and_open_again(frame):
     ok(frame)
 
 def test_halo_opens_and_asks(halo):
-    """Smoke: Halo gets the module; round panel clips titles (exact
-    list layout stays Frame-tested above)."""
+    """Smoke: Halo gets the module; the phone cuts the titles to its rows
+    (exact list layout stays Frame-tested above)."""
     halo.clear_sent()
     halo.open_app("notifications")
     assert asked(halo) == [(LIST, 0)]
