@@ -7,6 +7,7 @@ import '../services/photo_dir.dart';
 import '../services/photos.dart';
 import '../services/services.dart';
 import '../widgets/media_access.dart';
+import 'videos_screen.dart' show VideosTile;
 
 const _months = [
   'January',
@@ -82,6 +83,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               sliver: SliverMainAxisGroup(
                 slivers: [
+                  const SliverToBoxAdapter(child: VideosTile()),
                   SliverToBoxAdapter(
                     child: MediaAccess(
                       check: photoAccess,

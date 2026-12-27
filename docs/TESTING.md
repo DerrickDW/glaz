@@ -65,11 +65,12 @@ then, from the `mem N KB` monkey-glaz prints at start.
 
 When the start moves, `HEAP` moves by what the glasses gain or lose, not by
 what the emulator does. Code is the most of it, and code costs twice as
-much here: on 2026-12-26 the start here went from 198.5 KB to 184.6 KB
+much here: on 2026-12-26 the start here went from 197.8 KB to 184.8 KB
 (`glaz.lua` returning `app_loop` to `glaz_boot.lua` instead of running it
 from its own chunk), about 6 KB on Frame (measured in a 32-bit Lua, not yet
 on the glasses), so `HEAP` went from 246 KB to 238 KB and the room grew by
-6 KB. Measure on the glasses (below) to confirm it.
+5 KB, a KB short of the glasses' 6, which keeps the emulator the stricter.
+Measure on the glasses (below) to confirm it.
 
 The emulator cannot see the glasses' bytecode grow, so what they load is
 measured on them too. On 2026-11-04 monkey-glaz started there at 108 KB, its

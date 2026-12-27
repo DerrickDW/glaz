@@ -48,6 +48,11 @@ const textGet = 0x0A;
 /// streams; answered with a MODULE_CALL (docs/PROTOCOL.md, "Streamed apps")
 const appFetch = 0x33;
 
+/// apps/video/video.lua: [1] a clip begins, [0] it ends; its frames come
+/// between as photos, PHOTO_FROM [photoForVideo] (docs/PROTOCOL.md,
+/// "Video")
+const video = 0x34;
+
 /// apps/gemini/gemini.lua: [op, page, n (2), top (2)] -- op 1 opens link n,
 /// op 2 asks for lines from n
 const geminiGet = 0x0D;
@@ -107,6 +112,9 @@ const forFactcheck = 4;
 // PHOTO_FROM's byte: the photo is Translate's to read, not to keep
 const photoForTranslate = 255;
 
+// PHOTO_FROM's byte: the photo is a frame of Video's clip, not a photo
+const photoForVideo = 254;
+
 /// The codes by name, for the log (services/glaz_log.dart).
 const codeNames = {
   menuSet: 'MENU_SET',
@@ -127,6 +135,7 @@ const codeNames = {
   appOpen: 'APP_OPEN',
   luaEval: 'LUA_EVAL',
   appFetch: 'APP_FETCH',
+  video: 'VIDEO',
   menuSelect: 'MENU_SELECT',
   menuCursor: 'MENU_CURSOR',
   menuOpen: 'MENU_OPEN',

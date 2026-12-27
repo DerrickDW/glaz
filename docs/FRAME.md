@@ -274,7 +274,7 @@ Everything below follows from that.
     at its end, so its code, its constants and a stack slot for each of
     its 182 locals were kept for as long as the app ran, under the loop.
     Now it returns `app_loop`, and `glaz_boot.lua` runs it once the chunk
-    is done: about 6 KB less on Frame (in a 32-bit Lua; 14 KB in the
+    is done: about 6 KB less on Frame (in a 32-bit Lua; 13 KB in the
     emulator, docs/TESTING.md, "Memory").
 
     In the end the glasses compile nothing. Every build of the phone app

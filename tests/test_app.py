@@ -31,7 +31,8 @@ def test_uploads_only_the_glasses_own_files(tmp_path, device):
 def test_frame_has_every_module_and_halo_only_its_own(tmp_path):
     frame, halo = set(modules("frame")), set(modules("halo"))
     assert "reader" in frame and "reader" not in halo
-    assert halo <= frame
+    assert "video" in halo and "video" not in frame     # Halo's only
+    assert halo - {"video"} <= frame
     assert "about" in halo
 
 

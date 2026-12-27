@@ -229,7 +229,9 @@ What has a Halo part (docs/DEVICES.md):
   Brightness, Files, Recorder, Camera, Time series, Factchecker,
   Assistant and Translate run on Halo too (empty or thin Halo parts; see
   [HALO_PORT.md](HALO_PORT.md)). Draw-heavy apps (tuner, reader, scales,
-  …) are still Frame-only.
+  …) are still Frame-only. Video is Halo's only
+  ([apps/video](../apps/video/README.md)): a clip of camera frames, made
+  into an MP4 on the phone.
 - **Upload.**
   - Text only: Halo's `require()` refuses bytecode.
   - The picture on the glasses while it runs is a line of text and the
@@ -264,7 +266,9 @@ flowchart LR
   `upload.dart`), unless the user unpins it in monkey-glaz > Menu; a
   bigger one is streamed unless pinned. Today that streams Assistant,
   Factchecker and Translate (9 to 10 KB each); Time series (under 3 KB)
-  stays. monkey-glaz > Menu shows each Halo app's size and where it
+  stays. Video, Halo's own, is streamed however small
+  (`haloStreamedAlways`): it is wanted only now and then, and needs the
+  phone anyway. monkey-glaz > Menu shows each Halo app's size and where it
   lives; a pin takes effect at the next Upload, as switching an app on or
   off does.
 - **Upload** writes a one-line stub in place of each streamed app
@@ -280,8 +284,8 @@ flowchart LR
   app. On stop they are let go and the garbage collected; the next open
   fetches again, a second or so for 10 KB. Without the phone it says
   "needs phone".
-- **Any app** can be streamed as it is, a later video app too: it runs
-  from memory exactly as from a file. Messages: docs/PROTOCOL.md,
+- **Any app** can be streamed as it is, Video too: it runs from memory
+  exactly as from a file. Messages: docs/PROTOCOL.md,
   "Streamed apps".
 - **Frame is unchanged.** Nothing of it is in `glaz.lua` or
   `glaz_boot.lua`: Frame's heap is full to the last kilobyte with
@@ -353,7 +357,8 @@ than the firmware's today (`lua_file.c`, 0.8.22):
    - Module text is cut to the round rows; modules that draw for
      themselves need Halo parts.
 4. **Modules, one by one.**
-   - Camera and Time series are on Halo (`glaz_cam` / `glaz_photo` parts).
+   - Camera and Time series are on Halo (`glaz_cam` / `glaz_photo` parts);
+     Video, Halo's only, films with `glaz_cam`.
    - Draw-heavy mic apps next (tuner, translate, assistant, factcheck).
    - Then Halo's own: firmware updates over SMP, answers spoken on its
      speaker (`Link.writeHaloAudio` + `frame.speaker.start`).

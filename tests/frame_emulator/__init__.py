@@ -75,11 +75,12 @@ NOMEM = "not enough memory"   # Lua's LUA_ERRMEM, as the firmware prints it
 # and on the glasses (docs/TESTING.md, "Memory") when what they load
 # changes.
 # 2026-12-26: glaz.lua returns app_loop to glaz_boot.lua rather than run it
-# from its own chunk, and the start here went from 198.5 KB to 184.6 KB.
+# from its own chunk, and the start here went from 197.8 KB to 184.8 KB.
 # Most of that is code, which costs twice as much here: on Frame it is
 # about 6 KB (the chunk's code and its 182 stack slots, in a 32-bit Lua),
-# not yet measured on the glasses. So the room grew by those 6 KB, from
-# 47.5 KB to 53.4 KB, and HEAP went down from 246 KB, not up.
+# not yet measured on the glasses. So the room here grew by 5 KB, from
+# 48.2 KB to 53.2 KB: a KB short of the glasses' 6, which keeps the
+# emulator the stricter. HEAP went down from 246 KB, not up.
 HEAP = 238 * 1024
 # What lupa takes to hand a stub's result to Lua besides its strings
 STUB_SLACK = 1024

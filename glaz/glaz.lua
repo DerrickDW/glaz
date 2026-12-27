@@ -78,8 +78,9 @@ local data = require('data.min')
 local MENU = {
   { label = 'Apps',     'assistant', 'factcheck', 'translate',
                         'notifications', 'gemini', 'reader', 'photo',
-                        'timeseries', 'recorder', 'stopwatch', 'tuner',
-                        'files', 'weather', 'flipper', 'term', 'scales' },
+                        'timeseries', 'video', 'recorder', 'stopwatch',
+                        'tuner', 'files', 'weather', 'flipper', 'term',
+                        'scales' },
   { label = 'Sensors',  'battery', 'tilt', 'taptune' },
   { label = 'Settings', 'brightness', 'notifyset', 'sleep' },
   { label = 'Info',     'bluetooth', 'uptime', 'firmware', 'about' },
@@ -439,7 +440,7 @@ local function take_last()
 end
 
 local root  = build(MENU, ROOT_LABEL)
-present = nil   -- only wanted to build the menu
+present, MENU = nil, nil   -- only wanted to build the menu
 local stack = { root }  -- path from the root to the level being shown
 
 local function level() return stack[#stack] end

@@ -27,6 +27,7 @@ void main() {
     await Services.start(
       photoDir: Directory('${dir.path}/photos'),
       recordingDir: Directory('${dir.path}/recordings'),
+      videoDir: Directory('${dir.path}/videos'),
       readerDir: Directory('${dir.path}/reader'),
       assistantDir: Directory('${dir.path}/assistant'),
     );
@@ -41,6 +42,29 @@ void main() {
     // The gestures card is below the fold of the 800x600 test screen.
     await tester.scrollUntilVisible(find.text('3 taps'), 200);
     expect(find.text('3 taps'), findsOneWidget);
+  });
+
+  testWidgets('Photos leads to the videos, none yet', (tester) async {
+    await tester.pumpWidget(const GlazApp());
+
+    await tester.tap(find.text('Photos'));
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("From Halo's Video"), findsOneWidget);
+
+    await tester.tap(find.text('Videos'));
+    await tester.pumpAndSettle();
+    // its folders are read one after another, each for real
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('VIDEOS'), findsOneWidget);
+    expect(find.textContaining('No videos yet'), findsOneWidget);
   });
 
   testWidgets('the tabs switch', (tester) async {

@@ -104,8 +104,9 @@ function _M.on_tap()
     for i, v in ipairs(INTERVALS) do
       if v == want then idx = i end
     end
-    series = math.floor(frame.time.utc()) % 255 + 1
-    if series == _M.host.pref('series', 0) then series = series % 255 + 1 end
+    -- 1..253: 254 is Video's frames, 255 Translate's (PHOTO_FROM)
+    series = math.floor(frame.time.utc()) % 253 + 1
+    if series == _M.host.pref('series', 0) then series = series % 253 + 1 end
     _M.host.set_pref('series', series)
     pcall(D.wake)
     next_at = frame.time.utc() + WARMUP
