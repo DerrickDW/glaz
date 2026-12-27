@@ -130,9 +130,10 @@ iOS and macOS builds are in the code but need Xcode.
   extended firmware (see below).
 - **Photos and recordings**, sorted by date, with transcripts of the
   recordings. Share or delete a photo from the viewer.
-- **AI agent**: one agent for Assistant and Factchecker, any server
-  that speaks the OpenAI chat API (Hermes Agent, say), set once in
-  Services, with a history of what it was asked and how long it took.
+- **AI agent**: one agent for Assistant and Factchecker, set once in
+  Services: a server of your own (Hermes Agent, Ollama, LM Studio),
+  OpenAI, OpenRouter, Google Gemini, Anthropic, or any server that speaks
+  the OpenAI chat API, with a history of what it was asked and how long it took.
 - **Assistant**: asks the AI agent. The assistant can open apps on the
   glasses for you. Read the chats and go on with them in writing.
 - **Factchecker**: past sessions, each claim with its verdict, why, and
@@ -300,8 +301,9 @@ rebuild.
   what can and cannot be bricked.
 - [docs/FIRMWARE.md](docs/FIRMWARE.md): the extended firmware.
 - [docs/BATTERY.md](docs/BATTERY.md): where the battery goes.
-- [docs/HERMES.md](docs/HERMES.md): connecting the Assistant to Hermes
-  Agent, over Tailscale.
+- [docs/AI.md](docs/AI.md): the AI agent behind the Assistant: a server
+  of your own (Hermes Agent over Tailscale, Ollama), OpenAI, OpenRouter,
+  Google Gemini or Anthropic.
 - [docs/REMOTE.md](docs/REMOTE.md): driving the glasses with a Bluetooth
   remote, such as a Flipper Zero.
 - [docs/FLIPPER.md](docs/FLIPPER.md): a Flipper Zero's screen on the
