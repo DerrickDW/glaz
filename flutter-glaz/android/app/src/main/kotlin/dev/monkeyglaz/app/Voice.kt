@@ -11,13 +11,17 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * "glaz/voice": the assistant's answers read aloud -- into headphones only,
@@ -27,7 +31,11 @@ import java.util.Locale
  *   headphones()           where speech would go: {ok, name, why}
  *   speak(text, language)  says it if it would go to headphones: true;
  *                          false and nothing said otherwise
- *   stop()
+ *   synthesize(text, language)
+ *                          the speech as WAV bytes, played nowhere: the
+ *                          phone streams it to the glasses' own speaker
+ *                          (lib/frame/halo_speaker.dart); null on failure
+ *   stop()                 stops both
  *
  * Where it would go is asked of Android for these very audio attributes
  * (getAudioDevicesForAttributes, Android 13+); before that, guessed from
@@ -47,8 +55,14 @@ class Voice(private val context: Context, messenger: BinaryMessenger) :
 
     private var tts: TextToSpeech? = null
     private var ready = false
-    private val pending = mutableListOf<() -> Unit>()
+    private val pending = mutableListOf<Pair<() -> Unit, () -> Unit>>()
     private var noisy: BroadcastReceiver? = null
+    private val main = Handler(Looper.getMainLooper())
+
+    // synthesize() calls not done yet, by utterance id; their callbacks
+    // come on the engine's thread
+    private val synths = ConcurrentHashMap<String, (Boolean) -> Unit>()
+    private var synthCount = 0
 
     init {
         MethodChannel(messenger, "glaz/voice").setMethodCallHandler(this)
@@ -71,6 +85,17 @@ class Voice(private val context: Context, messenger: BinaryMessenger) :
                 }
                 withTts { speak(text, language) }
                 result.success(true)
+            }
+            "synthesize" -> {
+                val text = call.argument<String>("text") ?: ""
+                val language = call.argument<String>("language") ?: "auto"
+                if (text.isBlank()) {
+                    result.success(null)
+                    return
+                }
+                withTts(orElse = { result.success(null) }) {
+                    synthesize(text, language, result)
+                }
             }
             "stop" -> {
                 tts?.stop()
@@ -151,36 +176,80 @@ class Voice(private val context: Context, messenger: BinaryMessenger) :
         }
     }
 
-    private fun withTts(then: TextToSpeech.() -> Unit) {
+    /** [then] once the engine is up; [orElse] if it cannot start. */
+    private fun withTts(orElse: () -> Unit = {}, then: TextToSpeech.() -> Unit) {
         val t = tts
         if (t != null && ready) return t.then()
-        pending.add { tts?.then() }
+        pending.add(Pair({ tts?.then() ?: orElse() }, orElse))
         if (t != null) return
         tts = TextToSpeech(context) { status ->
             ready = status == TextToSpeech.SUCCESS
             if (!ready) Log.w(TAG, "text to speech failed to start: $status")
             val run = pending.toList()
             pending.clear()
-            if (ready) run.forEach { it() }
+            run.forEach { (ok, failed) -> if (ready) ok() else failed() }
         }.apply {
             setAudioAttributes(attributes)
             setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String?) = listenNoisy(true)
-                override fun onDone(id: String?) = listenNoisy(false)
+                override fun onStart(id: String?) {
+                    if (id == SPEAK_ID) listenNoisy(true)
+                }
+
+                override fun onDone(id: String?) = finished(id, true)
+
                 @Deprecated("old API")
-                override fun onError(id: String?) = listenNoisy(false)
-                override fun onStop(id: String?, interrupted: Boolean) = listenNoisy(false)
+                override fun onError(id: String?) = finished(id, false)
+                override fun onError(id: String?, code: Int) = finished(id, false)
+                override fun onStop(id: String?, interrupted: Boolean) = finished(id, false)
             })
         }
     }
 
-    private fun TextToSpeech.speak(text: String, language: String) {
+    private fun finished(id: String?, ok: Boolean) {
+        val synth = id?.let { synths.remove(it) }
+        if (synth != null) synth(ok) else listenNoisy(false)
+    }
+
+    private fun TextToSpeech.useLanguage(language: String) {
         if (language != "auto") {
             setLanguage(Locale.forLanguageTag(language))
         } else {
             setLanguage(Locale.getDefault())
         }
-        speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "glaz")
+    }
+
+    private fun TextToSpeech.speak(text: String, language: String) {
+        useLanguage(language)
+        speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), SPEAK_ID)
+    }
+
+    /** [text] into a WAV file; its bytes to [result], on the main thread. */
+    private fun TextToSpeech.synthesize(
+        text: String,
+        language: String,
+        result: MethodChannel.Result,
+    ) {
+        useLanguage(language)
+        val id = "glaz-wav-${++synthCount}"
+        val file = File.createTempFile("glaz-voice", ".wav", context.cacheDir)
+        synths[id] = { ok ->
+            val wav = if (ok) {
+                try {
+                    file.readBytes()
+                } catch (e: Exception) {
+                    Log.w(TAG, "speech file: $e")
+                    null
+                }
+            } else {
+                null
+            }
+            file.delete()
+            main.post { result.success(wav) }
+        }
+        val said = text.take(TextToSpeech.getMaxSpeechInputLength())
+        if (synthesizeToFile(said, Bundle(), file, id) != TextToSpeech.SUCCESS) {
+            synths.remove(id)?.invoke(false)
+        }
     }
 
     /** While speaking: headphones gone, speech stops at once. */
@@ -211,10 +280,12 @@ class Voice(private val context: Context, messenger: BinaryMessenger) :
         listenNoisy(false)
         tts?.shutdown()
         tts = null
+        synths.keys.toList().forEach { finished(it, false) }
     }
 
     companion object {
         private const val TAG = "GlazVoice"
+        private const val SPEAK_ID = "glaz"
         private const val AUDIO_DEVICE_BLE_HEADSET = 26 // TYPE_BLE_HEADSET, API 31
 
         // where media may go before Android 13, the loudspeaker left out

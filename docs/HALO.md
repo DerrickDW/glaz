@@ -79,7 +79,7 @@ has been tried in the emulator only.
 | Display | Micro-OLED (GZOT VGA020); Lua draws a round 256x256, RGB888 | FW `halo.dts`; docs |
 | Camera | PixArt PAG7982, global shutter, 640x480 | FW `halo.dts`; docs |
 | Microphones | Two TDK T5838 (PDM), with wake on sound | FW `halo.dts` |
-| Speaker | Bone conduction | docs |
+| Speaker | Bone conduction; fed over AUDIO RX or LE Audio | docs; FW `M:lua_speaker.c`, `M:ble_audio.c` |
 | IMU | BMA580 accelerometer, with taps in hardware; QMC6308 compass; no gyroscope | FW `halo.dts` |
 | Button | One, under the left arm | FW `halo.dts` |
 | LED | One, white | FW `halo.dts` |
@@ -121,6 +121,36 @@ Frame has only `...0002` and `...0003`.
   can change.
 - **Firmware updates.** SMP: service `8d53dc1d-1db7-4cd3-868b-8a527460aa84`,
   characteristic `da2e7828-fbce-4e01-ae9e-261174997c48`.
+
+### LE Audio
+
+Besides the Lua service, Halo is a standard LE Audio headset (FW
+`M:ble_audio.c`, `CONFIG_HALO_BLE_AUDIO_*`): a BAP unicast server with
+two sink ASEs (stereo, to the speaker) and one source (the microphone),
+PACS, ASCS (`0x184E`), Volume Control (`0x1844`) and MICS; LC3 only, every
+context type. There is no Classic Bluetooth: no A2DP, no HFP. Its class of
+device says Wearable / Glasses (`0x000714`), not audio.
+
+- Android pairs it as LE Audio on its own, makes it the active LE Audio
+  device, and sends it media, calls and system sounds, like any LE Audio
+  earbuds. The firmware takes the speaker and mic only while a stream is
+  enabled (0.8.27); while it plays, `frame.speaker` and `frame.microphone`
+  fail ("may be occupied by LE Audio").
+- `frame.bluetooth.le_audio([on | {speaker=, mic=}])` (0.8.28) makes it
+  unavailable per direction, without disconnecting; not saved.
+  `frame.speaker.le_audio({budget=, gain=})` sets its loudness.
+- Seen on a Motorola razr ultra (Android 17, Qualcomm), 2026-12-27: every
+  stream fails. Halo refuses Config Codec on one of the two sink ASEs
+  (Unspecified Error), accepts Enable on the other, and then the phone's
+  controller cannot create the CIS: `INVALID_LMP_OR_LL_PARAMETERS (0x1e)`,
+  and Android releases the stream (`adb logcat`, `bta/le_audio`). So no
+  phone sound reaches Halo there. It is below the app: monkey-glaz sets
+  no connection or LE Audio parameters. Brilliant's Noa does not rely on it
+  either: its speech goes over AUDIO RX as LC3.
+
+monkey-glaz reads the Assistant's answers over AUDIO RX
+(docs/PROTOCOL.md, "Assistant"), never LE Audio, and does not touch
+`le_audio()`.
 
 ## Lua: what differs from Frame
 
@@ -385,5 +415,7 @@ than the firmware's today (`lua_file.c`, 0.8.22):
    - Camera and Time series are on Halo (`glaz_cam` / `glaz_photo` parts);
      Video, Halo's only, films with `glaz_cam`.
    - Draw-heavy mic apps next (tuner, translate, assistant, factcheck).
-   - Then Halo's own: firmware updates over SMP, answers spoken on its
-     speaker (`Link.writeHaloAudio` + `frame.speaker.start`).
+   - Then Halo's own: firmware updates over SMP.
+5. **Sound.** The Assistant's answers are spoken on Halo's speaker, as
+   8 kHz PCM. LC3 at 16 kHz, as Noa sends, would sound better for a
+   quarter of the radio; it needs an LC3 encoder on the phone (liblc3).

@@ -71,8 +71,8 @@ class _AssistantSettingsState extends State<AssistantSettings> {
   }
 }
 
-/// Whether answers are read aloud too, and where they would go now: only
-/// headphones will do.
+/// Whether answers are read aloud too, and where they would go now: the
+/// glasses' own speaker, or else only headphones will do.
 class _ReadAloud extends StatefulWidget {
   const _ReadAloud(this.assistant);
   final AssistantService assistant;
@@ -82,9 +82,9 @@ class _ReadAloud extends StatefulWidget {
 }
 
 class _ReadAloudState extends State<_ReadAloud> {
-  late Future<Headphones>? _now = widget.assistant.voice?.headphones();
+  late Future<Headphones>? _now = widget.assistant.whereSpoken();
 
-  void _check() => setState(() => _now = widget.assistant.voice?.headphones());
+  void _check() => setState(() => _now = widget.assistant.whereSpoken());
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +103,8 @@ class _ReadAloudState extends State<_ReadAloud> {
               ),
               title: const Text('Read answers aloud'),
               subtitle: const Text(
-                'In headphones only -- never the phone\'s speaker or a '
+                'On the glasses\' own speaker if they have one, else in '
+                'headphones only -- never the phone\'s speaker or a '
                 'Bluetooth speaker. Off: on the glasses\' screen only.',
               ),
               value: settings.assistantSpeaks,
