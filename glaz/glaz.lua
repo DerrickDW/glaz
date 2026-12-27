@@ -275,24 +275,16 @@ local ICONS = {
 local HANDS_OFF_LEASE = 40   -- seconds
 
 -- Parsers. MENU_SET carries plain text; HIDE/SHOW carry nothing and the mere
--- presence of the item is the signal.
-data.parsers[MENU_SET]  = function(block) return block end
-data.parsers[MENU_HIDE] = function(block) return block end
-data.parsers[MENU_SHOW] = function(block) return block end
-data.parsers[CLOCK_SET] = function(block) return block end
-data.parsers[NOTIFY]    = function(block) return block end
-data.parsers[NET_RESPONSE] = function(block) return block end
-data.parsers[STATUS_GET] = function(block) return block end
-data.parsers[SETTINGS_SET] = function(block) return block end
-data.parsers[LOCATION] = function(block) return block end
-data.parsers[FILES_GET] = function(block) return block end
-data.parsers[FILE_GET]  = function(block) return block end
-data.parsers[INPUT]     = function(block) return block end
-data.parsers[PHOTO_TAKE] = function(block) return block end
-data.parsers[MODULE_CALL] = function(block) return block end
-data.parsers[APP_OPEN]  = function(block) return block end
-data.parsers[HANDS_OFF] = function(block) return block end
-data.parsers[LUA_EVAL]  = function(block) return block end
+-- presence of the item is the signal. Every code keeps its bytes as they
+-- came, so all share one function: one each cost Frame's heap a function
+-- apiece, for as long as the app runs.
+local function as_is(block) return block end
+for _, code in ipairs({ MENU_SET, MENU_HIDE, MENU_SHOW, CLOCK_SET, NOTIFY,
+                        NET_RESPONSE, STATUS_GET, SETTINGS_SET, LOCATION,
+                        FILES_GET, FILE_GET, INPUT, PHOTO_TAKE, MODULE_CALL,
+                        APP_OPEN, HANDS_OFF, LUA_EVAL }) do
+  data.parsers[code] = as_is
+end
 
 -- Any other code is dropped quietly. data.lua prints 'No parser for flag'
 -- for a code it has no parser for and keeps the message, so it prints again
