@@ -48,8 +48,8 @@ static FAP_MANIFEST: ApplicationManifestV1 = ApplicationManifestV1 {
         api_version: API_VERSION,
         ..ApplicationManifestV1::default().base
     },
-    app_version: 4,
-    name: _padded(b"Glaz"),
+    app_version: 5,
+    name: _padded(b"monkey-glaz"),
     has_icon: 1,
     icon: _padded(include_bytes!("glaz-10x10.icon")),
     ..ApplicationManifestV1::default()

@@ -301,7 +301,7 @@ def test_the_remote_takes_a_photo_from_the_menu(frame):
     [jpeg] = photos(frame)
     assert picture(jpeg).size == (200, 200)
     assert not camera_on(frame)                # off again after
-    assert "Glaz" in frame.screen_text()       # the menu stays
+    assert "monkey-glaz" in frame.screen_text()   # the menu stays
     frame.assert_ok()
 
 

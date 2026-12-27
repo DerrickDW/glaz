@@ -111,7 +111,7 @@ def test_a_double_tap_goes_back_to_where_it_was_picked(glasses):
     assert glasses.sent(APP_STOP)
     assert glasses.sent(MENU_OPEN)
     text = glasses.screen_text()
-    assert "Glaz > Info" in text
+    assert "monkey-glaz > Info" in text
     assert "> Firmware" in text                  # the cursor where it was
     assert SHOWN[glasses.device] not in text
     assert not glasses.sent(APP_BACKGROUND)      # nothing left running
@@ -124,7 +124,7 @@ def test_opened_by_the_phone_a_double_tap_goes_to_info(glasses):
     glasses.tap(2)
     assert glasses.sent(APP_STOP)
     text = glasses.screen_text()
-    assert "Glaz > Info" in text
+    assert "monkey-glaz > Info" in text
     assert SHOWN[glasses.device] not in text
     glasses.assert_ok()
 
@@ -240,7 +240,7 @@ def test_the_remotes_double_tap_goes_back_to_info(glasses):
     assert glasses.sent(APP_STOP)
     assert glasses.sent(MENU_OPEN)
     text = glasses.screen_text()
-    assert "Glaz > Info" in text
+    assert "monkey-glaz > Info" in text
     assert SHOWN[glasses.device] not in text
     glasses.assert_ok()
 
@@ -252,7 +252,7 @@ def test_the_remotes_menu_button_shows_the_menu(glasses):
     glasses.advance(0.5)
     assert glasses.sent(APP_STOP)
     assert glasses.sent(MENU_OPEN)
-    assert "Glaz > Info" in glasses.screen_text()
+    assert "monkey-glaz > Info" in glasses.screen_text()
     glasses.assert_ok()
 
 

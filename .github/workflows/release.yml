@@ -6,8 +6,8 @@
 # version whose minor has no release yet, after a failed run say.
 #
 # The release carries:
-#   glaz-<version>.apk                     the phone app (firmware inside)
-#   glaz-<version>-linux-x64.tar.gz        the same app for the Linux desktop
+#   monkey-glaz-<version>.apk              the phone app (firmware inside)
+#   monkey-glaz-<version>-linux-x64.tar.gz the same app for the Linux desktop
 #   frame-firmware-<official>.zip          the newest official firmware
 #   frame-firmware-v<yy.ddd.HHMM>-glaz.zip ours, built from branch glaz/stable
 #                                          of antono/frame-codebase
@@ -179,11 +179,11 @@ jobs:
           mkdir -p ../dist
           if [ "${{ matrix.target }}" = apk ]; then
             flutter build apk --release
-            cp build/app/outputs/flutter-apk/app-release.apk "../dist/glaz-$VERSION.apk"
+            cp build/app/outputs/flutter-apk/app-release.apk "../dist/monkey-glaz-$VERSION.apk"
           else
             flutter build linux --release
             tar -C build/linux/x64/release/bundle -czf \
-              "../dist/glaz-$VERSION-linux-x64.tar.gz" .
+              "../dist/monkey-glaz-$VERSION-linux-x64.tar.gz" .
           fi
       - uses: actions/upload-artifact@v7
         with:
@@ -216,12 +216,12 @@ jobs:
 
           Firmware, for Glasses > Firmware in the app or for nRF Connect:
 
-          - \`frame-firmware-$GLAZ.zip\` -- ours, branch \`$FIRMWARE_REF\` of $FIRMWARE_REPO
+          - \`frame-firmware-$GLAZ.zip\` -- the extended firmware, branch \`$FIRMWARE_REF\` of $FIRMWARE_REPO
           - \`frame-firmware-$OFFICIAL.zip\` -- the newest official release
 
           The Linux bundle needs GStreamer (base and good plugins) and BlueZ.
           EOF
           ls -l dist
           gh release create "v$VERSION" dist/* \
-            --target "$GITHUB_SHA" --title "glaz $VERSION" \
+            --target "$GITHUB_SHA" --title "monkey-glaz $VERSION" \
             --notes-file notes.md --generate-notes

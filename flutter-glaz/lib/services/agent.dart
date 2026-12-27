@@ -48,7 +48,7 @@ class AgentError implements Exception {
 }
 
 /// The AI agent the phone's apps ask -- Assistant, Factchecker -- as set
-/// in Glaz > More > Services, AI agent; null when it is off or not set up
+/// in monkey-glaz > More > Services, AI agent; null when it is off or not set up
 /// ([noAgent] says which). [who] asks: its requests are listed under
 /// that name in the agent's history (agent_history.dart).
 Agent? agentFrom(Settings s, {String who = ''}) =>
@@ -64,8 +64,8 @@ Agent? agentFrom(Settings s, {String who = ''}) =>
 
 /// Why [agentFrom] gave none, for the glasses.
 String noAgent(Settings s) => s.serviceOn('agent')
-    ? 'Set up the AI agent: Glaz > More > Services'
-    : 'The AI agent is off: Glaz > More > Services';
+    ? 'Set up the AI agent: monkey-glaz > More > Services'
+    : 'The AI agent is off: monkey-glaz > More > Services';
 
 /// What the assistant asks: anything that takes a conversation and answers
 /// it with text. [wait]: how long an answer may take, when not the agent's

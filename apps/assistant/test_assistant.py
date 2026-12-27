@@ -304,7 +304,7 @@ def test_a_double_tap_from_the_chats_leaves(frame):
     assert frame.sent(APP_STOP)
     assert not frame.sent(REC_DROP)
     text = frame.screen_text()
-    assert "Glaz > Apps" in text and "New chat" not in text
+    assert "monkey-glaz > Apps" in text and "New chat" not in text
     frame.assert_ok()
 
 

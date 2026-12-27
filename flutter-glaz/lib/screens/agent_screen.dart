@@ -6,7 +6,7 @@ import '../services/services.dart';
 import '../theme.dart';
 
 /// The AI agent's settings: its server, key and model. On its page
-/// ([AgentScreen]), from Glaz > More > Services and from Assistant's and
+/// ([AgentScreen]), from monkey-glaz > More > Services and from Assistant's and
 /// Factchecker's pages. Phone only: none of it goes to the glasses.
 class AgentSettings extends StatefulWidget {
   const AgentSettings({super.key});
@@ -226,7 +226,7 @@ class AgentLink extends StatelessWidget {
 
   /// What the row says of the agent now.
   static String state(bool on, String url) {
-    if (!on) return 'Off: Glaz > More > Services';
+    if (!on) return 'Off: monkey-glaz > More > Services';
     if (url.isEmpty) return 'Not set up yet';
     return Uri.tryParse(url)?.host.isNotEmpty == true
         ? Uri.parse(url).host

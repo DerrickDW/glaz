@@ -191,17 +191,21 @@ void main() {
     expect(stampLabel(DateTime(2026, 10, 14, 7, 5, 9)), '2026-10-14 07:05:09');
   });
 
-  test('shared Pictures/Glaz next to the app folder', () {
+  test('shared Pictures/monkey-glaz next to the app folder', () {
     expect(
-      sharedPictures('/storage/emulated/0/Android/data/dev.glaz.glaz/files'),
-      '/storage/emulated/0/Pictures/Glaz',
+      sharedPictures(
+        '/storage/emulated/0/Android/data/dev.monkeyglaz.app/files',
+      ),
+      '/storage/emulated/0/Pictures/monkey-glaz',
     );
     // a second user, or a removable card, keeps its own volume
     expect(
-      sharedPictures('/storage/emulated/10/Android/data/dev.glaz.glaz/files'),
-      '/storage/emulated/10/Pictures/Glaz',
+      sharedPictures(
+        '/storage/emulated/10/Android/data/dev.monkeyglaz.app/files',
+      ),
+      '/storage/emulated/10/Pictures/monkey-glaz',
     );
-    expect(sharedPictures('/data/user/0/dev.glaz.glaz/files'), isNull);
+    expect(sharedPictures('/data/user/0/dev.monkeyglaz.app/files'), isNull);
   });
 
   test('day labels', () {

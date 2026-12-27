@@ -12,7 +12,7 @@ import 'package:glaz/services/agent_history.dart';
 import 'package:glaz/services/service_list.dart';
 import 'package:glaz/settings.dart';
 
-/// The AI agent service: one agent, set in Glaz > More > Services, which
+/// The AI agent service: one agent, set in monkey-glaz > More > Services, which
 /// Assistant and Factchecker both ask.
 void main() {
   late Settings settings;
@@ -33,7 +33,10 @@ void main() {
 
   test('no server: no agent, and the glasses are told where to set one', () {
     expect(agentFrom(settings), isNull);
-    expect(noAgent(settings), 'Set up the AI agent: Glaz > More > Services');
+    expect(
+      noAgent(settings),
+      'Set up the AI agent: monkey-glaz > More > Services',
+    );
   });
 
   test('set up: the agent at that server, with that key and model', () {
@@ -54,7 +57,10 @@ void main() {
       ..agentUrl = 'https://hermes.tail1234.ts.net'
       ..setService('agent', false);
     expect(agentFrom(settings), isNull);
-    expect(noAgent(settings), 'The AI agent is off: Glaz > More > Services');
+    expect(
+      noAgent(settings),
+      'The AI agent is off: monkey-glaz > More > Services',
+    );
   });
 
   group('history', () {

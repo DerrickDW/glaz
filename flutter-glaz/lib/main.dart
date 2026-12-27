@@ -298,7 +298,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         );
         return PopScope(
           // back leaves the editing mode first; with the keyboard remote on,
-          // Glaz decides, or Keynote's Back would close it (keys.dart)
+          // monkey-glaz decides, or Keynote's Back would close it (keys.dart)
           canPop: !_editing && !keys.holdsBack,
           onPopInvokedWithResult: (popped, _) {
             if (popped) return;

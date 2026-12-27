@@ -84,7 +84,7 @@ local MENU = {
   { label = 'Settings', 'brightness', 'notifyset', 'sleep' },
   { label = 'Info',     'bluetooth', 'uptime', 'firmware', 'about' },
 }
-local ROOT_LABEL = 'Glaz'   -- first crumb of the breadcrumb
+local ROOT_LABEL = 'monkey-glaz'   -- first crumb of the breadcrumb
 local CRUMB_SEP  = ' > '
 
 -- Host -> Frame
@@ -355,7 +355,7 @@ local function try_require(name)
 end
 
 -- The modules on the glasses, by file name. The phone uploads only those
--- switched on (Glaz > Menu); MENU lists them all, and an entry with no file
+-- switched on (monkey-glaz > Menu); MENU lists them all, and an entry with no file
 -- is left out of the menu. main.lua goes up compiled, so the phone cannot
 -- edit MENU itself.
 local present = nil
@@ -633,7 +633,7 @@ local function status_text()
          link_state() .. ' ' .. tostring(recording())
 end
 
--- 'Glaz > Settings > Brightness', cut to n characters: the leading
+-- 'monkey-glaz > Settings > Brightness', cut to n characters: the leading
 -- crumbs give way to '..', since the end of the path is what matters.
 local function crumbs_text(parts, n)
   local text = table.concat(parts, CRUMB_SEP)
@@ -667,7 +667,7 @@ local function draw_top_bar(last, crumbs)
 end
 
 -- A module's error, as its screen shows it: printed too, for the phone's
--- log (Glaz > More > Log), once -- not on every tick that repeats it.
+-- log (monkey-glaz > More > Log), once -- not on every tick that repeats it.
 local last_err = nil
 local function err_text(e)
   local text = 'err: ' .. tostring(e)
@@ -1376,7 +1376,7 @@ function app_loop()
           if ok and #block >= 1 then try(eval, block, host) end
         end
 
-        -- The phone's remote (Glaz > Remote). It goes through the same
+        -- The phone's remote (monkey-glaz > Remote). It goes through the same
         -- paths as the wearer: taps into the tap counter, already a whole
         -- gesture, classified below as soon as no further tap could join;
         -- a tilt into remote_dir, which steps 3 and 4 take like a finished

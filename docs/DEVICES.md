@@ -1,6 +1,6 @@
 # Glasses and their parts
 
-How glaz runs on more than one kind of glasses: Brilliant Labs Frame and
+How monkey-glaz runs on more than one kind of glasses: Brilliant Labs Frame and
 Halo (docs/HALO.md). This covers the code on the glasses and what the
 phone does with it.
 

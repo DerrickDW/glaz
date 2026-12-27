@@ -103,7 +103,7 @@ blues' minor 3rd, major's 7th, Mixolydian's flat 7th, Lydian's sharp 4th,
 Phrygian dominant's major 3rd.
 | double tap | Back | back to the list; on the list, to the menu |
 
-On the phone, Glaz > Menu > Scales: **Key** (C to B, A by default) and
+On the phone, monkey-glaz > Menu > Scales: **Key** (C to B, A by default) and
 **View** (two scales or one); the glasses read them when Scales starts.
 
 Playing, the hands are on the guitar, so a tilt keeps the module open as

@@ -371,7 +371,7 @@ Flashing needs no debugger and no disassembly:
 
 ### Step 2, in practice
 
-**From the Glaz app** (Glasses > Firmware): pick a package, Install. It
+**From the monkey-glaz app** (Glasses > Firmware): pick a package, Install. It
 offers the three newest official releases and our own build of
 `glaz/stable` (plus a feature branch's, when one is being tried), the zips that
 `flutter-glaz/tool/fetch_firmware.sh` puts in `flutter-glaz/assets/firmware/`.

@@ -19,8 +19,8 @@ VERSION = re.search(r"VERSION\s*=\s*'([^']+)'", SOURCE).group(1)
 # Frame's lines; Halo's round screen holds 14, 13 and 11 characters on
 # its text rows, so its part (about.halo.lua) lays them out to fit whole
 LINES = {
-    "frame": ["monkey-glaz", f"version {VERSION}", "by Anton Vasiljev"],
-    "halo": ["monkey-glaz", f"v{VERSION}", "by Vasiljev"],
+    "frame": ["monkey-glaz", f"version {VERSION}", "by Derrick Welch"],
+    "halo": ["monkey-glaz", f"v{VERSION}", "by Welch"],
 }
 
 INFO_TIMEOUT = 5       # glaz.lua: seconds an 'info' module stays on screen
@@ -45,7 +45,7 @@ def walk_to_about(glasses):
             break
         glasses.tilt(1)
     glasses.tap(1)
-    assert "Glaz > Info" in glasses.screen_text()
+    assert "monkey-glaz > Info" in glasses.screen_text()
     for _ in range(10):
         if "> About" in glasses.screen_text():
             break
@@ -128,7 +128,7 @@ def test_a_double_tap_goes_back_to_the_info_menu(glasses):
     glasses.tap(2)
     text = glasses.screen_text()
     assert gone(glasses)
-    assert "Glaz > Info" in text and "> About" in text
+    assert "monkey-glaz > Info" in text and "> About" in text
     assert glasses.sent(APP_STOP)
     assert not glasses.sent(APP_BACKGROUND)
     glasses.assert_ok()
@@ -143,7 +143,7 @@ def test_the_phones_double_tap_goes_back_to_the_info_menu(glasses):
     glasses.remote(1, 2)                         # two: back
     text = glasses.screen_text()
     assert gone(glasses)
-    assert "Glaz > Info" in text and "> About" in text   # the cursor on it
+    assert "monkey-glaz > Info" in text and "> About" in text   # the cursor on it
     assert glasses.sent(APP_STOP) and glasses.sent(MENU_OPEN)
     glasses.assert_ok()
 
@@ -220,12 +220,12 @@ def test_frame_draws_it_left_aligned_in_white_under_the_bar(frame):
 
 def test_halo_shows_every_line_whole_on_the_round_screen(halo):
     halo.open_app("about")
-    assert "Glaz > Info > About" in halo.screen_text()   # the breadcrumb
+    assert "monkey-glaz > Info > About" in halo.screen_text()   # the breadcrumb
     # glaz.halo.lua, D.fit: what the three text rows hold
     for line, room in zip(LINES["halo"], (14, 13, 11)):
         assert len(line) <= room, line
     assert VERSION in halo.screen_text()          # not cut to '0.41.'
-    assert "Vasiljev" in halo.screen_text()
+    assert "Welch" in halo.screen_text()
     halo.assert_ok()
 
 
@@ -264,7 +264,7 @@ def test_the_remotes_menu_button_opens_the_menu(glasses):
     glasses.remote(1, 3, settle=1.0)             # Menu: three taps
     assert gone(glasses)
     assert glasses.sent(APP_STOP) and glasses.sent(MENU_OPEN)
-    assert "Glaz > Info" in glasses.screen_text()
+    assert "monkey-glaz > Info" in glasses.screen_text()
     glasses.assert_ok()
 
 

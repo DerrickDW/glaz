@@ -28,7 +28,7 @@ Firmware is an `info` module, the default kind
 `frame.FIRMWARE_VERSION`, for example `v25.080.0838`, read again on each
 opening; the app clears the screen after `INFO_TIMEOUT`, 5 s.
 
-- **Opening it.** Glaz > Info > Firmware, a tap on the blank screen when
+- **Opening it.** monkey-glaz > Info > Firmware, a tap on the blank screen when
   it was the last app, or the phone's `APP_OPEN` (the Menu tab). An
   argument from the phone is ignored.
 - **Input.** A single tap, a tilt and the remote's arrows leave it on

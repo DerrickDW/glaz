@@ -70,7 +70,7 @@ the top bar shows it (`_M.rec`). The sound is Recorder's streaming:
 packets, each let go of as it is sent (`collectgarbage('step')`, as
 Recorder's: two seconds of sound is 32 KB); there is no `AUDIO_END`, the
 sound has no end, only cuts. 8 kHz,
-16-bit unless Glaz > Menu > Factchecker says 8. While listening `busy()`
+16-bit unless monkey-glaz > Menu > Factchecker says 8. While listening `busy()`
 is true, so `APP_TIMEOUT` (60 s without input) does not close it. The
 link lost stops the microphone (`no phone`); back, it listens again and
 asks for the list.
@@ -104,8 +104,8 @@ tools: the wearer is waiting -- then checks each, in parallel, on the
 web, taking up to 5 minutes; it keeps the sessions with their sources. All of it, with the wire
 format, is in [PROTOCOL.md, Factchecker](../../docs/PROTOCOL.md#factchecker).
 
-**Settings** (Glaz > Menu > Factchecker, on the phone): `bits` (8 or 16).
-The agent is the AI agent service's (Glaz > More > Services), which
+**Settings** (monkey-glaz > Menu > Factchecker, on the phone): `bits` (8 or 16).
+The agent is the AI agent service's (monkey-glaz > More > Services), which
 Assistant shares; the page links to it. The language is the Assistant's.
 
 ## Files

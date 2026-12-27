@@ -117,8 +117,7 @@ Future<List<LuaFile>> luaFiles(
 
   // camera.min is Frame's capture library; Halo uses glaz_cam (its part).
   // Shipping camera.min to Halo burns ~3 KB of a 128 KB LittleFS for nothing.
-  bool libOk(String stem) =>
-      model != GlassesModel.halo || stem != 'camera.min';
+  bool libOk(String stem) => model != GlassesModel.halo || stem != 'camera.min';
 
   return [
     ...await under('lib', libOk),
@@ -712,11 +711,11 @@ class HaloRoomEstimate {
 
 /// Preflight size for Halo (no `frame.file.space()` on the glasses).
 HaloRoomEstimate estimateHaloRoom(List<LuaFile> files) => HaloRoomEstimate(
-      needBytes: haloBlocksFor(files) + 2 * haloFileBlock, // sums + spare
-      usableBytes: haloUsableBytes,
-      totalBytes: haloLfsBytes,
-      files: files.length,
-    );
+  needBytes: haloBlocksFor(files) + 2 * haloFileBlock, // sums + spare
+  usableBytes: haloUsableBytes,
+  totalBytes: haloLfsBytes,
+  files: files.length,
+);
 
 /// Throws when the full Halo upload (not only the delta) would not fit
 /// `/lfs`. Call before stopping the app so a too-big Menu never leaves
@@ -731,7 +730,7 @@ void ensureHaloRoom(List<LuaFile> files) {
     '${est.needBytes ~/ 1024} KB and LittleFS is only '
     '${est.totalBytes ~/ 1024} KB '
     '(keep ~${est.usableBytes ~/ 1024} KB free). '
-    'In Glaz > Menu switch off large apps (Assistant, Factchecker, '
+    'In monkey-glaz > Menu switch off large apps (Assistant, Factchecker, '
     'Translate, Camera, Time series), Upload again, then turn a few back '
     'on. If the glasses already look full or hung: hold the temple button '
     'while plugging the charger for 10+ s until the LED blinks once a '

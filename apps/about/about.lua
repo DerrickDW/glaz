@@ -12,8 +12,8 @@ local _M = {}
 _M.label = 'About'
 
 local NAME    = 'monkey-glaz'
-local VERSION = '0.48.0'
-local AUTHOR  = 'Anton Vasiljev'
+local VERSION = '0.49.0'
+local AUTHOR  = 'Derrick Welch'
 
 function _M.run()
   if D.lines then return D.lines(NAME, VERSION, AUTHOR) end

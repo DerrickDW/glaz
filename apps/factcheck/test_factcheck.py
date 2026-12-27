@@ -445,7 +445,7 @@ def test_a_double_tap_from_the_list_leaves_and_tells_the_phone(frame):
     assert facts(0) in frame.sent()
     assert not frame.sent(REC_DROP)            # that is the Assistant's
     assert not frame.emu._mic_on
-    assert "Glaz > Apps" in frame.screen_text()
+    assert "monkey-glaz > Apps" in frame.screen_text()
     frame.assert_ok()
 
 

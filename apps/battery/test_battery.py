@@ -141,7 +141,7 @@ def test_a_double_tap_goes_back_to_sensors(glasses):
     glasses.clear_sent()
     glasses.tap(2)
     text = glasses.screen_text()
-    assert "Glaz > Sensors" in text and "> Battery" in text
+    assert "monkey-glaz > Sensors" in text and "> Battery" in text
     assert "37%" not in text                     # the top bar's 85% stays
     assert glasses.sent(APP_STOP)
     assert glasses.sent(MENU_OPEN)
@@ -154,7 +154,7 @@ def test_opened_by_the_phone_its_path_follows(glasses):
     glasses.open_app("battery")
     assert glasses.sent(MENU_LEVEL)
     glasses.tap(2)
-    assert "Glaz > Sensors" in glasses.screen_text()
+    assert "monkey-glaz > Sensors" in glasses.screen_text()
     glasses.assert_ok()
 
 
@@ -233,7 +233,7 @@ def test_the_remote_double_tap_goes_back_to_sensors(glasses):
     glasses.clear_sent()
     glasses.remote(1, 2)                         # two taps from the phone
     text = glasses.screen_text()
-    assert "Glaz > Sensors" in text and "37%" not in text
+    assert "monkey-glaz > Sensors" in text and "37%" not in text
     assert glasses.sent(APP_STOP)
     glasses.assert_ok()
 
@@ -242,7 +242,7 @@ def test_the_sensors_menu_with_battery(glasses):
     glasses.tap(2)
     glasses.tilt(1)
     glasses.tap(1)
-    assert "Glaz > Sensors" in glasses.screen_text()
+    assert "monkey-glaz > Sensors" in glasses.screen_text()
     glasses.screenshot("battery-menu")
     glasses.assert_ok()
 

@@ -133,7 +133,7 @@ class _Heading extends StatelessWidget {
 
 /// Makes a key on the phone and copies its public half.
 Future<void> _newKey(BuildContext context, TermHosts hosts) async {
-  final key = await hosts.generateKey('glaz-${TermHosts.newId()}');
+  final key = await hosts.generateKey('monkey-glaz-${TermHosts.newId()}');
   if (context.mounted) await _copyPublic(context, hosts, key);
 }
 

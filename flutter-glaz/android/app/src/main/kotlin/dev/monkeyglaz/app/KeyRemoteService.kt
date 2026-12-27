@@ -15,11 +15,11 @@ import android.view.accessibility.AccessibilityEvent
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * The keyboard remote while Glaz is not on screen. Android gives key events
+ * The keyboard remote while monkey-glaz is not on screen. Android gives key events
  * to the foreground app only -- except to an accessibility service that
  * asks to filter them (res/xml/key_remote.xml), once the user turns it on.
  *
- * With Glaz on screen the keys go their usual way, to Flutter
+ * With monkey-glaz on screen the keys go their usual way, to Flutter
  * (lib/services/keys.dart). Otherwise the ones Dart takes ([taken], set
  * while the glasses are connected) go to it on "glaz/keys" and are kept
  * from the app in front; the rest pass.
@@ -28,7 +28,7 @@ import io.flutter.plugin.common.MethodChannel
  * like a finger, as a pointer (MOUSE | STYLUS), and its long presses are
  * volume keys. While Dart takes keys and a ring is attached, the service
  * listens to those pointer sources (Android 14 and later): every motion
- * from them comes here instead of to the apps, Glaz's own screen too, and
+ * from them comes here instead of to the apps, monkey-glaz's own screen too, and
  * the ring's goes to Dart as "ring" (lib/services/ring.dart), with its
  * volume keys. Any other mouse is lost meanwhile, so the sources are on
  * only while a ring is there.
@@ -41,7 +41,7 @@ class KeyRemoteService : AccessibilityService(), InputManager.InputDeviceListene
         /** The bound service, for [taken] to reach. */
         private var instance: KeyRemoteService? = null
 
-        /** Glaz is on screen: MainActivity between onResume and onPause. */
+        /** monkey-glaz is on screen: MainActivity between onResume and onPause. */
         var foreground = false
 
         /** To the Dart side; null without a Flutter engine. */

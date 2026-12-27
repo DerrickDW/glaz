@@ -21,7 +21,7 @@ powered on (`test_shows_the_uptime` in
 
 ![Halo, just powered on](screens/halo-just-on.png)
 
-Where it is picked, Glaz > Info > Uptime (`test_picked_in_info`):
+Where it is picked, monkey-glaz > Info > Uptime (`test_picked_in_info`):
 
 ![Frame, the Info menu](screens/frame-menu.png)
 
@@ -33,13 +33,13 @@ its text once, and the app clears the screen after `INFO_TIMEOUT`, 5 s.
 The code is [uptime.lua](uptime.lua), a few lines.
 
 - **The value.** `frame.time.utc()`, cut to whole seconds, as
-  `Hh MMm SSs`: minutes and hours carried over, no days. glaz never sets
+  `Hh MMm SSs`: minutes and hours carried over, no days. monkey-glaz never sets
   this clock (the time in the top bar comes from the phone), so on Frame
   it counts from power-on, and the phone's clock changes nothing. Waking
   from deep sleep is a reset on Frame, so it starts again from zero.
 - **It does not count on screen.** The value is taken when it opens; a
   tap on the blank screen after it went brings it back, counted again.
-- **Opening it.** Glaz > Info > Uptime, a tap on the blank screen when it
+- **Opening it.** monkey-glaz > Info > Uptime, a tap on the blank screen when it
   was the last app, or the phone's `APP_OPEN` (the Menu tab). An argument
   from the phone is ignored.
 - **Input.** A single tap, a tilt and Halo's button change nothing and do

@@ -58,7 +58,7 @@ class _PixelLogoState extends State<PixelLogo> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'glaz logo: a wide-open eye',
+      label: 'monkey-glaz logo: a wide-open eye',
       image: true,
       child: GestureDetector(
         onTap: () => _twitch.forward(from: 0),

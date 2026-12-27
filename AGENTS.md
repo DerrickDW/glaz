@@ -12,11 +12,18 @@ It is a fork of [glaz](https://github.com/antono/glaz) (BSD-3-Clause:
 [LICENSE](LICENSE), credits in [NOTICE](NOTICE)). The license forbids
 using glaz's author's name to promote the fork: say "based on glaz", no
 more. The code keeps glaz's internal names, and they stay: `glaz/`,
-`glaz.lua`, `glaz_boot.lua`, `D.*`, the Dart package `glaz`, the menu's
-`Glaz` root, `flutter-glaz/`. The user-facing name is `monkey-glaz`: the
-splash, Info > About, the phone app's title and label, and its Android
-id `dev.monkeyglaz.app` (Kotlin package `dev.monkeyglaz.app`), so it
-installs next to upstream glaz, not over it.
+`glaz.lua`, `glaz_boot.lua`, `D.*`, the Dart package `glaz`, the
+MethodChannels (`glaz/keys`, ...), the glaz service of the Flipper,
+`flutter-glaz/`, `flipper-glaz/`. So does the extended Frame firmware's
+name (`glaz/stable`, `-glaz` versions, "the glaz firmware"), which is
+upstream's. Everything a user sees says `monkey-glaz`: the splash, the
+menu's root crumb, Info > About (by Derrick Welch), the phone app's
+title, labels, notifications and hints, the shared `Pictures/monkey-glaz`
+and `Recordings/monkey-glaz` folders, the app id `dev.monkeyglaz.app`
+on Android, Linux, iOS and macOS (so it installs next to upstream glaz,
+not over it), the Linux binary and desktop entry, the release assets,
+and the Flipper app (its Bluetooth name is `MGlaz`: an advertisement
+has no room for more).
 
 ## Docs
 
@@ -34,15 +41,16 @@ installs next to upstream glaz, not over it.
 - [`docs/HERMES.md`](docs/HERMES.md) — connecting the Assistant to Hermes
   Agent: its API server, and Tailscale serve, tailnet HTTP or funnel.
 - [`docs/REMOTE.md`](docs/REMOTE.md) — a Bluetooth keyboard, a JX-05 ring or Flipper
-  Zero as a remote for the glasses, through the phone; the Flipper's Glaz
-  app, paired in glaz, which Android wakes when the Flipper comes near.
+  Zero as a remote for the glasses, through the phone; the Flipper's
+  monkey-glaz app, paired in monkey-glaz, which Android wakes when the
+  Flipper comes near.
 - [`docs/SCALES.md`](docs/SCALES.md) — Scales, guitar scales on the
   fretboard: two at once, the boxes, the colours, the input.
 - [`docs/FLIPPER.md`](docs/FLIPPER.md) — a Flipper Zero's screen on the
   glasses: the Flipper's RPC over Bluetooth, and how the phone passes it on.
 - [`docs/HALO.md`](docs/HALO.md) — Brilliant Labs Halo: hardware,
   Bluetooth, its Lua next to Frame's, firmware and recovery; told apart by
-  its name (`lib/frame/model.dart`); what of glaz runs on it.
+  its name (`lib/frame/model.dart`); what of monkey-glaz runs on it.
 - [`docs/TESTING.md`](docs/TESTING.md) — the emulators of Frame and Halo,
   the tests of every app on them, screenshots for the docs, CI.
 - [`docs/DEVICES.md`](docs/DEVICES.md) — more than one kind of glasses:

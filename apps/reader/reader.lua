@@ -10,7 +10,7 @@
 --                  paused: back / on by a sentence
 --   double tap  -- back; the phone keeps the place
 --
--- The text lives on the phone (Glaz > Menu > Reader), which also keeps the
+-- The text lives on the phone (monkey-glaz > Menu > Reader), which also keeps the
 -- place in it. The glasses hold only a few dozen words: they ask for the
 -- next BATCH with TEXT_GET when fewer than LOW are left, and the phone
 -- answers through remote(arg):
@@ -19,7 +19,7 @@
 --         words from number <from> (0-based), one space between them, of
 --         text number <text> (1..255), <total> words long. A <text> other
 --         than the one held: the phone reads another text now (its
---         library, Glaz > Menu > Reader), from that text's place.
+--         library, monkey-glaz > Menu > Reader), from that text's place.
 --   'new' -- start again from the phone's place: Read on glasses
 --
 -- The phone has already kept to what the font has and cut long words into
@@ -36,7 +36,7 @@ local TEXT_GET = 0x0A     -- '>I4I4BI2B': place, from, count, wpm, text;
                           -- the speed
 local RESUME   = 0xFFFFFFFF  -- from: wherever the phone says the place is
 
-local WPM      = 300      -- default; Glaz > Menu > Reader
+local WPM      = 300      -- default; monkey-glaz > Menu > Reader
 local WPM_MIN  = 100
 local WPM_MAX  = 800
 local WPM_STEP = 25
@@ -391,7 +391,7 @@ function _M.draw()
 
   -- the speed, always; what state it is in; how far through
   frame.display.text(wpm .. ' wpm', LEFT_X, INFO_Y, { color = 'SKYBLUE' })
-  local status = note == 'no text' and 'text: Glaz > Menu'
+  local status = note == 'no text' and 'text: on the phone'
                  or note == 'no phone' and 'tap to retry'
                  or (total and total > 0 and pos + 1 >= total and not playing)
                     and 'the end'

@@ -122,7 +122,7 @@ def test_south_and_west_are_negative(glasses):
 
 def test_refused_the_position_it_goes_by_the_ip(glasses):
     opened(glasses)
-    place(glasses, 0, 0, status=1)            # not allowed: Glaz > Menu
+    place(glasses, 0, 0, status=1)            # not allowed: monkey-glaz > Menu
     assert url(glasses) == BY_IP
     answer(glasses, SUNNY)
     text = glasses.screen_text()
@@ -236,7 +236,7 @@ def test_a_new_setting_counts_from_the_next_fetch(glasses):
 def test_not_allowed_the_internet_it_says_so(glasses):
     settings(glasses, {"weather.city": "Berlin"})
     opened(glasses)
-    answer(glasses, "not allowed: Glaz > Menu", status=403)
+    answer(glasses, "not allowed: monkey-glaz > Menu", status=403)
     text = glasses.screen_text()
     assert "error 403" in text
     assert "not allowed" in text

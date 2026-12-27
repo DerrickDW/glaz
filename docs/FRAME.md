@@ -53,7 +53,7 @@ Run anything with `.venv/bin/python <file>.py`.
 
 ## Quick connect
 
-**Glasses connected to the phone?** Leave them there: the Glaz app's Lua
+**Glasses connected to the phone?** Leave them there: the monkey-glaz app's Lua
 console runs Lua inside the app on the glasses, and with *Open to a
 computer* on, a laptop reaches it over adb
 ([`scripts/phone_lua.py`](../scripts/phone_lua.py), docs/PROTOCOL.md, "Lua
@@ -243,7 +243,7 @@ Everything below follows from that.
       66 KB, without it 19 KB.
     - All fifteen modules stayed loaded: 70 KB, more than the app.
 
-    The Glaz app's Upload now minifies every file (comments and indentation
+    The monkey-glaz app's Upload now minifies every file (comments and indentation
     out, line breaks kept: `flutter-glaz/lib/frame/lua_min.dart`), then has
     the glasses compile each one to bytecode without debug information while
     their memory is free (`glaz_compile` in `upload.dart`, since dropped:

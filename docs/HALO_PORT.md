@@ -1,6 +1,6 @@
 # Halo app port (branch `halo-apps`)
 
-What changed so more of glaz runs on Brilliant Labs Halo, while **Frame
+What changed so more of monkey-glaz runs on Brilliant Labs Halo, while **Frame
 keeps working the same way**. Physical Frame was not available for this
 branch; Frame is covered by the existing emulator tests (`pytest` /
 `frame` fixture) and by keeping every Frame path in `*.frame.lua`.
@@ -25,7 +25,7 @@ call into `D`, not adding a runtime "if Halo" branch.
 
 | App | Halo part | Why it works on Halo | Frame |
 | --- | --- | --- | --- |
-| Sleep | short-line `sleep.halo.lua` | Sleep asks glaz to deep-sleep; shell `D.sleep()` is already `standby()` on Halo / `sleep()` on Frame. | Same shared Lua; Frame part empty as before. |
+| Sleep | short-line `sleep.halo.lua` | Sleep asks monkey-glaz to deep-sleep; shell `D.sleep()` is already `standby()` on Halo / `sleep()` on Frame. | Same shared Lua; Frame part empty as before. |
 | Notifications | empty `notifications.halo.lua` | List/open uses Bluetooth + phone protocol only; five rows match Halo's layout. | Unchanged. |
 | Tilt | empty `tilt.halo.lua` | `frame.imu.direction()` exists on both; UI is plain status text. | Unchanged. |
 | Brightness | `brightness.halo.lua` | Shared picker calls `D.set_brightness` / `D.get_level`; both parts use `set_brightness(-2..2)`. | Same contract in `brightness.frame.lua` (was empty; now holds the Frame display calls so shared Lua stays device-free). |
@@ -46,7 +46,7 @@ call into `D`, not adding a runtime "if Halo" branch.
 
 ### Weather (already on Halo)
 
-Weather already had an empty Halo part. A "permission" failure on hardware is almost always phone-side: enable **Network** and allow **Weather** under Glaz > Menu (host returns HTTP 403 `not allowed: Glaz > Menu` otherwise). Not a glasses API gap.
+Weather already had an empty Halo part. A "permission" failure on hardware is almost always phone-side: enable **Network** and allow **Weather** under monkey-glaz > Menu (host returns HTTP 403 `not allowed: monkey-glaz > Menu` otherwise). Not a glasses API gap.
 
 ## Still Frame-only (next waves)
 
@@ -98,6 +98,6 @@ reboot into the app.
    reset; bonds go too — forget Halo in phone Bluetooth, re-pair).
 2. **Restart only** (no erase): same hold, but release within 10 s.
 3. Rebuild the phone app (Upload dialog shows Halo KB preflight and
-   blocks Upload when over budget), then in **Glaz > Menu** switch off
+   blocks Upload when over budget), then in **monkey-glaz > Menu** switch off
    large apps first (Assistant, Factchecker, Translate at least), Upload
    a slim set, then turn modules back on a few at a time and Upload again.

@@ -27,7 +27,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.UUID
 
 /**
- * "glaz/companion": the Flipper's Glaz app paired through Android's
+ * "glaz/companion": the Flipper's monkey-glaz app paired through Android's
  * Companion Device Manager (lib/flipper/companion.dart). The chooser
  * lists only what advertises the glaz service, and needs no location
  * permission; the association it leaves keeps the Flipper's address.

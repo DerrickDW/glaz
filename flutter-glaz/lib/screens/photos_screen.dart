@@ -89,7 +89,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
                       title: 'Show older photos',
                       why:
                           'Photos from an earlier install of the app stay in '
-                          'Pictures/Glaz. Allow access to see them here too.',
+                          'Pictures/monkey-glaz. Allow access to see them here too.',
                       onGranted: _store.refresh,
                     ),
                   ),
@@ -143,7 +143,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
   }
 }
 
-/// Photos from an earlier install of the app stay in Pictures/Glaz, but
+/// Photos from an earlier install of the app stay in Pictures/monkey-glaz, but
 /// reading them takes the photos permission; this asks for it. Nothing is
 /// shown once it is granted, or where it does not apply.
 class _Empty extends StatelessWidget {

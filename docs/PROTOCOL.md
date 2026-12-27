@@ -223,7 +223,7 @@ Either way the error is also printed, once until it changes, as
 `Label err: file.lua:-1: ...` -- the file with no line: the phone's
 bytecode keeps no line numbers, for the memory (FRAME.md, "Known gotchas",
 11); the tests run the source and say the line -- and the phone keeps
-what the app prints in its log (Glaz > More > Log), with the link going
+what the app prints in its log (monkey-glaz > More > Log), with the link going
 up and down, Upload's steps, the assistant and the messages either way.
 
 Selecting an item still emits `MENU_SELECT` to the host, so modules and a
@@ -307,8 +307,10 @@ the module was launched from.
 
 ### Breadcrumbs
 
-The top row shows the path to what is on screen, in sky blue: `Glaz`,
-`Glaz > Settings`, and while a module runs `Glaz > Settings > Brightness`.
+The top row shows the path to what is on screen, in sky blue:
+`monkey-glaz`, `monkey-glaz > Settings`, and while a module runs
+`.. > Settings > Brightness` (the leading crumbs give way to `..` when
+the path is too long for the row).
 Submenus carry a trailing `>` in the list.
 
 The same row is the **top bar**, left to right:
@@ -345,7 +347,7 @@ While IDLE the IMU is not polled at all, which saves battery.
 
 `frame.imu.tap_callback` only increments a counter; classification happens in
 the main loop. The callback stays trivial so it cannot stall the sensor. It
-also keeps the status byte firmware glaz passes it (`nil` on stock), for
+also keeps the status byte firmware monkey-glaz passes it (`nil` on stock), for
 `on_hit`; counting and classification ignore it.
 
 Three tap constants do the work:
@@ -488,11 +490,11 @@ and the others let the host track what is on screen.
 
 ### Plain-language summary
 
-The glasses have no Internet and no phone of their own. While the Glaz app
+The glasses have no Internet and no phone of their own. While the monkey-glaz app
 on the phone is connected, it lends them both: notifications from the phone
 pop up on the glasses, and an app on the glasses can ask the phone to fetch
 a web page for it. Which apps may do that is up to the user, per app, in
-Glaz > Menu.
+monkey-glaz > Menu.
 
 ### Notifications
 
@@ -569,7 +571,7 @@ why, as text:
 
 | Status | Body | When |
 | --- | --- | --- |
-| `403` | `not allowed: Glaz > Menu` | the module has no Internet permission, or the service is off |
+| `403` | `not allowed: monkey-glaz > Menu` | the module has no Internet permission, or the service is off |
 | `400` | `bad request` | not `GET` or `POST`, or not an `http(s)` URL |
 | `0` | the error | network error, or no answer within 15 s |
 
@@ -605,7 +607,7 @@ photos/2026-10-14/2026-10-14 17-52-10/          a series, by time started
 Every name is a date and time, down to the millisecond for photos, so the
 names alone sort them and say when each was taken.
 
-On Android `photos/` is the shared `Pictures/Glaz`, so the photos outlive the
+On Android `photos/` is the shared `Pictures/monkey-glaz`, so the photos outlive the
 app and show in the phone's gallery; elsewhere it is the app's own documents
 folder (`flutter-glaz/lib/services/photo_dir.dart`).
 
@@ -636,7 +638,7 @@ y 134..282: about half its width and a third of its height. No frame round
 the photo fits on the display, so Camera draws a cross where the photo's
 centre is instead: (261, 327) of 640 x 400, left of the display's centre
 and below it -- the camera sits on the bridge, the display before the
-right eye. Glaz > Menu > Camera moves it (`aim_x`, `aim_y`); being apart
+right eye. monkey-glaz > Menu > Camera moves it (`aim_x`, `aim_y`); being apart
 from the eye, the camera puts far things a little elsewhere than near
 ones.
 
@@ -663,7 +665,7 @@ end, or when the glasses disconnect:
 recordings/2026-10-15/2026-10-15 13-07-01.wav   by time started
 ```
 
-On Android `recordings/` is the shared `Recordings/Glaz`. The Voice tab lists
+On Android `recordings/` is the shared `Recordings/monkey-glaz`. The Voice tab lists
 them by day and plays them.
 
 A recording's transcript is **inside its WAV**, after the samples: a
@@ -721,18 +723,18 @@ the chats, and from them out of Assistant; either drops the question: the glasse
 end of the sound, and the phone asks nothing, or throws away the answer
 if it already asked. The glasses stop on their own
 only after 120 s. The sound streams as Recorder's does, 16-bit unless
-Glaz > Menu > Assistant says 8 (8-bit was misheard), but `REC_START` has a
+monkey-glaz > Menu > Assistant says 8 (8-bit was misheard), but `REC_START` has a
 fourth byte, `1`, and the phone does not save it as a recording. What the
 link did not take shows as `lost N KB` while listening.
 
 The phone (`flutter-glaz/lib/services/assistant.dart`) transcribes it as it
-comes, with ML Kit as for recordings but in a language of its own (Glaz >
+comes, with ML Kit as for recordings but in a language of its own (monkey-glaz >
 Menu > Assistant; the recordings' until one is picked), and asks the AI agent: any server with
 the OpenAI chat completions API -- Hermes Agent's API server on the user's
-tailnet, model `hermes-agent` -- set in Glaz > More > Services, AI agent,
+tailnet, model `hermes-agent` -- set in monkey-glaz > More > Services, AI agent,
 which Factchecker asks too; switched off there, neither asks. The phone
 keeps the chats, the newest 50, in its own folder (`assistant/chats.json`)
-and lists them under Glaz > Menu > Assistant, Chats; a tap opens one to
+and lists them under monkey-glaz > Menu > Assistant, Chats; a tap opens one to
 read and to go on with in writing, and the glasses' next question goes to
 it too. The glasses list them as well (below). The agent is sent the last six questions and answers of a chat; a
 question after ten minutes of silence, without a chat picked, starts a new
@@ -746,7 +748,7 @@ commands in the answer, each on a line of its own:
 | --- | --- |
 | `@open weather` | `APP_OPEN` (`0x2F`): the app on screen |
 | `@notify text` | `NOTIFY` from "Assistant" |
-| `@set weather.city=Minsk` | a module's setting, as in Glaz > Menu: only the settings it has, a choice only to one of its options |
+| `@set weather.city=Minsk` | a module's setting, as in monkey-glaz > Menu: only the settings it has, a choice only to one of its options |
 | `@press ok` | `INPUT`: `ok`, `back`, `menu`, `left`, `right` |
 
 Other commands bring the agent something instead -- tool calls, made in
@@ -758,14 +760,14 @@ rounds a question; after that its last answer is what is shown.
 | Query | Brings |
 | --- | --- |
 | `@photo` | a photo from the glasses now, as the Remote's photo button takes it (`PHOTO_TAKE`; Camera's size and quality, saved in Photos) |
-| `@photos [day]` | the photos in Glaz, newest first, 20 at most: name and time; `day` is `today`, `yesterday` or `2026-10-17` |
+| `@photos [day]` | the photos in monkey-glaz, newest first, 20 at most: name and time; `day` is `today`, `yesterday` or `2026-10-17` |
 | `@getphoto name` | one of them |
 | `@recordings [day]` | the recordings, with their length and the start of the transcript |
 | `@transcript name` | a recording's whole transcript, transcribed first if it was not |
 
 Photos go upright: the phone turns them as their Exif says, which models do
 not read (`withOrientation`). The conversation keeps the text of the
-results, not the photos. Glaz > Menu > Assistant, Photos and recordings,
+results, not the photos. monkey-glaz > Menu > Assistant, Photos and recordings,
 takes all of this away from the agent, prompt included.
 
 The system prompt describes all the commands, with the installed apps,
@@ -821,7 +823,7 @@ says nothing unless that is wired, USB or hearing-aid headphones, or a
 Bluetooth device whose class says headphones or a headset -- never the
 phone's loudspeaker, a Bluetooth speaker or a car. Headphones gone mid-
 sentence (`ACTION_AUDIO_BECOMING_NOISY`) stop it; so do a new question and
-a drop. Glaz > Menu > Assistant, Read answers aloud, turns it off: then
+a drop. monkey-glaz > Menu > Assistant, Read answers aloud, turns it off: then
 the glasses' screen only (`android/.../Voice.kt`).
 
 `APP_OPEN` brings Assistant back to the screen for the answer even if the
@@ -833,7 +835,7 @@ again in between is dropped.
 Factchecker (`apps/factcheck/factcheck.lua`, [its README](../apps/factcheck/README.md))
 checks the facts in a conversation. It listens from the moment it opens:
 `REC_START` with a fourth byte `4`, then `AUDIO` packets as Recorder's,
-16-bit unless Glaz > Menu > Factchecker says 8, and never an `AUDIO_END`:
+16-bit unless monkey-glaz > Menu > Factchecker says 8, and never an `AUDIO_END`:
 the sound has no end, only cuts. It stops when the wearer leaves, the
 link goes (back, it listens again), or after 30 minutes.
 
@@ -955,7 +957,7 @@ code, op, sess, from, count. `sess` is the log session the glasses hold, 1 to 25
 
 The sound is Recorder's: `REC_START` `[0x1F, bits, 8, 2]` -- the fourth
 byte `2` is Translate -- then `0x05` chunks, `0x06` at a pause. `bits`
-is Glaz > Menu > Translate's Quality, 16 unless 8. The glasses never send
+is monkey-glaz > Menu > Translate's Quality, 16 unless 8. The glasses never send
 `REC_DROP` from Translate: the Assistant takes it as its own and stops
 its voice. Entering Voice sends `TRANSLATE [2, sess, 0, 4]` and then
 `REC_START`; a pause sends `0x06`, and what was heard still arrives,
@@ -1029,7 +1031,7 @@ has stopped, and the background module runs on. `start()` sends nothing
 and ignores `info.arg`; the module asks only on the wearer's gestures and from
 `tick()`.
 
-**Settings** (Glaz > Menu > Translate):
+**Settings** (monkey-glaz > Menu > Translate):
 
 | Key | Default | Is |
 | --- | --- | --- |
@@ -1087,14 +1089,14 @@ note stays, grey.
 
 The glasses only draw; the phone (`flutter-glaz/lib/services/tuner.dart`)
 hears and finds the pitch (YIN), from one of two microphones, the module's
-setting `mic` (Glaz > Menu > Tuner):
+setting `mic` (monkey-glaz > Menu > Tuner):
 
 - `phone` (the default): the phone's own, 16 kHz, through `Tuner.kt`
   (Android's `AudioRecord`, the unprocessed source where there is one:
   the voice processing of the usual one fights a held note). It hears
   better and costs the glasses nothing, but Android gives an app in the
-  background silence: glaz must be open on the phone, and the glasses say
-  so (`open glaz on the phone`). There is none in the Linux app.
+  background silence: monkey-glaz must be open on the phone, and the glasses say
+  so (`open the app on the phone`). There is none in the Linux app.
 - `glasses`: the glasses stream their microphone as Recorder does, 16 bit
   at 8 kHz, `REC_START`'s `for` = `3`.
 
@@ -1118,7 +1120,7 @@ tunings live only in the module.
 
 Reader (`apps/reader/reader.lua`) is a speed reader (RSVP): one word at a
 time, at a speed in words a minute that is always on screen. The texts
-live on the phone, in a library (Glaz > Menu > Reader: add by pasting or
+live on the phone, in a library (monkey-glaz > Menu > Reader: add by pasting or
 typing, open to read through, rename, delete), each with its own place;
 one of them is marked as the one the glasses read. The glasses hold a few
 dozen words and ask for more as they go, so a book costs them no more
@@ -1207,12 +1209,12 @@ preformatted text. The glasses cannot open a socket, so the phone fetches
 way back, and cuts the page into lines that fit the screen. The glasses
 hold a few dozen lines and ask for others as they scroll.
 
-The home page is the bookmarks, set on the phone (Glaz > Menu > Gemini);
+The home page is the bookmarks, set on the phone (monkey-glaz > Menu > Gemini);
 until the user sets their own, those Geopard (the GNOME Gemini browser)
 comes with: the Gemini project and the Antenna aggregator. Every other
 page starts with `< back` and where it is, and ends with `< back` and
 `home`. Fetching needs the Internet permission like any module's
-(Glaz > Menu > Gemini); without it a page says so. Any server
+(monkey-glaz > Menu > Gemini); without it a page says so. Any server
 certificate is taken: Gemini servers sign their own.
 
 `GEM_GET` (`0x0D`) is 6 bytes after the code, `>BBI2I2`: op, page, n,
@@ -1298,7 +1300,7 @@ idle with no host, but only once the link has been down `LINK_GRACE`, 60
 s. Before, a two-second drop with a blank screen put them to sleep, and
 only a tap brought them back.
 
-**What to look at.** The phone: Glaz > Connection details (state, up or
+**What to look at.** The phone: monkey-glaz > Connection details (state, up or
 down for how long, links and drops, the last drop's reason, the attempt,
 when the glasses last spoke, signal, MTU, packets data.lua never
 answered) and the log (More > Log, kind `link`): every attempt, every drop
@@ -1321,7 +1323,7 @@ local fix, why = _M.host.location(id)   -- nil, nil while pending
 
 On the wire `LOCATION_GET` (`0x1C`) is `[0x1C, id, module]`, the module's
 file name, which the phone checks the permission against: Location access on
-the module's page in Glaz > Menu, and the Location service in Services. The
+the module's page in monkey-glaz > Menu, and the Location service in Services. The
 phone answers one `LOCATION` (`0x28`), 14 bytes big-endian:
 
 | Bytes | Field |
@@ -1346,7 +1348,7 @@ Internet address.
 
 ### Files
 
-The phone can look at the files on the glasses while their app runs (Glaz >
+The phone can look at the files on the glasses while their app runs (monkey-glaz >
 Glasses > Files) -- the REPL is blocked then, so `glaz.lua` answers:
 
 - `FILES_GET` (`0x29`), `[id]` and a path, `''` for the root, is answered
@@ -1371,7 +1373,7 @@ a file goes out, so a file stops at `FILE_MAX` (64 KB) with a
 
 ### Lua console
 
-The phone can run Lua on the glasses while their app runs (Glaz > More >
+The phone can run Lua on the glasses while their app runs (monkey-glaz > More >
 Lua console) -- the REPL is blocked then, so `glaz.lua` runs it, in
 `glaz/glaz_lua.lua`, loaded for the request:
 
@@ -1430,7 +1432,7 @@ the glasses draw it with `frame.display.mono`, 28 normal, in the visible
 - Closed, the module keeps nothing; the phone keeps the shell 15 minutes,
   so opening it again goes on where it was. Without a tap or a key for 10
   minutes the module closes: `top` redraws by itself.
-- Hosts and keys are in glaz > Menu > Apps > Terminal. Keys and passwords are kept
+- Hosts and keys are in monkey-glaz > Menu > Apps > Terminal. Keys and passwords are kept
   in Android's keystore (`flutter_secure_storage`), the rest in the
   settings; a key can be made on the phone (ed25519) and only its public
   half copied out. A host's key is kept the first time and checked after:
@@ -1438,7 +1440,7 @@ the glasses draw it with `frame.display.mono`, 28 normal, in the visible
 
 ### Remote
 
-The phone has a remote for the glasses (Glaz > Remote): arrows, OK, Back
+The phone has a remote for the glasses (monkey-glaz > Remote): arrows, OK, Back
 and Menu. Each press is one `INPUT` (`0x2B`), and the glasses take it as the
 wearer's own gesture, through the same code:
 
@@ -1469,11 +1471,11 @@ on every connect while the tab is open. The glasses drop it themselves the
 moment Bluetooth goes, so a lost phone never leaves them deaf; and it is a
 lease: the phone sends it again every 15 s, and with none for 40 s
 (`HANDS_OFF_LEASE`) the glasses drop it too -- a phone whose app froze with
-the link still up. The user can turn it off: Glaz > More > Settings, Glasses
+the link still up. The user can turn it off: monkey-glaz > More > Settings, Glasses
 gestures off.
 
 **While a keyboard remote is attached** to the phone the phone sends
-`HANDS_OFF` `[2]`, whatever tab is open, with Glaz on screen or, with the
+`HANDS_OFF` `[2]`, whatever tab is open, with monkey-glaz on screen or, with the
 background service on, behind another app: the keyboard drives, and of the
 wearer's gestures only the triple tap (sleep) is left -- not even taps on a
 blank screen. Waking from sleep is the firmware's and works as always. The
@@ -1494,30 +1496,30 @@ only with the app on screen: Android gives key events to the foreground
 app. Keynote's Back sends Backspace and then Android's Back; the second is
 dropped so it does not also close the app.
 
-**In the background** too, once the user turns on Glaz keyboard remote in
-Android's Accessibility settings (Glaz > Services has a button for it):
-`KeyRemoteService.kt` filters the keys before any app gets them. With Glaz
+**In the background** too, once the user turns on monkey-glaz keyboard remote in
+Android's Accessibility settings (monkey-glaz > Services has a button for it):
+`KeyRemoteService.kt` filters the keys before any app gets them. With monkey-glaz
 on screen it lets them through to Flutter as above; otherwise, while the
 glasses are connected and the service is on, it takes the keys listed above
 from whatever app is in front and hands them to `keys.dart` on the
 `glaz/keys` channel, which turns them into the same `INPUT`s. Keynote's
 echoed Back is dropped there too. Other keys, and all keys while the glasses
 are away, pass untouched. It needs the app alive with its Flutter engine:
-swiped away from the recent apps, Glaz stops taking keys, unless its link
+swiped away from the recent apps, monkey-glaz stops taking keys, unless its link
 service (below) keeps the engine running.
 
-**The Flipper's Glaz app is a remote too, and no keyboard**
+**The Flipper's monkey-glaz app is a remote too, and no keyboard**
 (`flipper-glaz/`, `flutter-glaz/lib/services/flipper_remote.dart`). It
 sends each press over its own Bluetooth service (flipper-glaz/README.md,
 "The link to the phone"), so Android sees no keyboard and no other app
-gets its keys; glaz turns them into the same `INPUT`s
+gets its keys; monkey-glaz turns them into the same `INPUT`s
 (`lib/flipper/presses.dart`): left `[2, 255]`, right `[2, 1]`, up
 `[3, 255]`, down `[3, 1]`, OK `[1, 1]`, OK held `[1, 3]`, Back `[1, 2]`. While it is
 connected the phone sends `HANDS_OFF` `[2]`, as for a keyboard, in the
 background too and with no accessibility service. On Android it is
 paired as a companion device (More > Services > Flipper remote > Pair
-Flipper; `Companion.kt`), and Android starts glaz when it comes near
-(`FlipperPresence.kt`): glaz runs `main()` in an engine of its own with
+Flipper; `Companion.kt`), and Android starts monkey-glaz when it comes near
+(`FlipperPresence.kt`): monkey-glaz runs `main()` in an engine of its own with
 no screen (`GlazEngine.kt`), the one the screen shows when opened, and a
 foreground service with a notification (`LinkService.kt`,
 `lib/services/hold.dart`) keeps it while the Flipper is near or
@@ -1532,7 +1534,7 @@ The main loop waits meanwhile.
 
 ### Settings
 
-Some modules have settings the user picks on the phone (Glaz > Menu, tap a
+Some modules have settings the user picks on the phone (monkey-glaz > Menu, tap a
 module): Camera's resolution and quality, Time series' starting interval,
 Weather's city and country. The phone sends **all** of them in one
 `SETTINGS_SET` (`0x27`) on every connect and shortly after each change, one

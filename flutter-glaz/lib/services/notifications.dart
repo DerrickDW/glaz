@@ -26,7 +26,7 @@ class Notice {
 /// Forwards the phone's notifications to the glasses (docs/PROTOCOL.md,
 /// "Notifications"), and keeps the last [keep] for their list (Apps >
 /// Notifications), which they read a few at a time. Android only: iOS
-/// gives apps no access to other apps' notifications. Runs while Glaz
+/// gives apps no access to other apps' notifications. Runs while monkey-glaz
 /// runs; it is not a background service yet.
 class NotificationService extends ChangeNotifier {
   NotificationService(this.link, this.settings) {
@@ -79,7 +79,7 @@ class NotificationService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Opens the system page where the user lets Glaz read notifications.
+  /// Opens the system page where the user lets monkey-glaz read notifications.
   Future<bool> requestPermission() async {
     if (!supported) return false;
     permission = await NotificationListenerService.requestPermission();
@@ -193,7 +193,7 @@ class NotificationService extends ChangeNotifier {
 
   /// Shows a sample on the glasses, to check the whole path.
   Future<void> sendTest() =>
-      send('Glaz', 'Test notification', 'Meeting in room 137 at 15:00');
+      send('monkey-glaz', 'Test notification', 'Meeting in room 137 at 15:00');
 
   /// 'app\ntitle\ntext' in UTF-8, cut to [maxBytes].
   static List<int> encode(String app, String title, String text) {

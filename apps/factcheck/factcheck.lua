@@ -51,7 +51,7 @@ local FACTS     = 0x01    -- '>BBI2I2': op, a, b
 local FOR_FACTCHECK = 4   -- REC_START's fourth byte
 
 local RATE = 8000
-local BITS = 16           -- or 8; Glaz > Menu > Factchecker
+local BITS = 16           -- or 8; monkey-glaz > Menu > Factchecker
 local MAX_LISTEN = 1800   -- s; then it pauses by itself
 local ROWS = D.ROWS       -- fact rows; the status is under them
 local RETRY = 5           -- s without an answer before asking again

@@ -89,7 +89,7 @@ class FlipperMirror extends ChangeNotifier {
     _wanted = true;
     _retry?.cancel();
     if (!settings.serviceOn('flipper')) {
-      _status('Flipper is off in glaz');
+      _status('Flipper is off in monkey-glaz');
       return;
     }
     // the glasses start blank: every row again

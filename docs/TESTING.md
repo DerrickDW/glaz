@@ -1,4 +1,4 @@
-# Testing glaz on emulated glasses
+# Testing monkey-glaz on emulated glasses
 
 ## Plain-language summary
 
@@ -13,7 +13,7 @@ docs can use.
 
 ## The emulators
 
-**Frame.** Brilliant Labs have none, so glaz has its own,
+**Frame.** Brilliant Labs have none, so monkey-glaz has its own,
 `tests/frame_emulator/`, built the way their Halo emulator is, after
 Frame's firmware (`lab-frame-codebase`, branch `glaz/main`,
 `source/application/lua_libraries/*.c`):
@@ -30,7 +30,7 @@ Frame's firmware (`lab-frame-codebase`, branch `glaz/main`,
   most 512 bytes without its break, `listdir()` with `.` and `..`,
   `space()` and running out of it (`error writing to file`).
 - `frame.imu`: the tap callback once a tap, with the status byte firmware
-  glaz passes (which side); the head's roll as the test sets it;
+  monkey-glaz passes (which side); the head's roll as the test sets it;
   `tap_config()`, `woke_by_tap()`.
 - `frame.sleep()` without an argument is deep sleep: Bluetooth gone, the
   panel off, and a tap wakes the glasses with a reset, `main.lua` run
@@ -51,20 +51,20 @@ Frame's firmware (`lab-frame-codebase`, branch `glaz/main`,
   integer representation` for an `x` of 60.5.
 - A heap as small as Frame's, below.
 
-**Memory.** Frame's Lua runs out at about 134 KB and glaz starts at
+**Memory.** Frame's Lua runs out at about 134 KB and monkey-glaz starts at
 about 98 KB, which leaves an app about 36 KB (docs/FRAME.md, "Known
 gotchas"). The emulator's Lua has a limit too, lupa's `max_memory`:
-`HEAP` in `tests/frame_emulator/__init__.py`, 246 KB. Here glaz is
+`HEAP` in `tests/frame_emulator/__init__.py`, 246 KB. Here monkey-glaz is
 source, with its debug information and not minified, and starts at about
 200 KB. An app's code costs about twice as much here as the phone's
 bytecode does there (Scales: 26 KB, 13 KB), so the limit leaves 46 KB
 above the start: about what an app has left there once its code is in
 (Scales: 20 KB here, 24 there). `test_app.py` checks that room (40 to
 52 KB) and fails when the app's start has moved: measure `HEAP` again
-then, from the `mem N KB` glaz prints at start.
+then, from the `mem N KB` monkey-glaz prints at start.
 
 The emulator cannot see the glasses' bytecode grow, so what they load is
-measured on them too. On 2026-11-04 glaz started there at 108 KB, its
+measured on them too. On 2026-11-04 monkey-glaz started there at 108 KB, its
 bytecode still with line numbers: Scales had 9 KB left and ran out of
 memory on its first screen, and every test here passed. With the phone
 holding the glasses (scripts/phone_lua.py), at the menu:
@@ -121,7 +121,7 @@ machine. A test that leaves Lua stuck outside `frame.sleep()` fails after
 
 ## The tests
 
-`tests/glasses.py` is glaz on a pair of emulated glasses:
+`tests/glasses.py` is monkey-glaz on a pair of emulated glasses:
 
 ```python
 def test_a_tap_starts_it(glasses):         # on each glasses with the app
@@ -139,7 +139,7 @@ def test_a_tap_starts_it(glasses):         # on each glasses with the app
   upload, with 32 KB left.
 - The fixtures (`tests/fixtures.py`): `frame`, `halo`, and `glasses`, which
   runs a test on each pair of glasses that has the module named by
-  `pytestmark = pytest.mark.module('name')`. Each starts glaz from
+  `pytestmark = pytest.mark.module('name')`. Each starts monkey-glaz from
   `main.lua` and sets the phone's clock: 11:37 UTC, shown as 13:37.
 - The wearer: `tap(n)`, `tilt(±1)`, `button()` (Halo).
 - The phone: `send(code, payload)` with the codes of docs/PROTOCOL.md, and

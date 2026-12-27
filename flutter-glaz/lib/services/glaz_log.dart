@@ -54,7 +54,7 @@ class LogEntry {
   }
 }
 
-/// What the app and the glasses did, for Glaz > More > Log: the last
+/// What the app and the glasses did, for monkey-glaz > More > Log: the last
 /// [keep] entries, kept in a file across restarts. Each also goes to the
 /// system log (adb logcat -s flutter) as 'glaz kind: text'.
 class GlazLog extends ChangeNotifier {

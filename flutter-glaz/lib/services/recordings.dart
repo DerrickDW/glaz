@@ -108,7 +108,7 @@ Duration wavLength(Uint8List header, int fileBytes) {
 // says that language was picked for this recording alone; it is glaz's
 // own, which other readers pass over.
 // Android lets an app read, with READ_MEDIA_AUDIO, the recordings an earlier
-// install of it left in Recordings/Glaz, but no .txt beside them: that
+// install of it left in Recordings/monkey-glaz, but no .txt beside them: that
 // folder takes sound only. Inside the sound the text goes where it goes.
 
 /// The transcript kept in [wav]; null when it has none.
@@ -291,7 +291,7 @@ class RecordingStore extends ChangeNotifier {
   final Directory root;
 
   /// Where a transcript goes when its WAV cannot take it: a recording an
-  /// earlier install left in Recordings/Glaz, which this one may read but
+  /// earlier install left in Recordings/monkey-glaz, which this one may read but
   /// not change. The app's own folder: lost with the app, but transcribing
   /// again is all it takes. Null: such a transcript is not kept.
   final Directory? notes;
