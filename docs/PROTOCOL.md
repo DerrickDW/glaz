@@ -885,44 +885,70 @@ or on, `^` in the status row while not at the end. The phone keeps the
 chat and the glasses only the four lines on screen (see [Memory on the
 glasses](#memory-on-the-glasses)): a tilt asks for the four from the new
 first row with `ASSIST` `4`, the lines still on screen staying where they
-are until those come. A window for another view than the one on screen
--- the newest lines, after the wearer went back -- is dropped and the
-one on screen asked for. Before 2026-10-29 the phone sent the newest
-lines, up to 900 bytes, in every `t:`, and the glasses kept all of it.
-Text is what the font has, Cyrillic included, in lines of at most 26
-characters. With an `@open` the answer is not shown: the app it opened
-covers it. A tap asks again, in the same chat.
+are until those come. Halo's round screen has three rows: it takes the
+rows it shows out of the phone's four, its newest three being the
+phone's last three. A window is taken when it starts at or before the
+view's first row and holds its rows to the last; one for another view
+than the one on screen -- the newest lines, after the wearer went back --
+is dropped and the one on screen asked for. Before 0.56.2 a window had to
+start exactly at the view's first row, so Halo, whose newest view starts
+a line after the phone's, dropped every chat of four lines or more and
+asked again every five seconds: nothing of the answer showed. Before
+2026-10-29 the phone sent the newest lines, up to 900 bytes, in every
+`t:`, and the glasses kept all of it. Text is what the font has, Cyrillic
+included, in lines of at most 26 characters, on Halo 11
+(`GlassesModel.haloColumns`, the narrowest of its rows), about as much
+text in more lines; the system prompt tells the agent which glasses these
+are and how much they show. A tap asks again, in the same chat.
+
+Commands (`@open`, `@set`, `@notify`, `@press`) are offered to the agent
+only for when the wearer asks for that very thing, never to show the
+answer; with an `@open` the app it opened covers the chat, so the
+answer's text comes over it as a notification from Assistant. monkey-glaz
+> Menu > Assistant, Control the glasses, off: the prompt offers none and
+the phone runs none an answer still has (they are logged, not run).
 
 The system prompt tells the agent that "what do I see" means `@photo`,
 the glasses' camera -- never its own screen or tools -- and, with Photos
 and recordings off, that it cannot see and must say so.
 
 The answer is also read aloud, as the agent wrote it (Cyrillic and all),
-where only the wearer hears it. Before each answer the phone asks Android
-where speech with these audio attributes would go
-(`getAudioDevicesForAttributes`). If that is headphones -- wired, USB or
-hearing-aid ones, an LE Audio headset (Halo itself is one, docs/HALO.md,
-"LE Audio"), or a Classic Bluetooth device whose class says headphones or a
-headset -- Android's text to speech says it there. If it is not -- the
-phone's loudspeaker, a Bluetooth speaker, a car -- glasses with a speaker
-the phone can feed (Halo's AUDIO RX, `7a230005`) read it on that speaker
-instead: the phone has the text to speech write a WAV file instead of
-playing it (`synthesize`), makes it 8 kHz 16-bit mono PCM (`pcmFromWav`),
-runs `glaz_speaker.start_pcm(8000)` on the glasses with `LUA_EVAL`, and
-writes the sound to AUDIO RX as fast as it plays and 250 ms ahead, under
-Halo's 8 KB receive buffer (`HaloSpeaker.play`,
-`lib/frame/halo_speaker.dart`), then `glaz_speaker.stop()`. Otherwise
+where only the wearer hears it. Glasses with a speaker the phone can feed
+(Halo's AUDIO RX, `7a230005`) read it on that speaker: the phone has the
+text to speech write a WAV file instead of playing it (`synthesize`),
+makes it 8 kHz 16-bit mono PCM (`pcmFromWav`), runs
+`glaz_speaker.start_pcm(8000)` on the glasses with `LUA_EVAL`, and writes
+the sound to AUDIO RX as fast as it plays and 250 ms ahead, under Halo's
+8 KB receive buffer (`HaloSpeaker.play`, `lib/frame/halo_speaker.dart`),
+then `glaz_speaker.stop()`. 8 kHz because Halo asks for a 30-50 ms
+connection interval, which carries 16 KB/s with room to spare and the
+32 KB/s of 16 kHz only just (Brilliant's Noa sends LC3 there instead).
+
+Glasses without one (Frame), or with Headphones first on (monkey-glaz >
+Menu > Assistant), go by headphones: the phone asks Android where speech
+with these audio attributes would go (`getAudioDevicesForAttributes`). If
+that is headphones -- wired, USB or hearing-aid ones, an LE Audio headset
+(Halo itself is one, docs/HALO.md, "LE Audio"), or a Classic Bluetooth
+device whose class says headphones or a headset -- Android's text to
+speech says it there. If it is not -- the phone's loudspeaker, a
+Bluetooth speaker, a car -- the glasses' speaker if they have one, else
 nothing is said.
 
-So on Halo the answer normally goes over LE Audio: LC3 at the rate Android
-picks, mixed with the phone's other sound, and the Lua speaker left free.
-AUDIO RX is the fallback, at 8 kHz because Halo asks for a 30-50 ms
-connection interval, which carries 16 KB/s with room to spare and the
-32 KB/s of 16 kHz only just (Brilliant's Noa sends LC3 there instead). One
-case it does not catch: Android routing to Halo's LE Audio while its
-streams fail (seen once, until Halo was restarted, docs/HALO.md) -- then
-nothing is heard; restart Halo, or switch LE Audio off for it in Android's
-Bluetooth settings, which makes the glasses' speaker the way.
+Halo's LE Audio was the first way until 4.33.0, and it can take the
+speech and play none of it, which the phone cannot tell: on Derrick's
+Halo (2026-12-27) Android routed the text to speech to "Halo AC" while
+Halo refused every stream it was asked for (Config Codec answered
+Unspecified Error on one sink, the other released on Enable, then
+`UNSUPPORTED_CODEC_CONFIGURATION` all through the speech), and the
+AudioTrack played to the end into nothing. The speech was
+`USAGE_ASSISTANT`, for which LE Audio asks the voice-assistant context
+(VOICEA); after a restart Halo played music, the media context, and still
+not the speech. Since 4.33.0 the speech is media too (`USAGE_MEDIA`,
+`CONTENT_TYPE_SPEECH`). Android's public API says where the sound goes,
+not whether the Bluetooth stream started, so the phone could not fall
+back; it takes the glasses' speaker, which it feeds itself, and LE Audio
+only when asked for. Text to speech logs when it starts and ends
+speaking, and why it failed, in logcat (`GlazVoice`).
 
 Headphones gone mid-sentence (`ACTION_AUDIO_BECOMING_NOISY`) stop the
 speech; so do a new question and a drop, on the glasses' speaker too.
@@ -931,7 +957,23 @@ glasses' screen only (`android/.../Voice.kt`).
 
 `APP_OPEN` brings Assistant back to the screen for the answer even if the
 wearer went elsewhere meanwhile. An answer to a question that was asked
-again in between is dropped.
+again in between is dropped. An answer (or an error) that comes while the
+glasses are not connected -- a slow agent, a server on the phone itself
+thinking for minutes, while the link dropped -- waits for them: when they
+connect again within five minutes, with nothing asked since, it goes as
+`APP_OPEN` and is read aloud if it was not (`AssistantService._deliver`).
+A command that fails on the way (`@notify` over a link that broke) does
+not keep the answer from the glasses. An answer with nothing to show or
+read -- empty, all thinking, only queries after the last round -- comes as
+an error (`E`), not as a chat with an empty answer.
+
+Every provider's answer takes this path: the agent (`services/agent.dart`)
+gives the phone plain text, the same for OpenAI, OpenRouter, Gemini,
+Anthropic and a server of one's own. From an OpenAI-compatible server it
+takes `choices[0].message.content` (a string or text parts), or the
+`data:` chunks of an answer streamed though not asked for; the model's
+thinking stays out, sent apart (`reasoning_content`, `reasoning`) or in
+the text (`<think>..</think>`, Gemma's `<end_of_turn>` left in).
 
 ### Factchecker
 
@@ -989,6 +1031,13 @@ app's `REC_START`, or the link down: to a module that is not running a
 | `d:id:v:total:from` | four lines at most of fact `id`'s check from line `from`, `total` lines in all, then `\nline` each, cut to the screen: the verdict (`FALSE`), the whole claim, the summary, the sources' domains |
 | `e:text` | went wrong: no speech recognition, no agent, the agent failed; red |
 | `n:text` | a note: `Nothing heard`, `No facts in that`; grey, gone after 5 s |
+
+Halo shows three rows of facts or of a check, and takes them out of the
+phone's four: a window is taken when it starts at or before the view's
+first row and holds its rows to the last. Before 0.56.2 it had to start
+there exactly, and Halo, whose newest view starts a row after the
+phone's, never showed a list of four facts or more, nor a check's last
+row.
 
 The glasses show the facts with a mark and a colour each: `+` true green,
 `x` false red, `~` partly yellow, `?` unknown grey, `.` being checked

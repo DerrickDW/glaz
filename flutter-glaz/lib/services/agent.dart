@@ -122,8 +122,12 @@ abstract class HttpAgent implements Agent {
   /// The request's body, for [messages].
   Map<String, Object> request(List<AgentMessage> messages);
 
-  /// The answer's text, from the body of a 200; throws on anything else.
+  /// The answer's text, from the body of a 200; throws on anything else,
+  /// an [AgentError] when it can say what.
   String answer(Map json);
+
+  /// The answer's text, from the body of a 200 as it came.
+  String answerOf(String body) => answer(jsonDecode(body) as Map);
 
   /// [url] without the slashes it ends in.
   static String trimmed(String url) {
@@ -201,11 +205,17 @@ abstract class HttpAgent implements Agent {
         'agent error ${r.statusCode}${why.isEmpty ? '' : ': $why'}',
       );
     }
+    final String text;
     try {
-      return answer(jsonDecode(utf8.decode(r.bodyBytes)) as Map).trim();
+      text = answerOf(utf8.decode(r.bodyBytes, allowMalformed: true)).trim();
+    } on AgentError {
+      rethrow;
     } catch (_) {
       throw AgentError('the agent answered something else');
     }
+    // nothing would show on the glasses, nor be read: said as an error
+    if (text.isEmpty) throw AgentError('the agent answered nothing');
+    return text;
   }
 
   /// What a hosted API says went wrong ({"error": {"message": ..}}, as
@@ -263,8 +273,108 @@ class ChatCompletionsAgent extends HttpAgent {
 
   @override
   String answer(Map json) {
-    final message = (json['choices'] as List).first['message'] as Map;
-    return message['content'] as String? ?? '';
+    final choice = (json['choices'] as List).first as Map;
+    final message = choice['message'] as Map;
+    return _answer(
+      textOf(message['content']),
+      _reasoned(message),
+      choice['finish_reason'] as String?,
+    );
+  }
+
+  /// Also the chunks of an answer streamed, `data: {...}` lines to `data:
+  /// [DONE]`, which a server may send though nothing asked for them.
+  @override
+  String answerOf(String body) {
+    final text = body.trimLeft();
+    if (!text.startsWith('data:') && !text.startsWith('event:')) {
+      return super.answerOf(body);
+    }
+    final out = StringBuffer();
+    var reasoned = false;
+    String? finish;
+    for (final line in const LineSplitter().convert(text)) {
+      if (!line.startsWith('data:')) continue;
+      final data = line.substring(5).trim();
+      if (data.isEmpty || data == '[DONE]') continue;
+      final chunk = jsonDecode(data) as Map;
+      final error = chunk['error'];
+      if (error != null) {
+        throw AgentError(
+          'agent error: ${error is Map ? error['message'] : error}',
+        );
+      }
+      final choices = chunk['choices'] as List? ?? const [];
+      if (choices.isEmpty) continue;
+      final choice = choices.first as Map;
+      final delta = (choice['delta'] ?? choice['message']) as Map? ?? const {};
+      out.write(textOf(delta['content']));
+      reasoned |= _reasoned(delta);
+      finish = choice['finish_reason'] as String? ?? finish;
+    }
+    return _answer(out.toString(), reasoned, finish);
+  }
+
+  /// A message's content: a string, or parts, of which the text ones.
+  static String textOf(Object? content) => switch (content) {
+    final String s => s,
+    final List parts => [
+      for (final p in parts)
+        if (p is Map && p['type'] == 'text' && p['text'] is String) p['text'],
+    ].join(),
+    _ => '',
+  };
+
+  /// Whether the model reasoned apart from its answer: `reasoning_content`
+  /// (llama.cpp, LM Studio, DeepSeek, Gemma in AI Edge Gallery's servers)
+  /// or `reasoning` (Ollama, OpenRouter).
+  static bool _reasoned(Map m) => [
+    m['reasoning_content'],
+    m['reasoning'],
+  ].any((r) => r is String && r.trim().isNotEmpty);
+
+  /// The answer of [text] without the model's thinking; an [AgentError]
+  /// when thinking was all it gave, else what to change.
+  static String _answer(String text, bool reasoned, String? finish) {
+    final answer = withoutThinking(text);
+    if (answer.isNotEmpty || !(reasoned || text.trim().isNotEmpty)) {
+      return answer;
+    }
+    throw AgentError(
+      finish == 'length'
+          ? 'the model ran out of tokens while thinking: '
+                'raise its max tokens or turn thinking off'
+          : 'the model only thought and gave no answer: turn thinking off',
+    );
+  }
+
+  static final _thought = RegExp(
+    r'<(think|thinking|thought)>[\s\S]*?</\1>',
+    caseSensitive: false,
+  );
+  static final _unclosed = RegExp(
+    r'<(think|thinking|thought)>[\s\S]*$',
+    caseSensitive: false,
+  );
+  static final _closing = RegExp(
+    r'</(think|thinking|thought)>',
+    caseSensitive: false,
+  );
+  static final _template = RegExp(
+    r'<(end_of_turn|start_of_turn|eos|bos)>(model\n?|user\n?)?',
+  );
+
+  /// [text] without the model's reasoning, which the glasses would show
+  /// and the voice read in place of the answer: `<think>..</think>` (Qwen,
+  /// DeepSeek R1 and others through Ollama or LM Studio), one never closed
+  /// (cut short while thinking), the end of one the chat template opened;
+  /// and the chat template's own tokens a server left in (Gemma's
+  /// `<end_of_turn>`).
+  static String withoutThinking(String text) {
+    var t = text.replaceAll(_thought, '').replaceAll(_unclosed, '');
+    final close = _closing.allMatches(t).lastOrNull;
+    if (close != null) t = t.substring(close.end);
+    return t.replaceAll(_template, '').trim();
   }
 }
 

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:glaz/frame/halo_speaker.dart';
 import 'package:glaz/frame/link.dart';
+import 'package:glaz/frame/model.dart';
 import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/services/agent.dart';
 import 'package:glaz/services/agent_files.dart';
@@ -37,6 +38,20 @@ class SentLink extends FrameLink {
   }) {
     sent.add((code, utf8.decode(payload, allowMalformed: true)));
     return Future.value();
+  }
+}
+
+/// A link whose NOTIFY fails, as a Bluetooth write can.
+class FailingLink extends SentLink {
+  @override
+  Future<void> send(
+    int code,
+    List<int> payload, {
+    bool duringTask = false,
+    bool log = true,
+  }) {
+    if (code == notify) return Future.error(Exception('GATT write failed'));
+    return super.send(code, payload, duringTask: duringTask, log: log);
   }
 }
 
@@ -238,6 +253,62 @@ void main() {
       );
     });
 
+    test('on Halo the chat is wrapped to its round screen\'s lines', () async {
+      link.name = 'Halo AC';
+      expect(link.model, GlassesModel.halo);
+      agent.reply = 'It looks like a bottle of Olay sunscreen.';
+      await assistant.ask('What is it?');
+      final lines = last(appOpen)!.split('\n').skip(2).toList();
+      expect(lines.last, 'A|sunscreen.');
+      for (final l in assistant.glassesLines(assistant.current!)) {
+        expect(l.length - 2, lessThanOrEqualTo(GlassesModel.haloColumns));
+      }
+      expect(agent.asked.last.first.content, contains('Brilliant Labs Halo'));
+      expect(agent.asked.last.first.content, contains('three lines of 11'));
+      // Frame's lines are as long as ever
+      link.name = 'Frame';
+      expect(
+        assistant.glassesLines(assistant.current!).last,
+        'A|Olay sunscreen.',
+      );
+    });
+
+    test('the text of an answer that opens an app comes over it', () async {
+      agent.reply = '@open weather\nThe weather in Minsk.';
+      await assistant.ask('Weather?');
+      expect(last(appOpen), 'weather');
+      expect(last(notify), contains('The weather in Minsk.'));
+      expect(link.sent.last.$1, notify);
+
+      // nothing to say: no notification
+      link.sent.clear();
+      agent.reply = '@open weather';
+      await assistant.ask('Weather?');
+      expect(last(appOpen), 'weather');
+      expect(link.sent.where((s) => s.$1 == notify), isEmpty);
+    });
+
+    test('commands only when the wearer asks, none when not allowed', () async {
+      String prompt() => agent.asked.last.first.content;
+      agent.reply = '@open weather\n@set weather.city=Minsk\nIt is warm.';
+      await assistant.ask('Is it warm?');
+      expect(prompt(), contains('@open <app>'));
+      expect(prompt(), contains('only when the wearer asks'));
+      expect(last(appOpen), 'weather');
+
+      settings.agentCommands = false;
+      link.sent.clear();
+      agent.reply = '@notify Hi\n@set weather.city=Paris\nIt is warm.';
+      await assistant.ask('Is it warm?');
+      expect(prompt(), isNot(contains('@open <app>')));
+      expect(prompt(), contains('cannot control the glasses'));
+      // not run, the text on the Assistant's screen
+      expect(link.sent.where((s) => s.$1 == notify), isEmpty);
+      expect(settings.config('weather', 'city'), 'Minsk');
+      expect(last(appOpen), endsWith('A|It is warm.'));
+      expect(assistant.turns.last.commands, isEmpty);
+    });
+
     test('heard in its own language, the recordings\' until picked', () {
       final t = FakeTranscriber();
       final a = AssistantService(link, settings, t, agent: (_) => agent);
@@ -305,8 +376,10 @@ void main() {
       expect(link.sent.last.$2, endsWith('A|Сорок два.'));
     });
 
-    test('read aloud where Android sends it when that is headphones, Halo '
-        'over LE Audio too; else on the glasses\' own speaker', () async {
+    test('read aloud on the glasses\' own speaker when they have one, '
+        'though Android would send it to Halo over LE Audio; headphones '
+        'first only when asked for', () async {
+      // Halo's LE Audio takes the speech and can play nothing
       final voice = FakeVoice(const Headphones(true, name: 'Halo AC'))
         ..wav = wavTone(rate: 24000, ms: 500);
       final speaker = FakeSpeaker(link);
@@ -320,28 +393,43 @@ void main() {
       );
       settings.assistantLanguage = 'ru-RU';
       agent.reply = 'Сорок два.';
-      expect((await a.whereSpoken())!.name, 'Halo AC');
-      await a.ask('Сколько?');
-      expect(voice.said, [('Сорок два.', 'ru-RU')]);
-      expect(voice.made, isEmpty);
-      expect(speaker.played, isEmpty);
-
-      // Android would say it out loud: the glasses' speaker instead
-      voice.now = const Headphones(false, why: "the phone's loudspeaker");
-      voice.said.clear();
       expect((await a.whereSpoken())!.name, "the glasses' speaker");
       await a.ask('Сколько?');
       expect(voice.said, isEmpty);
       expect(voice.made, [('Сорок два.', 'ru-RU')]);
       expect(speaker.played, [4000 * 2]); // 0.5 s at 8 kHz
 
+      // headphones first: Halo over LE Audio, where Android sends it
+      settings.assistantHeadphonesFirst = true;
+      voice.made.clear();
+      expect((await a.whereSpoken())!.name, 'Halo AC');
+      await a.ask('Сколько?');
+      expect(voice.said, [('Сорок два.', 'ru-RU')]);
+      expect(voice.made, isEmpty);
+      expect(speaker.played, hasLength(1));
+
+      // and Android would say it out loud: the glasses' speaker instead
+      voice.now = const Headphones(false, why: "the phone's loudspeaker");
+      voice.said.clear();
+      expect((await a.whereSpoken())!.name, "the glasses' speaker");
+      await a.ask('Сколько?');
+      expect(voice.said, isEmpty);
+      expect(voice.made, [('Сорок два.', 'ru-RU')]);
+      expect(speaker.played, hasLength(2));
+
       // no speaker on these glasses: nothing said
+      settings.assistantHeadphonesFirst = false;
       speaker.has = false;
       voice.made.clear();
       await a.ask('Сколько?');
       expect(voice.made, isEmpty);
-      expect(speaker.played, hasLength(1));
+      expect(speaker.played, hasLength(2));
       expect((await a.whereSpoken())!.ok, isFalse);
+
+      // no speaker, headphones: in them, whatever the setting
+      voice.now = const Headphones(true, name: 'Buds');
+      await a.ask('Сколько?');
+      expect(voice.said, [('Сорок два.', 'ru-RU')]);
 
       // switched off: nothing made
       speaker.has = true;
@@ -378,6 +466,75 @@ void main() {
       a.onMessage([recDrop]);
       expect(voice.stops, 2);
     });
+
+    test('an answer that comes while the glasses are away waits for them, '
+        'shown and read when they are back', () async {
+      final voice = FakeVoice(
+        const Headphones(false, why: "the phone's loudspeaker"),
+      );
+      final speaker = FakeSpeaker(link)..has = false;
+      final a = AssistantService(
+        link,
+        settings,
+        FakeTranscriber(),
+        agent: (_) => agent,
+        voice: voice,
+        speaker: speaker,
+      );
+      agent.reply = 'It is 274.';
+      voice.wav = wavTone(rate: 24000, ms: 500);
+      link.state = LinkState.disconnected; // a slow agent: the link dropped
+      await a.ask('What is 137 times 2?');
+      expect(voice.made, isEmpty);
+      link.sent.clear();
+
+      link.state = LinkState.connected;
+      speaker.has = true;
+      for (final f in link.onConnected) {
+        await f();
+      }
+      expect(link.sent.single.$1, appOpen);
+      expect(link.sent.single.$2, endsWith('A|It is 274.'));
+      expect(voice.made, [('It is 274.', settings.assistantLanguage)]);
+      expect(speaker.played, hasLength(1));
+
+      // once only, and not an answer since overtaken by a question
+      link.sent.clear();
+      for (final f in link.onConnected) {
+        await f();
+      }
+      expect(link.sent, isEmpty);
+      link.state = LinkState.disconnected;
+      await a.ask('again');
+      a.onMessage([recStart, 16, 8, forAssistant]);
+      link.state = LinkState.connected;
+      link.sent.clear();
+      for (final f in link.onConnected) {
+        await f();
+      }
+      expect(link.sent.where((s) => s.$1 == appOpen), isEmpty);
+    });
+
+    test(
+      'a command that fails does not keep the answer from the glasses',
+      () async {
+        final failing = FailingLink();
+        final a = AssistantService(
+          failing,
+          settings,
+          FakeTranscriber(),
+          agent: (_) => agent,
+          voice: FakeVoice(const Headphones(true)),
+        );
+        agent.reply = '@notify Done\nIt is 274.';
+        await a.ask('?');
+        expect(failing.sent.last.$1, appOpen);
+        expect(
+          failing.sent.last.$2,
+          contains('\nA|It is 274.\nC|@notify Done'),
+        );
+      },
+    );
 
     test('a Recorder recording is not a question', () async {
       assistant.onMessage([recStart, 8, 8]);
@@ -507,6 +664,10 @@ void main() {
       await assistant.ask('?');
       expect(agent.asked, hasLength(AssistantService.maxRounds + 1));
       expect(queries.ran, hasLength(AssistantService.maxRounds));
+      // no answer to show or read: the glasses say so, not a blank chat
+      expect(assistant.turns.single.error, 'the agent gave no answer');
+      expect(link.sent.last.$1, appOpen);
+      expect(link.sent.last.$2, endsWith('E|the agent gave no answer'));
     });
 
     test('the prompt offers queries only when allowed', () {
@@ -662,6 +823,175 @@ void main() {
           ),
         ),
       );
+    });
+  });
+
+  // A server of one's own on the phone or the LAN, as the Self-hosted
+  // preset asks it: AI Edge Gallery's local API servers (Gemma through
+  // LiteRT-LM), Ollama, LM Studio, llama.cpp. Each answers in its own way;
+  // every way reaches the glasses' screen and the voice.
+  group('servers of one\'s own', () {
+    late HttpServer server;
+    late Settings settings;
+    late SentLink link;
+    late FakeVoice voice;
+    late AssistantService assistant;
+    var body = '';
+    var type = 'application/json';
+    final asked = <Map>[];
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = await Settings.load();
+      link = SentLink();
+      voice = FakeVoice(const Headphones(true, name: 'Halo AC'));
+      asked.clear();
+      type = 'application/json';
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((r) async {
+        asked.add(jsonDecode(await utf8.decodeStream(r)) as Map);
+        r.response.headers.contentType = ContentType.parse(
+          '$type; charset=utf-8',
+        );
+        r.response.write(body);
+        await r.response.close();
+      });
+      assistant = AssistantService(
+        link,
+        settings,
+        FakeTranscriber(),
+        agent: (_) => ChatCompletionsAgent(
+          url: 'http://127.0.0.1:${server.port}',
+          key: '',
+          model: 'Gemma-4-E2B-it',
+        ),
+        voice: voice,
+      );
+    });
+    tearDown(() => server.close(force: true));
+
+    String completion(Map<String, Object?> message, {String finish = 'stop'}) =>
+        jsonEncode({
+          'id': 'chatcmpl-8f4e2a1b',
+          'object': 'chat.completion',
+          'model': 'Gemma-4-E2B-it',
+          'choices': [
+            {
+              'index': 0,
+              'message': {'role': 'assistant', ...message},
+              'finish_reason': finish,
+            },
+          ],
+          'usage': {'prompt_tokens': 24, 'completion_tokens': 18},
+        });
+
+    String streamed(List<Map<String, Object?>> deltas) => [
+      for (final d in [
+        {'role': 'assistant'},
+        ...deltas,
+      ])
+        'data: ${jsonEncode({
+          'object': 'chat.completion.chunk',
+          'choices': [
+            {'index': 0, 'delta': d, 'finish_reason': null},
+          ],
+        })}\n\n',
+      'data: ${jsonEncode({
+        'choices': [
+          {'index': 0, 'delta': {}, 'finish_reason': 'stop'},
+        ],
+      })}\n\n',
+      'data: [DONE]\n\n',
+    ].join();
+
+    Future<String> answered() async {
+      await assistant.ask('What is 137 times 2?');
+      expect(link.sent.last.$1, appOpen);
+      return link.sent.last.$2;
+    }
+
+    test('AI Edge Gallery: the answer, its reasoning apart', () async {
+      body = completion({
+        'content': 'It is 274.',
+        'reasoning_content': 'The user wants 137 times 2...',
+      });
+      expect(
+        await answered(),
+        endsWith('Q|What is 137 times 2?\nA|It is 274.'),
+      );
+      expect(voice.said.single.$1, 'It is 274.');
+      expect(asked.single['model'], 'Gemma-4-E2B-it');
+      expect(asked.single.containsKey('stream'), isFalse);
+    });
+
+    test('streamed though not asked, as Ollama and LM Studio stream', () async {
+      type = 'text/event-stream';
+      body = streamed([
+        {'reasoning': 'Multiply.'},
+        {'content': 'It is '},
+        {'content': '274.'},
+      ]);
+      expect(await answered(), endsWith('A|It is 274.'));
+      expect(voice.said.single.$1, 'It is 274.');
+    });
+
+    test('<think> in the text is not shown nor read', () async {
+      body = completion({
+        'content':
+            '<think>\nOkay, the user asks 137 times 2.\n</think>\n\n'
+            'It is 274.<end_of_turn>',
+      });
+      expect(
+        await answered(),
+        endsWith('Q|What is 137 times 2?\nA|It is 274.'),
+      );
+      expect(voice.said.single.$1, 'It is 274.');
+    });
+
+    test('the end of a <think> the template opened', () async {
+      body = completion({
+        'content': 'Okay, 137 times 2.\n</think>\nIt is 274.',
+      });
+      expect(
+        await answered(),
+        endsWith('Q|What is 137 times 2?\nA|It is 274.'),
+      );
+    });
+
+    test('content as parts', () async {
+      body = completion({
+        'content': [
+          {'type': 'text', 'text': 'It is 274.'},
+        ],
+      });
+      expect(await answered(), endsWith('A|It is 274.'));
+    });
+
+    test(
+      'only reasoning, out of tokens: the glasses say what to change',
+      () async {
+        body = completion({
+          'content': '',
+          'reasoning_content': 'Let me think about 137 times 2 carefully',
+        }, finish: 'length');
+        final sent = await answered();
+        expect(sent, contains('E|the model ran out of'));
+        expect(assistant.turns.single.error, contains('turn thinking off'));
+        expect(voice.said, isEmpty);
+      },
+    );
+
+    test('an empty answer is said to be one, not a blank chat', () async {
+      body = completion({'content': '  '});
+      expect(await answered(), endsWith('E|the agent answered nothing'));
+    });
+
+    test('an error mid-stream is shown', () async {
+      type = 'text/event-stream';
+      body =
+          'data: {"error":{"message":"inference failed"}}\n\n'
+          'data: [DONE]\n\n';
+      expect(await answered(), endsWith('E|agent error: inference\nE|failed'));
     });
   });
 

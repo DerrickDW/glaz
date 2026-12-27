@@ -92,6 +92,11 @@ String wrapForGlasses(String text, {int width = 26, int maxLines = 24}) {
   return lines.join('\n');
 }
 
+/// Characters a line of text holds on [model]'s glasses, the Assistant's
+/// and the prompt's.
+int glassesWidth(GlassesModel model) =>
+    model == GlassesModel.halo ? GlassesModel.haloColumns : 26;
+
 /// The commands that bring the agent something, for [systemPrompt].
 String _queries() =>
     '''
@@ -141,16 +146,26 @@ String systemPrompt(
       apps.write('\n');
     }
   }
-  return '''
-You are the voice assistant of monkey-glaz, smart glasses (Brilliant Labs Frame). The wearer said the message aloud; speech recognition may have misheard a word.
-The glasses show five lines of 26 characters at a time and cannot show Cyrillic (it is transliterated). Answer briefly: one to three short sentences, no markdown, no lists, no emoji, no links. Answer in the language of the question.
-You can control the glasses. Put each command on a line of its own, starting with @; the phone runs them and removes them from the text:
+  final halo = model == GlassesModel.halo;
+  final screen = halo
+      ? 'The glasses (Brilliant Labs Halo) show three lines of ${glassesWidth(model)} characters at a time on a small round screen, Latin letters only (others are transliterated). Answer very briefly: one or two short sentences'
+      : 'The glasses (Brilliant Labs Frame) show five lines of ${glassesWidth(model)} characters at a time and cannot show Cyrillic (it is transliterated). Answer briefly: one to three short sentences';
+  final control = settings.agentCommands
+      ? '''
+You can control the glasses, only when the wearer asks for that very thing: to open an app, change a setting, press a button or show a notification. Never otherwise, never to show your answer or to guess what they want: your answer is on the glasses' screen and read aloud by itself. Put each command on a line of its own, starting with @; the phone runs them and removes them from the text:
 @open <app>                 put an app on the glasses' screen
 @notify <text>              show a notification on the glasses
 @set <app>.<key>=<value>    change an app's setting
 @press ok|back|menu|left|right   a button of the phone's remote for the glasses
-After @open the screen shows that app, not your text, so say a few words or nothing.
-${settings.agentFiles ? _queries() : _noCamera}The apps on the glasses:
+After @open the screen shows that app; your text comes over it as a notification, so say a few words or nothing.
+'''
+      : '''
+You cannot control the glasses (open apps, change settings): the wearer has not allowed it. If asked, say so.
+''';
+  return '''
+You are the voice assistant of monkey-glaz, smart glasses. The wearer said the message aloud; speech recognition may have misheard a word.
+$screen, no markdown, no lists, no emoji, no links. Answer in the language of the question.
+$control${settings.agentFiles ? _queries() : _noCamera}The apps on the glasses:
 $apps''';
 }
 
@@ -294,6 +309,7 @@ class AssistantService extends ChangeNotifier {
     link.addListener(() {
       if (!link.connected) _drop();
     });
+    link.onConnected.add(_onConnected);
     // the language picked is made ready as soon as it is picked
     settings.addListener(() {
       if (_language != null && settings.assistantLanguage != _language) {
@@ -326,9 +342,11 @@ class AssistantService extends ChangeNotifier {
   Future<Headphones>? whereSpoken() {
     final v = voice;
     if (v == null) return null;
-    return v.headphones().then(
-      (h) => h.ok || speaker?.available != true ? h : _onGlasses,
-    );
+    final onGlasses = speaker?.available == true;
+    if (onGlasses && !settings.assistantHeadphonesFirst) {
+      return Future.value(_onGlasses);
+    }
+    return v.headphones().then((h) => h.ok || !onGlasses ? h : _onGlasses);
   }
 
   void _hush() {
@@ -534,11 +552,18 @@ class AssistantService extends ChangeNotifier {
         // thrown away, and one being read stops
         _hush();
         if (_transcription == null && state == AssistantState.idle) return;
+        final thinking = state == AssistantState.thinking;
         _drop();
         _turn++;
         state = AssistantState.idle;
         heard = '';
-        glazLog(LogKind.assistant, 'dropped on the glasses');
+        glazLog(
+          LogKind.assistant,
+          thinking
+              ? 'dropped on the glasses: the answer on its way is thrown away'
+              : 'dropped on the glasses: the wearer went back while it '
+                    'listened, nothing asked',
+        );
         notifyListeners();
     }
   }
@@ -582,7 +607,8 @@ class AssistantService extends ChangeNotifier {
     final out = StringBuffer('$live');
     for (final c in chats.take(glassesChats)) {
       var title = forGlasses(c.title).replaceAll(RegExp(r'[\s|]+'), ' ');
-      if (title.length > 24) title = '${title.substring(0, 22)}..';
+      final room = glassesColumns - 2;
+      if (title.length > room) title = '${title.substring(0, room - 2)}..';
       out.write('\n${c.id}|$title');
     }
     return out.toString();
@@ -590,6 +616,10 @@ class AssistantService extends ChangeNotifier {
 
   /// The chat's lines the glasses show at once: their screen's rows.
   static const glassesRows = 4;
+
+  /// Characters a line of the chat holds on the connected glasses: 26 on
+  /// Frame, on Halo's round screen [GlassesModel.haloColumns].
+  int get glassesColumns => glassesWidth(link.model);
 
   /// The chat the glasses show, and the line their view starts at, as
   /// they last asked; 0: the newest, followed.
@@ -635,8 +665,8 @@ class AssistantService extends ChangeNotifier {
         '${shown.map((l) => '\n$l').join()}';
   }
 
-  static List<String> _wrap(String text) {
-    final w = wrapForGlasses(text.replaceAll('|', '/'));
+  List<String> _wrap(String text) {
+    final w = _fit(text.replaceAll('|', '/'));
     return w.isEmpty ? const [''] : w.split('\n');
   }
 
@@ -799,52 +829,130 @@ class AssistantService extends ChangeNotifier {
       for (final c in all)
         if (!(queries?.handles(c.name) ?? false)) c,
     ];
+    if (!settings.agentCommands && commands.isNotEmpty) {
+      glazLog(
+        LogKind.assistant,
+        'not run, the agent may not control the glasses: '
+        '${commands.join(', ')}',
+      );
+      commands.clear();
+    }
+    if (text.isEmpty && commands.isEmpty) {
+      // only queries, the last round's: nothing to show or read
+      _fail(t, turn, 'the agent gave no answer');
+      return;
+    }
     t
       ..answer = text
       ..commands = commands;
     state = AssistantState.idle;
     notifyListeners();
     _save();
-    final opened = await run(commands);
-    if (!opened) _toGlasses(open: true);
-    await _say(text, turn);
+    var opened = false;
+    try {
+      opened = await run(commands);
+    } catch (e) {
+      glazLog(LogKind.assistant, 'commands: $e', problem: true);
+    }
+    if (opened && text.isNotEmpty) {
+      // over the app opened, which hides the chat
+      await link.send(
+        notify,
+        NotificationService.encode('Assistant', '', forGlasses(text)),
+      );
+    }
+    await _deliver(text, turn, show: !opened);
   }
 
-  /// [text] read aloud as well, if the user wants it: where Android sends
-  /// speech if that is headphones (Halo over LE Audio is), else on the
-  /// glasses' own speaker if they have one; said as the agent wrote it,
-  /// not transliterated.
-  Future<void> _say(String text, int turn) async {
-    final v = voice;
-    if (v == null || text.isEmpty || !settings.assistantSpeaks) return;
-    final h = await v.headphones();
-    if (turn != _turn) return;
-    if (h.ok) {
-      if (await v.speak(text, settings.assistantLanguage)) {
-        glazLog(LogKind.assistant, 'read aloud in ${h.name ?? 'headphones'}');
-      }
+  /// How long an answer that came while the glasses were not connected
+  /// waits for them: a slow agent can answer while the link is down.
+  static const answerWaits = Duration(minutes: 5);
+
+  /// The answer of a turn that came while the glasses were not connected:
+  /// shown ([show]) and read ([spoken] if not yet) when they are again.
+  ({int turn, String text, bool show, bool spoken, DateTime at})? _waiting;
+
+  /// [text], the answer of [turn], to the wearer: on the glasses' screen
+  /// ([show]) and read aloud. Glasses not connected now get it when they
+  /// are again, within [answerWaits].
+  Future<void> _deliver(String text, int turn, {required bool show}) async {
+    final away = !link.connected;
+    if (away) {
+      glazLog(
+        LogKind.assistant,
+        'the glasses are not connected: the answer waits for them',
+        problem: true,
+      );
+    }
+    if (show) _toGlasses(open: true);
+    final spoken = await _say(text, turn);
+    if (away && turn == _turn && !link.connected) {
+      _waiting = (
+        turn: turn,
+        text: text,
+        show: show,
+        spoken: spoken,
+        at: DateTime.now(),
+      );
+    }
+  }
+
+  /// The glasses connected again: the answer that came meanwhile, if one
+  /// did, and nothing has been asked since.
+  Future<void> _onConnected() async {
+    final w = _waiting;
+    _waiting = null;
+    if (w == null ||
+        w.turn != _turn ||
+        DateTime.now().difference(w.at) > answerWaits) {
       return;
     }
+    glazLog(LogKind.assistant, 'the answer that waited goes to the glasses');
+    if (w.show) _toGlasses(open: true);
+    if (!w.spoken) await _say(w.text, w.turn);
+  }
+
+  /// [text] read aloud as well, if the user wants it: on the glasses' own
+  /// speaker if they have one (Halo, AUDIO RX), else where Android sends
+  /// speech if that is headphones; headphones first only if the user wants
+  /// it (Settings.assistantHeadphonesFirst), since Halo's LE Audio counts
+  /// as headphones and can take the speech without ever playing it, which
+  /// the phone cannot tell. Said as the agent wrote it, not
+  /// transliterated. True if it was, or will not be (switched off).
+  Future<bool> _say(String text, int turn) async {
+    final v = voice;
+    if (v == null || text.isEmpty || !settings.assistantSpeaks) return true;
+    final first =
+        !settings.assistantHeadphonesFirst && speaker?.available == true;
+    final h = first ? const Headphones(false) : await v.headphones();
+    if (turn != _turn) return true;
+    if (h.ok && await v.speak(text, settings.assistantLanguage)) {
+      glazLog(LogKind.assistant, 'read aloud in ${h.name ?? 'headphones'}');
+      return true;
+    }
+    if (turn != _turn) return true;
     final s = speaker;
     if (s == null || !s.available) {
       glazLog(LogKind.assistant, 'not read aloud: ${h.why ?? 'no headphones'}');
-      return;
+      return false;
     }
     final wav = await v.synthesize(text, settings.assistantLanguage);
-    if (turn != _turn) return;
+    if (turn != _turn) return true;
     final pcm = wav == null
         ? null
         : await Isolate.run(() => pcmFromWav(wav, HaloSpeaker.speechRate));
-    if (turn != _turn) return;
+    if (turn != _turn) return true;
     if (pcm == null) {
       glazLog(LogKind.assistant, 'not read aloud: no speech was made');
-      return;
+      return false;
     }
     glazLog(
       LogKind.assistant,
-      "read aloud on the glasses' speaker (not ${h.why ?? 'headphones'})",
+      first
+          ? "read aloud on the glasses' speaker"
+          : "read aloud on the glasses' speaker (not ${h.why ?? 'headphones'})",
     );
-    await s.play(pcm);
+    return s.play(pcm);
   }
 
   void _fail(AssistantTurn t, int turn, String why) {
@@ -855,6 +963,15 @@ class AssistantService extends ChangeNotifier {
     notifyListeners();
     _save();
     _toGlasses(open: true);
+    if (!link.connected) {
+      _waiting = (
+        turn: turn,
+        text: '',
+        show: true,
+        spoken: true,
+        at: DateTime.now(),
+      );
+    }
   }
 
   /// What the screen keeps of a query's result: its text, photos counted.
@@ -869,7 +986,14 @@ class AssistantService extends ChangeNotifier {
 
   /// [text] on the glasses, in the Assistant module, put on screen for it.
   void _show(String kind, String text) =>
-      link.openModule('assistant', '$kind${wrapForGlasses(text)}');
+      link.openModule('assistant', '$kind${_fit(text)}');
+
+  /// [text] wrapped to the connected glasses' lines, about as much text on
+  /// Halo's narrow lines as on Frame's.
+  String _fit(String text) {
+    final width = glassesColumns;
+    return wrapForGlasses(text, width: width, maxLines: 24 * 26 ~/ width);
+  }
 
   /// Runs [commands] on the glasses; true if one put another app on
   /// screen, so the answer would not be seen there.

@@ -96,15 +96,26 @@ Anthropic: [AI.md](../../docs/AI.md)), keeps
 the newest 50 chats, runs the commands in the answer (`@open`,
 `@notify`, `@set`, `@press`) and the queries (`@photo`, `@photos`,
 `@getphoto`, `@recordings`, `@transcript`), and reads the answer aloud
-where only the wearer hears it: headphones as Android routes speech
-(Halo over LE Audio among them), else the glasses' own speaker when they
-have one (Android's text to speech, 8 kHz PCM over Bluetooth,
-`HaloSpeaker`), else not at all. All of it, with the wire format, is in
+where only the wearer hears it: on the glasses' own speaker when they
+have one (Halo: Android's text to speech, 8 kHz PCM over Bluetooth,
+`HaloSpeaker`), else in headphones as Android routes speech, else not at
+all; headphones first, Halo's LE Audio among them, only when asked for
+(Halo's LE Audio can take speech and play nothing). On Halo the chat is
+wrapped to its round screen, three rows of 11 characters. Commands are
+for when the wearer asks for them; the text of an answer that opens an
+app comes over it as a notification. Every provider's answer comes the same
+way, as plain text without the model's thinking (`<think>`,
+`reasoning_content`); an empty one, or all thinking, is shown as an
+error. An answer that comes while the glasses are not connected (a slow
+model, one on the phone itself) goes to them, and is read, when they
+connect again within five minutes. All of it, with the wire format, is in
 [PROTOCOL.md, Assistant](../../docs/PROTOCOL.md#assistant).
 
 **Settings** (monkey-glaz > Menu > Assistant, on the phone): the language
-heard, `bits` (8 or 16), reading answers aloud, and whether the agent may
-use the photos and recordings. The glasses read only `bits`. The agent
+heard, `bits` (8 or 16), reading answers aloud (and Headphones first),
+whether the agent may use the photos and recordings, and whether it may
+control the glasses (Control the glasses: open apps, change settings,
+press buttons, show notifications). The glasses read only `bits`. The agent
 itself -- server, key, model -- is the AI agent service's (monkey-glaz > More >
 Services), which Factchecker shares; the page links to it.
 

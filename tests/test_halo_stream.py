@@ -195,6 +195,44 @@ def test_the_arg_it_was_opened_with_reaches_it(halo):
     halo.assert_ok()
 
 
+ANSWER = "t:0:2:1\nQ|What is 137 times 2\nA|It is 274"
+REC_DROP = 0x10
+
+
+@pytest.mark.parametrize("wait", [5, 200])
+def test_an_answer_that_takes_minutes_reaches_it(halo, wait):
+    # a server on the phone itself (AI Edge Gallery's, Gemma) can think for
+    # minutes: the streamed Assistant waits, and shows the answer
+    phone = Phone(halo)
+    halo.open_app("assistant")
+    phone.serve()
+    halo.advance(0.5)
+    halo.call("assistant", "c:0\n9|Weather today")
+    halo.advance(0.3)
+    halo.tap(1)                                  # New chat: listening
+    halo.advance(3)
+    halo.tap(1)                                  # asked
+    halo.call("assistant", "t:1:1:1\nQ|What is 137 times 2")
+    halo.advance(wait)
+    assert "thinking.." in halo.screen_text()
+    halo.open_app("assistant", ANSWER)           # as the phone sends it
+    assert "It is 274" in halo.screen_text()
+    assert not halo.sent(REC_DROP) and not halo.sent(APP_STOP)
+    halo.assert_ok()
+
+
+@pytest.mark.parametrize("idle", [70, 400])
+def test_an_answer_opens_it_from_a_dark_screen(halo, idle):
+    # asked on the phone, or the glasses went dark while it thought
+    phone = Phone(halo)
+    halo.advance(idle)
+    halo.open_app("assistant", ANSWER)
+    phone.serve()
+    halo.advance(0.5)
+    assert "It is 274" in halo.screen_text()
+    halo.assert_ok()
+
+
 def test_without_the_phone_it_says_so(halo):
     halo.emu._bluetooth._connected = False
     halo.open_app("translate")
