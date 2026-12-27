@@ -207,6 +207,21 @@ void main() {
     },
   );
 
+  test(
+    "the app's own colours go as glaz lines, Halo's accent and ring",
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = await Settings.load();
+      var lines = settingsText(settings).split('\n');
+      expect(lines, containsAll(['glaz.accent=SKYBLUE', 'glaz.ring=off']));
+      settings.setConfig('glaz', 'accent', 'PINK');
+      settings.setConfig('glaz', 'ring', 'on');
+      lines = settingsText(settings).split('\n');
+      expect(lines, containsAll(['glaz.accent=PINK', 'glaz.ring=on']));
+      expect(lines.where((l) => l.startsWith('glaz.')), hasLength(2));
+    },
+  );
+
   group('location', () {
     final fix = (
       lat: 53.902735,

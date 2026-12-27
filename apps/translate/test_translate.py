@@ -769,6 +769,10 @@ def test_what_the_link_cannot_take_is_counted_lost(frame):
     frame.assert_ok()
 
 
+# The Lua console (glaz_lua) compiled over the running app: source with
+# its debug information leaves it no room here by a few hundred bytes;
+# Frame's bytecode has it (docs/TESTING.md, "Memory")
+@pytest.mark.heap(2)
 def test_a_blip_the_glasses_only_saw_in_a_send_listens_again(frame):
     voice(frame)
     window(frame, 1, 0, 2, 1, log(0, 2))

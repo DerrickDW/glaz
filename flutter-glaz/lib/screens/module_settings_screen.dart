@@ -80,7 +80,7 @@ class ModuleSettingsScreen extends StatelessWidget {
                     for (final s in module.settings)
                       s.text
                           ? _TextSetting(module, s)
-                          : _ChoiceSetting(module, s),
+                          : ChoiceSetting(module.id, s),
                   ],
                 ),
               ),
@@ -108,15 +108,18 @@ class ModuleSettingsScreen extends StatelessWidget {
   }
 }
 
-class _ChoiceSetting extends StatelessWidget {
-  const _ChoiceSetting(this.module, this.setting);
-  final GlassesModule module;
+/// A choice of [setting], kept for [owner] (a module's id, or 'glaz' for
+/// the app's own); [swatches] puts a dot of each option's colour before it.
+class ChoiceSetting extends StatelessWidget {
+  const ChoiceSetting(this.owner, this.setting, {super.key, this.swatches});
+  final String owner;
   final ModuleSetting setting;
+  final Map<String, Color>? swatches;
 
   @override
   Widget build(BuildContext context) {
     final settings = Services.instance.settings;
-    final value = settings.config(module.id, setting.key) ?? setting.initial;
+    final value = settings.config(owner, setting.key) ?? setting.initial;
     return ListTile(
       title: Text(setting.label),
       subtitle: setting.help == null ? null : Text(setting.help!),
@@ -125,10 +128,23 @@ class _ChoiceSetting extends StatelessWidget {
         underline: const SizedBox.shrink(),
         items: [
           for (final o in setting.options)
-            DropdownMenuItem(value: o, child: Text(setting.labelOf(o))),
+            DropdownMenuItem(
+              value: o,
+              child: switch (swatches?[o]) {
+                final color? => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, size: 14, color: color),
+                    const SizedBox(width: 8),
+                    Text(setting.labelOf(o)),
+                  ],
+                ),
+                null => Text(setting.labelOf(o)),
+              },
+            ),
         ],
         onChanged: (v) {
-          if (v != null) settings.setConfig(module.id, setting.key, v);
+          if (v != null) settings.setConfig(owner, setting.key, v);
         },
       ),
     );
