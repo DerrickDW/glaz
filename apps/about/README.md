@@ -13,7 +13,7 @@ Halo:
 
 ![Halo](screens/halo.png)
 
-Where it is picked, monkey-glaz > Info > About (Frame; made by
+Where it is picked, Menu > Info > About (Frame; made by
 `test_picked_in_the_menu_under_info` in
 [test_about.py](test_about.py)):
 
@@ -27,7 +27,7 @@ returns its text once, and the app clears the screen after
 `INFO_TIMEOUT`, 5 s. It has no `tick()`, no input hooks and no
 `remote()`, so the phone cannot call it (`MODULE_CALL`).
 
-- **Opening it.** monkey-glaz > Info > About, a tap on the blank screen when it
+- **Opening it.** Menu > Info > About, a tap on the blank screen when it
   was the last app, or the phone's `APP_OPEN` (the Menu tab). An
   argument from the phone is ignored.
 - **The text.** Three lines: `monkey-glaz`, `version <VERSION>`, `by <AUTHOR>`,

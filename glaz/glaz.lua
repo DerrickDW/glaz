@@ -84,7 +84,7 @@ local MENU = {
   { label = 'Settings', 'brightness', 'notifyset', 'sleep' },
   { label = 'Info',     'bluetooth', 'uptime', 'firmware', 'about' },
 }
-local ROOT_LABEL = 'monkey-glaz'   -- first crumb of the breadcrumb
+local ROOT_LABEL = 'Menu'   -- first crumb of the breadcrumb
 local CRUMB_SEP  = ' > '
 
 -- Host -> Frame
@@ -633,7 +633,7 @@ local function status_text()
          link_state() .. ' ' .. tostring(recording())
 end
 
--- 'monkey-glaz > Settings > Brightness', cut to n characters: the leading
+-- 'Menu > Settings > Brightness', cut to n characters: the leading
 -- crumbs give way to '..', since the end of the path is what matters.
 local function crumbs_text(parts, n)
   local text = table.concat(parts, CRUMB_SEP)

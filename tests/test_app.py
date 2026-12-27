@@ -120,12 +120,12 @@ def test_a_tap_goes_into_a_submenu_and_a_double_tap_back(glasses):
     glasses.clear_sent()
     glasses.tap(1)
     text = glasses.screen_text()
-    assert "monkey-glaz > Sensors" in text and "Battery" in text
+    assert "Menu > Sensors" in text and "Battery" in text
     assert glasses.sent(MENU_LEVEL)
     glasses.screenshot("menu-sensors")
     glasses.tap(2)
     assert "> Sensors" in glasses.screen_text()
-    assert "monkey-glaz > Sensors" not in glasses.screen_text()
+    assert "Menu > Sensors" not in glasses.screen_text()
     glasses.assert_ok()
 
 

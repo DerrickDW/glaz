@@ -45,7 +45,7 @@ def walk_to_about(glasses):
             break
         glasses.tilt(1)
     glasses.tap(1)
-    assert "monkey-glaz > Info" in glasses.screen_text()
+    assert "Menu > Info" in glasses.screen_text()
     for _ in range(10):
         if "> About" in glasses.screen_text():
             break
@@ -128,7 +128,7 @@ def test_a_double_tap_goes_back_to_the_info_menu(glasses):
     glasses.tap(2)
     text = glasses.screen_text()
     assert gone(glasses)
-    assert "monkey-glaz > Info" in text and "> About" in text
+    assert "Menu > Info" in text and "> About" in text
     assert glasses.sent(APP_STOP)
     assert not glasses.sent(APP_BACKGROUND)
     glasses.assert_ok()
@@ -143,7 +143,7 @@ def test_the_phones_double_tap_goes_back_to_the_info_menu(glasses):
     glasses.remote(1, 2)                         # two: back
     text = glasses.screen_text()
     assert gone(glasses)
-    assert "monkey-glaz > Info" in text and "> About" in text   # the cursor on it
+    assert "Menu > Info" in text and "> About" in text   # the cursor on it
     assert glasses.sent(APP_STOP) and glasses.sent(MENU_OPEN)
     glasses.assert_ok()
 
@@ -220,7 +220,7 @@ def test_frame_draws_it_left_aligned_in_white_under_the_bar(frame):
 
 def test_halo_shows_every_line_whole_on_the_round_screen(halo):
     halo.open_app("about")
-    assert "monkey-glaz > Info > About" in halo.screen_text()   # the breadcrumb
+    assert "Menu > Info > About" in halo.screen_text()   # the breadcrumb
     # glaz.halo.lua, D.fit: what the three text rows hold
     for line, room in zip(LINES["halo"], (14, 13, 11)):
         assert len(line) <= room, line
@@ -264,7 +264,7 @@ def test_the_remotes_menu_button_opens_the_menu(glasses):
     glasses.remote(1, 3, settle=1.0)             # Menu: three taps
     assert gone(glasses)
     assert glasses.sent(APP_STOP) and glasses.sent(MENU_OPEN)
-    assert "monkey-glaz > Info" in glasses.screen_text()
+    assert "Menu > Info" in glasses.screen_text()
     glasses.assert_ok()
 
 

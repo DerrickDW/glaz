@@ -16,14 +16,15 @@ more. The code keeps glaz's internal names, and they stay: `glaz/`,
 MethodChannels (`glaz/keys`, ...), the glaz service of the Flipper,
 `flutter-glaz/`, `flipper-glaz/`. So does the extended Frame firmware's
 name (`glaz/stable`, `-glaz` versions, "the glaz firmware"), which is
-upstream's. Everything a user sees says `monkey-glaz`: the splash, the
-menu's root crumb, Info > About (by Derrick Welch), the phone app's
+upstream's. Everything a user sees says `monkey-glaz`: the splash,
+Info > About (by Derrick Welch), the phone app's
 title, labels, notifications and hints, the shared `Pictures/monkey-glaz`
 and `Recordings/monkey-glaz` folders, the app id `dev.monkeyglaz.app`
 on Android, Linux, iOS and macOS (so it installs next to upstream glaz,
 not over it), the Linux binary and desktop entry, the release assets,
 and the Flipper app (its Bluetooth name is `MGlaz`: an advertisement
-has no room for more).
+has no room for more). The glasses' menu root crumb is `Menu`: a
+longer name would turn into `..` one level down, on Frame and on Halo.
 
 ## Docs
 

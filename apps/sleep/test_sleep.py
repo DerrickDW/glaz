@@ -192,7 +192,7 @@ def test_halo_settings_list_sleep(halo):
     halo.tilt(1)                                 # Settings
     halo.tap(1)
     text = halo.screen_text()
-    assert "monkey-glaz > Settings" in text
+    assert "Menu > Settings" in text
     assert "Sleep" in text
     halo.assert_ok()
 

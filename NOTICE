@@ -17,9 +17,11 @@ monkey-glaz started from glaz: the app on the glasses, the phone app,
 the Flipper Zero remote, the tests, the emulators and the docs. Changed
 in this fork so far:
 
-- the name: monkey-glaz, with its own Android application id
-  (dev.monkeyglaz.app), so it installs next to glaz, not over it
-- the README, this NOTICE and the About screens
+- the name: monkey-glaz everywhere a user sees it, with its own
+  application id (dev.monkeyglaz.app) on Android, Linux, iOS and macOS,
+  so it installs next to glaz, not over it, and its own photo and
+  recording folders; the Flipper Zero app too
+- the README, this NOTICE, the docs and the About screens
 
 The files under flutter-glaz/assets/lua/lib/ that come from frame-msg
 keep their own copyright (see README.md, License).

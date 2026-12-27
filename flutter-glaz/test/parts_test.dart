@@ -45,7 +45,7 @@ frame = { display = {
 const _bar = '''
 local cut
 local bar = {
-  path = function(n) cut = n return 'monkey-glaz > Apps' end,
+  path = function(n) cut = n return 'Menu > Apps' end,
   icon = { 2, 'rec' }, link = { 6, 'bt' },
   clock = '12:34', level = 9, low = true,
 }

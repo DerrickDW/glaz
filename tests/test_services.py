@@ -682,7 +682,7 @@ def test_menu_show_over_a_module_opens_its_level(glasses):
     glasses.clear_sent()
     glasses.send(MENU_SHOW)
     text = glasses.screen_text()
-    assert "monkey-glaz > Apps" in text and "0:00.0" not in text
+    assert "Menu > Apps" in text and "0:00.0" not in text
     assert glasses.sent(MENU_OPEN)
     glasses.assert_ok()
 
@@ -702,7 +702,7 @@ def test_with_the_remote_in_front_the_wearers_taps_do_nothing(glasses):
     assert "> Apps" in glasses.screen_text()
     glasses.remote(1, 1)                         # the remote's tap counts
     assert glasses.sent(MENU_SELECT)
-    assert "monkey-glaz > Apps" in glasses.screen_text()
+    assert "Menu > Apps" in glasses.screen_text()
 
 
 def test_with_the_remote_in_front_tilts_do_nothing(glasses):

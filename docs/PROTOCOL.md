@@ -309,10 +309,10 @@ the module was launched from.
 
 ### Breadcrumbs
 
-The top row shows the path to what is on screen, in sky blue:
-`monkey-glaz`, `monkey-glaz > Settings`, and while a module runs
-`.. > Settings > Brightness` (the leading crumbs give way to `..` when
-the path is too long for the row).
+The top row shows the path to what is on screen, in sky blue: `Menu`,
+`Menu > Settings`, and while a module runs `Menu > Settings > Brightness`
+(the leading crumbs give way to `..` when the path is too long for the
+row).
 Submenus carry a trailing `>` in the list.
 
 The same row is the **top bar**, left to right:

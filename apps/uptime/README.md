@@ -21,7 +21,7 @@ powered on (`test_shows_the_uptime` in
 
 ![Halo, just powered on](screens/halo-just-on.png)
 
-Where it is picked, monkey-glaz > Info > Uptime (`test_picked_in_info`):
+Where it is picked, Menu > Info > Uptime (`test_picked_in_info`):
 
 ![Frame, the Info menu](screens/frame-menu.png)
 
@@ -39,7 +39,7 @@ The code is [uptime.lua](uptime.lua), a few lines.
   from deep sleep is a reset on Frame, so it starts again from zero.
 - **It does not count on screen.** The value is taken when it opens; a
   tap on the blank screen after it went brings it back, counted again.
-- **Opening it.** monkey-glaz > Info > Uptime, a tap on the blank screen when it
+- **Opening it.** Menu > Info > Uptime, a tap on the blank screen when it
   was the last app, or the phone's `APP_OPEN` (the Menu tab). An argument
   from the phone is ignored.
 - **Input.** A single tap, a tilt and Halo's button change nothing and do

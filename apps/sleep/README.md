@@ -21,7 +21,7 @@ After the tap, the eye closes for a second before the screen goes dark
 
 ![Frame, the eye closing](screens/frame-goodnight.png)
 
-Where it is picked, monkey-glaz > Settings > Sleep
+Where it is picked, Menu > Settings > Sleep
 (`test_picked_from_settings_in_the_menu`):
 
 ![Frame, the Settings menu](screens/frame-settings.png)

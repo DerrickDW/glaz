@@ -206,7 +206,7 @@ void main() {
       mirror.onEvent([flipper, 1]);
       async.flushMicrotasks();
       expect(flipperZero.opened, 0);
-      expect(words().last, 'Flipper is off in glaz');
+      expect(words().last, 'Flipper is off in monkey-glaz');
     });
   });
 

@@ -54,7 +54,7 @@ def just_powered_on(request):
 
 
 def to_info(glasses):
-    """monkey-glaz > Info, from the clock."""
+    """Menu > Info, from the clock."""
     glasses.tap(2)
     for _ in range(3):
         glasses.tilt(1)
@@ -147,7 +147,7 @@ def test_a_double_tap_goes_back_to_where_it_was_picked(glasses):
     assert glasses.sent(APP_STOP)
     assert glasses.sent(MENU_OPEN)
     text = glasses.screen_text()
-    assert "monkey-glaz > Info" in text
+    assert "Menu > Info" in text
     assert "> Uptime" in text                    # the cursor where it was
     assert not UPTIME.search(text)
     assert not glasses.sent(APP_BACKGROUND)      # nothing left running
@@ -160,7 +160,7 @@ def test_opened_by_the_phone_a_double_tap_goes_to_info(glasses):
     glasses.tap(2)
     assert glasses.sent(APP_STOP)
     text = glasses.screen_text()
-    assert "monkey-glaz > Info" in text
+    assert "Menu > Info" in text
     assert not UPTIME.search(text)
     glasses.assert_ok()
 
@@ -209,7 +209,7 @@ def test_the_remotes_double_tap_goes_back(glasses):
     glasses.remote(1, 2, settle=1.0)
     assert glasses.sent(APP_STOP)
     text = glasses.screen_text()
-    assert "monkey-glaz > Info" in text
+    assert "Menu > Info" in text
     assert not UPTIME.search(text)
     glasses.assert_ok()
 
@@ -230,7 +230,7 @@ def test_the_remotes_menu_button_opens_the_menu_then_hides_it(glasses):
     glasses.remote(1, 3, settle=1.0)
     assert glasses.sent(APP_STOP)
     assert glasses.sent(MENU_OPEN)
-    assert "monkey-glaz > Info" in glasses.screen_text()
+    assert "Menu > Info" in glasses.screen_text()
     glasses.remote(1, 3, settle=1.0)
     assert glasses.screen_text() == ""
     glasses.assert_ok()
