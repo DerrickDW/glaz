@@ -184,6 +184,13 @@ What has a Halo part (docs/DEVICES.md):
   notifications wrap at 11. Above the rows go the clock and battery (8 px)
   and the breadcrumb; below them, Frame's icons as bitmaps. Palette names
   become the same colours as numbers. Text is folded to printable ASCII.
+  Colour: the menu row under the cursor sits on a bar with round ends
+  (`D.cursor`), in the accent at half its brightness; the breadcrumb is in
+  the accent; the battery level is green, yellow at 40% or less, red at
+  15% or less; and a thin ring in the accent can go round the edge. The
+  accent (sky blue unless picked) and the ring are set on the phone,
+  Glaz > More > Settings, and come as `glaz.accent` and `glaz.ring` in
+  `SETTINGS_SET` (docs/PROTOCOL.md, "Settings").
   Every screen starts from `clear()`, since Halo keeps what was drawn.
   Taps come whole from Halo's firmware, `'single'`, `'double'` or
   `'triple'`, and go to the same gestures as Frame's counted ones. The
