@@ -19,7 +19,7 @@
 -- Only taps start and stop it: nothing guesses where a question ends.
 -- Listening is Recorder's streaming with a fourth byte in REC_START, 1, so
 -- the phone hands the sound to the assistant instead of saving it. 16-bit
--- by default (Glaz > Menu > Assistant): 8-bit sound was misheard. The
+-- by default (phone: Menu > Assistant): 8-bit sound was misheard. The
 -- phone transcribes, asks the agent and answers through remote(arg), or
 -- APP_OPEN 'assistant' with arg, which comes to start() when the module
 -- was not running:
@@ -59,7 +59,7 @@ local ASSIST    = 0x04    -- '>BBI2I2': 1 the chats, 2 open one, 3 a new
 local FOR_ASSISTANT = 1   -- REC_START's fourth byte
 
 local RATE = 8000
-local BITS = 16           -- or 8; Glaz > Menu > Assistant
+local BITS = 16           -- or 8; phone: Menu > Assistant
 local MAX_LISTEN = 120    -- s; only so a forgotten one does not run on
 local MAX_THINK = 360     -- s waited for an answer: the agent's three
                           -- rounds of 120 s (flutter-glaz agent.dart)

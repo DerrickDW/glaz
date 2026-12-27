@@ -19,8 +19,8 @@ VERSION = re.search(r"VERSION\s*=\s*'([^']+)'", SOURCE).group(1)
 # Frame's lines; Halo's round screen holds 14, 13 and 11 characters on
 # its text rows, so its part (about.halo.lua) lays them out to fit whole
 LINES = {
-    "frame": ["glaz", f"version {VERSION}", "by Anton Vasiljev"],
-    "halo": [f"glaz {VERSION}", "by Anton", "Vasiljev"],
+    "frame": ["monkey-glaz", f"version {VERSION}", "by Derrick Welch"],
+    "halo": ["monkey-glaz", f"v{VERSION}", "by Welch"],
 }
 
 INFO_TIMEOUT = 5       # glaz.lua: seconds an 'info' module stays on screen
@@ -33,7 +33,7 @@ def shown(glasses):
 
 
 def gone(glasses):
-    """No version on the screen (the splash says 'glaz' too)."""
+    """No version on the screen (the splash says 'monkey-glaz' too)."""
     return VERSION not in glasses.screen_text()
 
 
@@ -45,7 +45,7 @@ def walk_to_about(glasses):
             break
         glasses.tilt(1)
     glasses.tap(1)
-    assert "Glaz > Info" in glasses.screen_text()
+    assert "Menu > Info" in glasses.screen_text()
     for _ in range(10):
         if "> About" in glasses.screen_text():
             break
@@ -128,7 +128,7 @@ def test_a_double_tap_goes_back_to_the_info_menu(glasses):
     glasses.tap(2)
     text = glasses.screen_text()
     assert gone(glasses)
-    assert "Glaz > Info" in text and "> About" in text
+    assert "Menu > Info" in text and "> About" in text
     assert glasses.sent(APP_STOP)
     assert not glasses.sent(APP_BACKGROUND)
     glasses.assert_ok()
@@ -143,7 +143,7 @@ def test_the_phones_double_tap_goes_back_to_the_info_menu(glasses):
     glasses.remote(1, 2)                         # two: back
     text = glasses.screen_text()
     assert gone(glasses)
-    assert "Glaz > Info" in text and "> About" in text   # the cursor on it
+    assert "Menu > Info" in text and "> About" in text   # the cursor on it
     assert glasses.sent(APP_STOP) and glasses.sent(MENU_OPEN)
     glasses.assert_ok()
 
@@ -220,12 +220,12 @@ def test_frame_draws_it_left_aligned_in_white_under_the_bar(frame):
 
 def test_halo_shows_every_line_whole_on_the_round_screen(halo):
     halo.open_app("about")
-    assert "Glaz > Info > About" in halo.screen_text()   # the breadcrumb
+    assert "Menu > Info > About" in halo.screen_text()   # the breadcrumb
     # glaz.halo.lua, D.fit: what the three text rows hold
     for line, room in zip(LINES["halo"], (14, 13, 11)):
         assert len(line) <= room, line
     assert VERSION in halo.screen_text()          # not cut to '0.41.'
-    assert "Vasiljev" in halo.screen_text()
+    assert "Welch" in halo.screen_text()
     halo.assert_ok()
 
 
@@ -244,16 +244,17 @@ def test_halo_button_is_a_tap(halo):
 def test_halo_lays_out_any_author_to_fit(halo):
     # the part on its own, as about.lua calls it: one name, and several
     lua = ("local D = require('about.halo') "
-           "return (string.gsub(D.lines('glaz', '1.3.7', 'Anton') .. '|' .. "
-           "D.lines('glaz', '1.3.7', 'Anton Ivan Vasiljev'), '\\n', '/'))")
+           "return (string.gsub(D.lines('monkey-glaz', '1.3.7', 'Anton') .. "
+           "'|' .. D.lines('monkey-glaz', '1.3.7', 'Anton Ivan Vasiljev'), "
+           "'\\n', '/'))")
     halo.clear_sent()
     halo.send(LUA_EVAL, b"\x07" + lua.encode())
     halo.advance(0.5)
     results = halo.joined(LUA_RESULT)
     assert results and results[-1][0] == 7
     answer = results[-1][1].decode()
-    assert "glaz 1.3.7/by Anton/|" in answer
-    assert "|glaz 1.3.7/by Anton Ivan/Vasiljev" in answer
+    assert "monkey-glaz/v1.3.7/by Anton|" in answer
+    assert "|monkey-glaz/v1.3.7/by Vasiljev" in answer
     halo.assert_ok()
 
 
@@ -263,7 +264,7 @@ def test_the_remotes_menu_button_opens_the_menu(glasses):
     glasses.remote(1, 3, settle=1.0)             # Menu: three taps
     assert gone(glasses)
     assert glasses.sent(APP_STOP) and glasses.sent(MENU_OPEN)
-    assert "Glaz > Info" in glasses.screen_text()
+    assert "Menu > Info" in glasses.screen_text()
     glasses.assert_ok()
 
 
@@ -290,9 +291,9 @@ def test_frame_a_triple_tap_sleeps_and_a_tap_wakes_into_it(frame):
 
 
 def test_halo_fits_a_version_with_three_digit_minor(halo):
-    # a minor bumped past 99, and a two-digit patch: 'glaz 0.137.13'
+    # a minor bumped past 99, and a two-digit patch: 'v0.137.13'
     lua = ("local D = require('about.halo') "
-           "return (string.gsub(D.lines('glaz', '0.137.13', "
+           "return (string.gsub(D.lines('monkey-glaz', '0.137.13', "
            "'Anton Vasiljev'), '\\n', '/'))")
     halo.clear_sent()
     halo.send(LUA_EVAL, b"\x07" + lua.encode())
@@ -300,8 +301,8 @@ def test_halo_fits_a_version_with_three_digit_minor(halo):
     results = halo.joined(LUA_RESULT)
     assert results and results[-1][0] == 7
     answer = results[-1][1].decode()
-    lines = answer[answer.index("glaz "):].rstrip('"').split("/")
-    assert lines == ["glaz 0.137.13", "by Anton", "Vasiljev"]
+    lines = answer[answer.index("monkey-glaz"):].rstrip('"').split("/")
+    assert lines == ["monkey-glaz", "v0.137.13", "by Vasiljev"]
     for line, room in zip(lines, (14, 13, 11)):
         assert len(line) <= room, line
     halo.assert_ok()

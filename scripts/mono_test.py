@@ -7,7 +7,7 @@ terminal screen redraws.
     python scripts/mono_test.py --look 60    # longer
 
 Connects straight from the computer: the phone must let the glasses go
-(turn Bluetooth off on it, or close Glaz). Stops the app on the glasses
+(turn Bluetooth off on it, or close monkey-glaz). Stops the app on the glasses
 with a break; reboot them, or Upload again, afterwards.
 """
 

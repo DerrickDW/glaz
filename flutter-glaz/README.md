@@ -1,8 +1,9 @@
-# glaz companion
+# monkey-glaz companion
 
-The phone side of glaz. The menu and the apps live on the glasses
-(`../glaz/glaz.lua`); this app is the host that talks to them over
-Bluetooth -- the role `../scripts/host_test.py` plays on a laptop today.
+The phone side of monkey-glaz (Android id `dev.monkeyglaz.app`). The menu
+and the apps live on the glasses (`../glaz/glaz.lua`); this app is the
+host that talks to them over Bluetooth -- the role
+`../scripts/host_test.py` plays on a laptop today.
 
 Tabs:
 

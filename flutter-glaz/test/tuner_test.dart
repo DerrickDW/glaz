@@ -227,7 +227,7 @@ void main() {
         now = now.add(const Duration(milliseconds: 50));
       }
       await settle();
-      expect(sent.last, 'sopen glaz on the phone');
+      expect(sent.last, 'sopen the app on the phone');
       mic.hear(tone(110, 16000, 8000));
       await settle();
       expect(sent, contains('s'));

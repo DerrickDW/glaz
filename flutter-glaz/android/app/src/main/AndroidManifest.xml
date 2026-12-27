@@ -10,11 +10,11 @@
          needs it on every version, so it has no maxSdkVersion. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Photos go to the shared Pictures/Glaz so they outlive the app
+    <!-- Photos go to the shared Pictures/monkey-glaz so they outlive the app
          (lib/services/photo_dir.dart). Writing there needs nothing from
          Android 11 on; before it, the storage permissions below. Reading
          back the photos of an earlier install needs READ_MEDIA_IMAGES, its
-         recordings in Recordings/Glaz READ_MEDIA_AUDIO. -->
+         recordings in Recordings/monkey-glaz READ_MEDIA_AUDIO. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
@@ -40,7 +40,7 @@
     <!-- The link service's notification, asked for on Android 13+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
-        android:label="Glaz"
+        android:label="monkey-glaz"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:requestLegacyExternalStorage="true"
@@ -70,7 +70,7 @@
         <!-- Reads the phone's notifications for the glasses, once the user
              allows it in the system settings (notification_listener_service). -->
         <service
-            android:label="Glaz"
+            android:label="monkey-glaz"
             android:name="notification.listener.service.NotificationListener"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
@@ -78,7 +78,7 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
-        <!-- The keyboard remote while Glaz is in the background, once the user
+        <!-- The keyboard remote while monkey-glaz is in the background, once the user
              turns it on in Accessibility (KeyRemoteService.kt). -->
         <service
             android:label="@string/key_remote_label"
@@ -95,7 +95,7 @@
         <!-- Bound by Android while the paired Flipper is near: wakes glaz
              (FlipperPresence.kt, Companion.kt's observe). -->
         <service
-            android:label="Glaz"
+            android:label="monkey-glaz"
             android:name=".FlipperPresence"
             android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE"
             android:exported="true">
@@ -104,7 +104,7 @@
             </intent-filter>
         </service>
         <!-- Holds the Flipper's and the glasses' links in the background,
-             with the "Glaz" notification (LinkService.kt). -->
+             with the "monkey-glaz" notification (LinkService.kt). -->
         <service
             android:name=".LinkService"
             android:foregroundServiceType="connectedDevice"

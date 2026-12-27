@@ -27,7 +27,7 @@ Battery is an `info` module, the default kind
 there. `run()` returns `frame.battery_level()` formatted as `%d%%`, once,
 when it opens; the app clears the screen after `INFO_TIMEOUT`, 5 s.
 
-- **Opening it.** Glaz > Sensors > Battery, a tap on the blank screen when
+- **Opening it.** Menu > Sensors > Battery, a tap on the blank screen when
   it was the last app, or the phone's `APP_OPEN` (the Menu tab). Each
   opening reads the level again; while it is shown the value is not
   refreshed.

@@ -8,7 +8,7 @@ battery, how much room is left on them, how much memory, and which app
 they are showing. Unlike
 a plain Bluetooth remote, it will tell a short press from a long one,
 and give each its own meaning. It is no keyboard to the phone: the
-phone's on-screen keyboard stays, and its presses reach glaz and no
+phone's on-screen keyboard stays, and its presses reach monkey-glaz and no
 other app.
 
 A draft. What is here:
@@ -26,7 +26,7 @@ A draft. What is here:
 ## The keys
 
 The Flipper is no Bluetooth keyboard (`src/ble.rs`): it sends each press
-over its own service to glaz on the phone (below, "The link to the
+over its own service to monkey-glaz on the phone (below, "The link to the
 phone"), and Android, seeing no keyboard, keeps its on-screen one and
 gives the presses to no other app. What a press does is glaz's to say
 (`flutter-glaz/lib/flipper/presses.dart`); `scripts/flipper_keys.py` prints
@@ -41,9 +41,10 @@ them on a computer.
 A long press comes about 0.5 s into holding a key, and then no short one;
 held on, the key repeats until let go.
 
-It pairs on its own, apart from the Flipper and its Remote: as "Glaz",
-no more, for the advertisement to hold the service's 128-bit UUID ("Glaz"
-and the Flipper's name, cut to 8, did not fit), at an address of its own (the Flipper's, third
+It pairs on its own, apart from the Flipper and its Remote: as "MGlaz"
+(short for monkey-glaz), no more, for the advertisement to hold the
+service's 128-bit UUID: that leaves 8 bytes for the name ("Glaz" and the
+Flipper's name, cut to 8, did not fit), at an address of its own (the Flipper's, third
 byte two up), with its keys in `/ext/apps_data/glaz/.bt.keys`. The
 first time the phone writes to it, both sides show a PIN to confirm.
 While the app is open the Flipper's own Bluetooth is off, so the
@@ -63,7 +64,7 @@ from the one at the top of the repo:
 cd flipper-glaz
 devenv shell
 fap            # target/thumbv7em-none-eabihf/release/flipper-glaz.fap
-fap-install    # copy it to the Flipper over USB: Apps > Bluetooth > Glaz
+fap-install    # copy it to the Flipper over USB: Apps > Bluetooth > monkey-glaz
 fap-run        # copy and start it, the Flipper's log here
 ```
 
@@ -106,25 +107,25 @@ A press, notified while the phone listens, is 3 bytes: a version byte,
 1, the key (1 Up, 2 Down, 3 Left, 4 Right, 5 OK, 6 Back) and the press
 (1 short, 2 long, 3 repeat).
 
-glaz on the phone (More > Services > Flipper remote,
+monkey-glaz on the phone (More > Services > Flipper remote,
 `flutter-glaz/lib/services/flipper_remote.dart`) pairs it there, with
 **Pair Flipper**: Android's list of companion devices, filtered by the
 service's UUID, then the PIN. No pairing in Android's Bluetooth settings
-and no accessibility service is needed. On Android 12 and later glaz
+and no accessibility service is needed. On Android 12 and later monkey-glaz
 then need not be open: the Companion Device Manager starts it when this
-app is open nearby, and glaz holds the link with a notification of its
-own (docs/REMOTE.md, "The Glaz app on the Flipper"). iOS and desktop
-have no such thing, nor has Android before 12: there glaz finds the
+app is open nearby, and monkey-glaz holds the link with a notification of its
+own (docs/REMOTE.md, "The monkey-glaz app on the Flipper"). iOS and desktop
+have no such thing, nor has Android before 12: there monkey-glaz finds the
 Flipper only while it runs (on iOS and desktop by a scan, while the
 glasses are connected). After a force stop in Android's settings,
-Android starts glaz for the Flipper again only once glaz has been opened
+Android starts monkey-glaz for the Flipper again only once monkey-glaz has been opened
 by hand. `scripts/flipper_keys.py` writes a status from a computer.
 
 After a failed or cancelled pairing the Flipper's firmware may keep its
-PIN dialog on screen: press Back, or close and reopen Glaz, before
+PIN dialog on screen: press Back, or close and reopen monkey-glaz, before
 pairing again.
 
-The status, written whole, in one write (glaz asks for an MTU of 185; a
+The status, written whole, in one write (monkey-glaz asks for an MTU of 185; a
 write in pieces is dropped), at most 72 bytes: a version byte, 1, then
 fields as tag, length, value. A field left out is not known; no name, no
 glasses connected to the phone: "(disconnected)". Tags not known are

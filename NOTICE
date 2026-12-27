@@ -1,15 +1,53 @@
 monkey-glaz
+Copyright (c) 2026, Derrick Welch
 
-This product includes material from Noa, the companion app for Brilliant
-Labs Halo (https://github.com/brilliantlabsAR/noa-app),
-Copyright 2024-2026 Brilliant Labs Ltd., licensed under the Apache
-License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+monkey-glaz is a fork of glaz, made Halo-first: Brilliant Labs Halo is
+the main target and Brilliant Labs Frame is still supported. It is not
+made or endorsed by the authors of glaz or by Brilliant Labs.
 
-Taken from it: the Halo camera's libmpix pipeline, set before every
-capture (debayer_2x2, correct_black_level, correct_white_balance,
-jpeg_encode; Noa's assets/lua/src/main.lua), in glaz/glaz_cam.halo.lua.
-Changed: rewritten in glaz's Lua, with an optional 3x3 median denoise
-before the encoder, and HIGH as Camera's default photo quality.
+The whole is under the BSD 3-Clause License in LICENSE.
 
-The Noa, Halo and Brilliant Labs names and logos are not licensed under the
-Apache License and are used here only to say where the material came from.
+-------------------------------------------------------------------------
+glaz
+https://github.com/antono/glaz
+Copyright (c) 2026, Anton Vasiljev
+BSD 3-Clause License (the text is in LICENSE)
+
+monkey-glaz started from glaz: the app on the glasses, the phone app,
+the Flipper Zero remote, the tests, the emulators and the docs. Changed
+in this fork so far:
+
+- the name: monkey-glaz everywhere a user sees it, with its own
+  application id (dev.monkeyglaz.app) on Android, Linux, iOS and macOS,
+  so it installs next to glaz, not over it, and its own photo and
+  recording folders; the Flipper Zero app too
+- the README, this NOTICE, the docs and the About screens
+
+The files under flutter-glaz/assets/lua/lib/ that come from frame-msg
+keep their own copyright (see README.md, License).
+
+-------------------------------------------------------------------------
+Noa, the companion app for Brilliant Labs Halo
+https://github.com/brilliantlabsAR/noa-app
+Copyright 2024-2026 Brilliant Labs Ltd.
+Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+This product includes material from Noa. Taken from it: the Halo
+camera's libmpix pipeline, set before every capture (debayer_2x2,
+correct_black_level, correct_white_balance, jpeg_encode; Noa's
+assets/lua/src/main.lua), in glaz/glaz_cam.halo.lua. Changed: rewritten
+in glaz's Lua, with an optional 3x3 median denoise before the encoder,
+and HIGH as Camera's default photo quality.
+
+Noa's own NOTICE says:
+
+  This product is licensed under the Apache License, Version 2.0 (see
+  LICENSE). Releases made before the change to Apache 2.0 were licensed
+  under the ISC License, and those copies keep that licence.
+
+  The Noa, Halo and Brilliant Labs names and logos are not licensed under
+  the Apache License; see THIRD_PARTY_NOTICES.md for the terms for Noa's
+  art and for the third-party code, fonts and data bundled with this app.
+
+The Noa, Halo and Brilliant Labs names are used here only to say where
+the material came from; no Noa art or logos are used in monkey-glaz.

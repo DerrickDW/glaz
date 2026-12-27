@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Talk to the Flipper's Glaz app (flipper-glaz/) from a computer.
+"""Talk to the Flipper's monkey-glaz app (flipper-glaz/) from a computer.
 
 Connects to the glaz service, prints every press the Flipper sends, and
-writes it a status, as glaz on the phone would: the Flipper then shows
+writes it a status, as monkey-glaz on the phone would: the Flipper then shows
 glasses named "Frame 137". Pairs on the first run (confirm the PIN on
-the Flipper). Open Apps > Bluetooth > Glaz on the Flipper first.
+the Flipper). Open Apps > Bluetooth > monkey-glaz on the Flipper first.
 
     python scripts/flipper_keys.py [--name "Frame 137"]
 
@@ -51,12 +51,12 @@ async def main():
     p.add_argument("--name", default="Frame 137", help="the glasses' name")
     args = p.parse_args()
 
-    print("Looking for the Flipper's Glaz app...")
+    print("Looking for the Flipper's monkey-glaz app...")
     device = await BleakScanner.find_device_by_filter(
         lambda _d, adv: SERVICE in adv.service_uuids, timeout=20
     )
     if device is None:
-        print("Not found: is Glaz open on the Flipper?")
+        print("Not found: is monkey-glaz open on the Flipper?")
         return
     print("Found", device.name, device.address)
     async with BleakClient(device) as client:

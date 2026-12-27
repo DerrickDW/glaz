@@ -35,7 +35,7 @@ local RGB = {
 }
 D.RGB = RGB
 
--- The accent, picked on the phone (glaz.accent, a palette name; Glaz >
+-- The accent, picked on the phone (glaz.accent, a palette name; phone:
 -- More > Settings): the breadcrumb, the bar behind the cursor and the
 -- ring at the edge (glaz.ring) are drawn in it. D.pref is glaz_host.lua's,
 -- which glaz.lua hands in once the settings are read.
@@ -263,7 +263,7 @@ function D.sleep(status)
   until not (single and status and glance(status))
 end
 
--- '<glaz>' centred, the brackets in a second colour: one width for every
+-- '<name>' centred, the brackets in a second colour: one width for every
 -- character, so the word drawn alone, centred too, lands inside them.
 function D.splash(word, color, brackets)
   disp.clear()   -- over whatever was drawn: a notification, say

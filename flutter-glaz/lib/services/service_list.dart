@@ -78,7 +78,7 @@ const services = [
   GlazService(
     'flipper_remote',
     'Flipper remote',
-    "A Flipper Zero's Glaz app drives the glasses and shows their name, "
+    "A Flipper Zero's monkey-glaz app drives the glasses and shows their name, "
         'free space and app',
     true,
   ),

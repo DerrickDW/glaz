@@ -1,13 +1,13 @@
 # The companion app (flutter-glaz/) as a Linux desktop app:
 #
-#   nix build              # ./result/bin/glaz
+#   nix build              # ./result/bin/monkey-glaz
 #   nix run                # or straight away
 #   nix profile install .  # with a launcher entry in the desktop's app menu
 #
 # It talks to the glasses through the laptop's own Bluetooth (BlueZ). The
 # development environment is devenv's (flutter-glaz/devenv.nix), not this flake's.
 {
-  description = "glaz: companion app for the Brilliant Labs Frame glasses";
+  description = "monkey-glaz: companion app for the Brilliant Labs Halo and Frame glasses";
 
   inputs = {
     # Locked to the same nixpkgs as flutter-glaz/devenv.lock, so the Flutter here is the
@@ -42,7 +42,7 @@
         { tag = "v25.031.0924"; hash = "sha256-j5vz6kr3ItLm5klrOfsaOYCeEgdpS5uF23LNwxxT/3Q="; }
       ];
 
-      mkGlaz =
+      mkMonkeyGlaz =
         pkgs:
         let
           zips = map (
@@ -54,17 +54,17 @@
           ) firmware;
 
           desktopItem = pkgs.makeDesktopItem {
-            name = "dev.glaz.glaz";
-            desktopName = "Glaz";
-            comment = "Companion app for the Frame smart glasses";
-            exec = "glaz";
-            icon = "glaz";
-            startupWMClass = "dev.glaz.glaz";
+            name = "dev.monkeyglaz.app";
+            desktopName = "monkey-glaz";
+            comment = "Companion app for the Halo and Frame smart glasses";
+            exec = "monkey-glaz";
+            icon = "monkey-glaz";
+            startupWMClass = "dev.monkeyglaz.app";
             categories = [ "Utility" ];
           };
         in
         pkgs.flutter347.buildFlutterApplication {
-          pname = "glaz";
+          pname = "monkey-glaz";
           inherit version;
 
           # The app and the Lua its assets link to (assets/lua -> ../../..).
@@ -103,31 +103,31 @@
 
           postInstall = ''
             install -Dm644 assets/logo/logo.png \
-              $out/share/icons/hicolor/512x512/apps/glaz.png
+              $out/share/icons/hicolor/512x512/apps/monkey-glaz.png
           '';
 
           # The launcher entry names its icon by path, not by theme name: a
           # running GNOME Shell notices new icons in a theme by the mtime of
           # its directories, and in a Nix profile those are always 1970, so
-          # a newly installed "glaz" stays unknown until the next login and
+          # a newly installed "monkey-glaz" stays unknown until the next login and
           # the app switcher shows a blank icon.
           preFixup = ''
-            substituteInPlace $out/share/applications/dev.glaz.glaz.desktop \
-              --replace-fail "Icon=glaz" \
-                "Icon=$out/share/icons/hicolor/512x512/apps/glaz.png"
+            substituteInPlace $out/share/applications/dev.monkeyglaz.app.desktop \
+              --replace-fail "Icon=monkey-glaz" \
+                "Icon=$out/share/icons/hicolor/512x512/apps/monkey-glaz.png"
           '';
 
           meta = {
-            description = "Companion app for the Brilliant Labs Frame smart glasses";
-            mainProgram = "glaz";
+            description = "Companion app for the Brilliant Labs Halo and Frame smart glasses";
+            mainProgram = "monkey-glaz";
             platforms = systems;
           };
         };
     in
     {
       packages = forAllSystems (pkgs: rec {
-        glaz = mkGlaz pkgs;
-        default = glaz;
+        monkey-glaz = mkMonkeyGlaz pkgs;
+        default = monkey-glaz;
       });
     };
 }

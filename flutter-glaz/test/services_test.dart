@@ -101,7 +101,7 @@ void main() {
         '',
       );
       expect(status, 403);
-      expect(ascii.decode(body), 'not allowed: Glaz > Menu');
+      expect(ascii.decode(body), 'not allowed: monkey-glaz > Menu');
       expect(seen, isEmpty);
     });
 

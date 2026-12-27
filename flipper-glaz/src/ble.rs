@@ -7,7 +7,7 @@
 //! this is dropped, as after the Flipper's Remote.
 //!
 //! Its own address, name and pairing, apart from the Flipper's and its
-//! Remote's: a phone pairs with "Glaz" once, and the Remote's pairing
+//! Remote's: a phone pairs with "MGlaz" once, and the Remote's pairing
 //! is left as it was.
 
 use core::ffi::{CStr, c_void};
@@ -26,10 +26,12 @@ const UUID_TYPE_128: u8 = 0x02;
 /// Generic Remote Control.
 const GAP_APPEARANCE_REMOTE: u16 = 0x0180;
 
-/// The name. With the glaz service's 128-bit UUID it has to fit the 31
-/// bytes of an advertisement: "Glaz" and the Flipper's name, cut to 8,
-/// did not -- nothing was advertised -- and "Glaz" alone does.
-const NAME: &[u8] = b"Glaz";
+/// The name, short for monkey-glaz. With the glaz service's 128-bit UUID
+/// it has to fit the 31 bytes of an advertisement: flags (3), the UUID
+/// (18) and the name (2 + its length) leave 8 bytes at most. "Glaz" and
+/// the Flipper's name, cut to 8, did not -- nothing was advertised --
+/// and "Glaz" alone did.
+const NAME: &[u8] = b"MGlaz";
 
 /// The profile, as the firmware keeps it: `base` first, as it takes a
 /// pointer to it for the whole.
@@ -68,7 +70,7 @@ unsafe extern "C" fn profile_stop(_profile: *mut sys::FuriHalBleProfileBase) {
 
 /// A remote, paired with a PIN shown on both sides, at the Flipper's
 /// address with its third byte two up (the Remote's is one up), as
-/// "Glaz".
+/// "MGlaz".
 unsafe extern "C" fn profile_get_gap_config(
     config: *mut sys::GapConfig,
     _params: sys::FuriHalBleProfileParams,

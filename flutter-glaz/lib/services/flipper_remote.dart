@@ -12,7 +12,7 @@ import '../settings.dart';
 import 'glasses_lua.dart';
 import 'glaz_log.dart';
 
-/// The Flipper's Glaz app (flipper-glaz/) as a remote for the glasses.
+/// The Flipper's monkey-glaz app (flipper-glaz/) as a remote for the glasses.
 /// Its presses drive them as a keyboard's do ([gestureFor]), and it is
 /// told about them: their name, free disk and memory, and the app on
 /// their screen, written whenever it changes. While the service is on,
@@ -48,7 +48,7 @@ class FlipperRemote extends ChangeNotifier {
   /// memory is this less what Lua uses.
   static const luaHeap = 135 * 1024;
 
-  /// A Flipper with the Glaz app is connected.
+  /// A Flipper with the monkey-glaz app is connected.
   bool connected = false;
 
   /// The connected Flipper's name.

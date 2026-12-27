@@ -3,18 +3,18 @@
 Frame has no buttons: you tap the arm and tilt your head. A small remote
 in your hand, like a presentation clicker, is often easier. The glasses
 cannot pair with a remote themselves. The **phone** does: you connect the
-remote to the phone like any Bluetooth keyboard, and glaz passes its keys
+remote to the phone like any Bluetooth keyboard, and monkey-glaz passes its keys
 on to the glasses. A [Flipper Zero](https://flipperzero.one) works well as
 that remote, two ways: as a keyboard, in its own Remote app (step 2), or
-with the Glaz app on it, which is no keyboard, shows the glasses on the
-Flipper's screen and wakes glaz by itself ("The Glaz app on the Flipper").
+with the monkey-glaz app on it, which is no keyboard, shows the glasses on the
+Flipper's screen and wakes monkey-glaz by itself ("The monkey-glaz app on the Flipper").
 
 You need:
 
-- glaz on the phone, connected to the glasses;
+- monkey-glaz on the phone, connected to the glasses;
 - a remote that shows up as a keyboard (HID): a Bluetooth or USB keyboard,
   a presentation clicker, a gamepad, or a Flipper Zero in its Remote app;
-- or a Flipper Zero with the Glaz app (`flipper-glaz/`), which needs none
+- or a Flipper Zero with the monkey-glaz app (`flipper-glaz/`), which needs none
   of steps 1 and 2.
 
 ## How it works
@@ -36,7 +36,7 @@ take them as the wearer's own gestures (docs/PROTOCOL.md, "Remote"):
 | Menu, Start | show or hide the menu | `[1, 3]` |
 
 The keys go to the glasses only while the glasses are connected and no
-text field in glaz has the focus; otherwise they do what they always do.
+text field in monkey-glaz has the focus; otherwise they do what they always do.
 Holding OK opens the menu because a clicker or a Flipper has no Menu key.
 Sleep (a triple tap) has no key: tap the arm three times.
 
@@ -49,27 +49,27 @@ anyway: More > Settings, Glasses gestures off.
 
 ## 1. Turn on the Keyboard remote
 
-In glaz: **More > Services > Keyboard remote**, on.
+In monkey-glaz: **More > Services > Keyboard remote**, on.
 
-With just that, the keys work while glaz is on screen. Android gives key
-presses to the app in front only, so for the remote to work with glaz in
+With just that, the keys work while monkey-glaz is on screen. Android gives key
+presses to the app in front only, so for the remote to work with monkey-glaz in
 the background (the phone locked in your pocket, another app open), turn
 on its accessibility service as well:
 
 1. **More > Services**, then **Keyboard remote in the background** (the
    button shows while the service is on but the background part is not).
-2. In Android's Accessibility settings, turn on **Glaz keyboard remote**.
+2. In Android's Accessibility settings, turn on **monkey-glaz keyboard remote**.
 
 The service (`KeyRemoteService.kt`) reads no screen content. While the
 glasses are connected it takes the keys in the table above away from the
 other apps; all other keys, and all keys while the glasses are not
-connected, pass through untouched. iOS and desktop glaz have only the
+connected, pass through untouched. iOS and desktop monkey-glaz have only the
 in-front mode.
 
 ## 2. Pair the Flipper Zero
 
 This is the Flipper as a keyboard, in the Remote app of its own firmware;
-for the Glaz app, skip to "The Glaz app on the Flipper".
+for the monkey-glaz app, skip to "The monkey-glaz app on the Flipper".
 
 On the Flipper ([Flipper docs: HID controllers](https://docs.flipper.net/apps/controllers)):
 
@@ -90,37 +90,37 @@ to:
 | Back | Backspace | back |
 
 Flipper's Keynote follows its Backspace with Android's own Back key
-(`hid_keynote.c` in the Flipper firmware). glaz drops that second Back if
+(`hid_keynote.c` in the Flipper firmware). monkey-glaz drops that second Back if
 it comes within 500 ms of the Backspace, so pressing Back on the Flipper
-goes back on the glasses without also closing glaz or the app in front.
+goes back on the glasses without also closing monkey-glaz or the app in front.
 On Android 16 that Back may come not as a key but as the system's own
-back (predictive back); glaz drops it the same way, and so, while the
+back (predictive back); monkey-glaz drops it the same way, and so, while the
 remote drives the glasses, the phone's Back on glaz's main screen is
-handled by glaz itself rather than by Android.
+handled by monkey-glaz itself rather than by Android.
 Hold Back on the Flipper to leave Keynote.
 
 The Flipper remembers the pairing: next time, open Remote > Keynote and it
 reconnects by itself.
 
-### The Glaz app on the Flipper
+### The monkey-glaz app on the Flipper
 
-`flipper-glaz/` is a Flipper app of its own (Apps > Bluetooth > Glaz),
+`flipper-glaz/` is a Flipper app of its own (Apps > Bluetooth > monkey-glaz),
 held upright, with the glasses on its screen -- their name, free disk and
 memory, and the app they show, or "(disconnected)". Unlike Keynote it is
-no keyboard: Android's on-screen keyboard stays, and no app but glaz hears
+no keyboard: Android's on-screen keyboard stays, and no app but monkey-glaz hears
 its keys. Its presses and the glasses' status go both ways over a
-Bluetooth service of its own, and it pairs on its own, as **Glaz**
+Bluetooth service of its own, and it pairs on its own, as **MGlaz**
 (flipper-glaz/README.md, "The link to the phone"). It needs neither the
 pairing in Android's Bluetooth settings nor the accessibility service
 above: that stays for real keyboards and Keynote.
 
-To set it up, open Glaz on the Flipper (Apps > Bluetooth > Glaz), then in
-glaz **More > Services > Flipper remote**: turn it on, press **Pair
-Flipper**, pick **Glaz** in Android's list (Android's companion devices,
-showing only what advertises the Glaz service) and confirm the PIN the
-Flipper shows. glaz asks to show notifications; say yes, or its
+To set it up, open monkey-glaz on the Flipper (Apps > Bluetooth > monkey-glaz), then in
+monkey-glaz **More > Services > Flipper remote**: turn it on, press **Pair
+Flipper**, pick **MGlaz** in Android's list (Android's companion devices,
+showing only what advertises the monkey-glaz service) and confirm the PIN the
+Flipper shows. monkey-glaz asks to show notifications; say yes, or its
 notification stays hidden. Once paired, the service says "Connected to
-Glaz"; Forget, beside the Flipper, unpairs it.
+MGlaz"; Forget, beside the Flipper, unpairs it.
 
 | Flipper | Glasses | `INPUT` |
 | --- | --- | --- |
@@ -131,45 +131,45 @@ Glaz"; Forget, beside the Flipper, unpairs it.
 | OK | select | `[1, 1]` |
 | OK, long | show or hide the menu | `[1, 3]` |
 | Back | back | `[1, 2]` |
-| Back, long | nothing: closes Glaz on the Flipper | |
+| Back, long | nothing: closes monkey-glaz on the Flipper | |
 
 While the Flipper is connected it drives, as a keyboard does: the glasses
 take of your gestures only the triple tap to sleep (above, "How it
-works"). glaz writes the glasses' name, free disk and memory and the app
+works"). monkey-glaz writes the glasses' name, free disk and memory and the app
 they show to the Flipper as they change; with no glasses connected the
 Flipper shows "(disconnected)".
 
-On Android 12 and later, glaz need not be open. Android's Companion
-Device Manager watches for the paired Flipper and starts glaz when the
-Flipper's Glaz app is open nearby, with no screen; glaz then connects
+On Android 12 and later, monkey-glaz need not be open. Android's Companion
+Device Manager watches for the paired Flipper and starts monkey-glaz when the
+Flipper's monkey-glaz app is open nearby, with no screen; monkey-glaz then connects
 the Flipper and the glasses of last time, as when opened by hand. A
-**Glaz** notification says what is connected ("Flipper Glaz and Frame
-connected") and keeps glaz running in the background while the Flipper
-is near or connected, or the glasses are. When both are gone, glaz lets
+**monkey-glaz** notification says what is connected ("Flipper MGlaz and Frame
+connected") and keeps monkey-glaz running in the background while the Flipper
+is near or connected, or the glasses are. When both are gone, monkey-glaz lets
 go about half a minute later, and the notification with it. Turning the
-Flipper remote off, or Forget, stops the watching. Opened by hand, glaz
+Flipper remote off, or Forget, stops the watching. Opened by hand, monkey-glaz
 is the same one: the screen shows what already runs, and closing it
 leaves the links up while the notification is there.
 
-- **glaz killed.** If Android or a crash ends glaz, Android binds it
-  again about ten seconds later; with the Flipper remote on, glaz then
+- **monkey-glaz killed.** If Android or a crash ends monkey-glaz, Android binds it
+  again about ten seconds later; with the Flipper remote on, monkey-glaz then
   starts with no screen and connects what is there.
-- **Force stop.** After Settings > Apps > Glaz > Force stop, Android no
-  longer starts glaz for the Flipper until glaz is opened by hand once.
+- **Force stop.** After Settings > Apps > monkey-glaz > Force stop, Android no
+  longer starts monkey-glaz for the Flipper until monkey-glaz is opened by hand once.
 - **Android 8 to 11** pair the same way but cannot watch for the
-  Flipper: there, as on iOS and desktop, it works only while glaz runs.
+  Flipper: there, as on iOS and desktop, it works only while monkey-glaz runs.
 - **iOS and desktop** have no Companion Device Manager and no pairing
-  in glaz: the Flipper works only while glaz runs, found by a scan for
+  in monkey-glaz: the Flipper works only while monkey-glaz runs, found by a scan for
   its service while the glasses are connected, and looked for again once
   a minute.
 - **Nearby devices.** The notification and the hold need glaz's Nearby
   devices permission, which it asks for anyway to reach the glasses.
-- **The glasses asleep.** If glaz is gone for more than about a minute
-  and a half, the glasses go to sleep, and only a tap wakes them; glaz
+- **The glasses asleep.** If monkey-glaz is gone for more than about a minute
+  and a half, the glasses go to sleep, and only a tap wakes them; monkey-glaz
   woken by the Flipper then waits for them.
 - **A failed pairing.** After a failed or cancelled pairing the Flipper's
   firmware may keep its PIN dialog on screen. Press Back on the Flipper
-  (or close and reopen Glaz) before pairing again.
+  (or close and reopen monkey-glaz) before pairing again.
 
 Each press comes to the phone as 3 bytes on the keys characteristic: a
 version, 1, the key (1 Up, 2 Down, 3 Left, 4 Right, 5 OK, 6 Back) and the
@@ -202,7 +202,7 @@ The JX-05 is a cheap Bluetooth ring sold for scrolling TikTok. It is no
 keyboard: it pairs with the phone as a pointer (Android: `MOUSE | STYLUS`,
 plus a keyboard for its volume keys) and each press of it is a short
 touch of its own, a swipe or a tap, as a finger would make. Its chip
-(JieLi or Beken, closed toolchains) cannot be reprogrammed, so glaz reads
+(JieLi or Beken, closed toolchains) cannot be reprogrammed, so monkey-glaz reads
 those touches and turns them back into keys (`lib/services/ring.dart`):
 
 | Ring | Comes to the phone as | Glasses | `INPUT` |
@@ -237,21 +237,21 @@ phone's and pass. A ring of another name: add it to `ring()` in
 
 ## Trouble
 
-- **Nothing happens.** Check that the glasses are connected (Glaz tab),
+- **Nothing happens.** Check that the glasses are connected (monkey-glaz tab),
   that the Keyboard remote is on, and, for the background, that Android
   still has the accessibility service on: some phones turn it off after an
   update or to save battery.
-- **The keys work only with glaz open.** The accessibility service is off;
+- **The keys work only with monkey-glaz open.** The accessibility service is off;
   see step 1.
 - **Arrows move around in another app instead.** The glasses were not
-  connected at that moment, so glaz let the keys through.
-- **Typing in glaz does not reach the glasses.** On purpose: while a text
+  connected at that moment, so monkey-glaz let the keys through.
+- **Typing in monkey-glaz does not reach the glasses.** On purpose: while a text
   field has the focus, the keys are for typing.
 - **The Flipper does not show up on the phone.** Bluetooth on the Flipper
   is off, or the Remote app is not open: the Flipper advertises only while
-  it is. For the Glaz app, the same: it advertises only while open.
-- **The Flipper's Glaz says "(disconnected)".** The phone has it but not
-  the glasses: connect them on the Glaz tab. A ring top right instead of
+  it is. For the monkey-glaz app, the same: it advertises only while open.
+- **The Flipper's monkey-glaz says "(disconnected)".** The phone has it but not
+  the glasses: connect them on the monkey-glaz tab. A ring top right instead of
   a dot: the phone does not have the Flipper either; check that the
   Flipper remote is on and the Flipper paired (More > Services).
 - **The ring's presses come late, or as one long touch.** Its Bluetooth
@@ -260,5 +260,5 @@ phone's and pass. A ring of another name: add it to `ring()` in
 - **The ring scrolls the app in front instead.** The accessibility
   service is off, the phone is older than Android 14, or the glasses are
   not connected.
-- **Glaz no longer starts for the Flipper.** glaz was force-stopped:
+- **monkey-glaz no longer starts for the Flipper.** monkey-glaz was force-stopped:
   open it once by hand.

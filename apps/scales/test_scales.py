@@ -139,7 +139,7 @@ def test_a_double_tap_on_the_list_leaves_for_the_menu(frame):
     assert frame.sent(APP_STOP)
     assert not frame.sent(APP_BACKGROUND)        # not a background app
     assert frame.sent(MENU_OPEN)
-    assert "Glaz > Apps" in frame.screen_text()
+    assert "Menu > Apps" in frame.screen_text()
     assert "Guitar" not in frame.screen_text()
     frame.assert_ok()
 

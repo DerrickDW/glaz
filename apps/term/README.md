@@ -79,7 +79,7 @@ opening it again goes on where it was.
 **Settings.** None on the glasses. Hosts and keys are on the phone, Menu >
 Terminal, its own page; keys and passwords are kept in Android's keystore.
 
-**Frame and Halo.** `term.lua` uses Frame's API as it is (and the glaz
+**Frame and Halo.** `term.lua` uses Frame's API as it is (and the monkey-glaz
 firmware's `mono`), so the app has only a Frame part, empty; the phone
 neither uploads it to Halo nor lists it there
 ([docs/DEVICES.md](../../docs/DEVICES.md)).

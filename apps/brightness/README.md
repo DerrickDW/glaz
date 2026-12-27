@@ -51,7 +51,7 @@ brackets round the one being previewed: `-2  -1  0  [1]  2`.
 
 **Where the level lives.** The firmware has no getter for the brightness,
 so the module tracks it, in `frame.display.glaz_brightness`. Not in a
-local: glaz drops a module when it stops and Frame's `require()` reads the
+local: monkey-glaz drops a module when it stops and Frame's `require()` reads the
 file again, so a local would be back at its default on every opening. Nor
 in a global: after a crash glaz_boot clears the app's globals and starts it
 again without a reboot, the panel still at the kept level, and the picker

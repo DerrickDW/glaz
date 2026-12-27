@@ -12,7 +12,7 @@ Underneath, much is different:
 - it loads only Lua source, not bytecode;
 - firmware updates go over MCUmgr instead of Nordic DFU.
 
-glaz is being built for Halo the way docs/DEVICES.md describes: each file
+monkey-glaz is being built for Halo the way docs/DEVICES.md describes: each file
 gets a Halo part next to its Frame one. The app's menu, top bar, taps and
 sleep have one already, and so do a few simple modules. The phone finds
 Halo, names it, and uploads to it the app and the apps that run there,
@@ -38,7 +38,7 @@ Sources, cited below by these short names:
   - uploads go one file at a time;
   - `require` has no cache.
 
-Nothing here has been measured from glaz yet.
+Nothing here has been measured from monkey-glaz yet.
 
 ## Telling Halo from Frame
 
@@ -129,7 +129,7 @@ base, coroutine, table, string, math, utf8, debug. No io, os or package.
 
 | | Frame | Halo |
 | --- | --- | --- |
-| `require` | firmware's reads a byte at a time; glaz uses its own (docs/FRAME.md) | reads `/lfs/<name>.lua`, **text only: bytecode is refused**; caches nothing (`M:lua_file.c:486`) |
+| `require` | firmware's reads a byte at a time; monkey-glaz uses its own (docs/FRAME.md) | reads `/lfs/<name>.lua`, **text only: bytecode is refused**; caches nothing (`M:lua_file.c:486`) |
 | Watchdog | 6 s, fed by Lua's hook | 5 s, fed by a thread of its own: a long load does not trip it |
 | File names | from `/` | relative, under `/lfs` |
 | File modes | `'read'`, `'write'`, `'append'` | the same work: only the first letter is read (`'r'`, `'w'`, `'a'`) |
@@ -140,17 +140,17 @@ base, coroutine, table, string, math, utf8, debug. No io, os or package.
 | More drawing | `bitmap` | also `bitmap` (palette offset and 16 named colours, as Frame), `char`, `line`, `rect`, `circle`, `polygon`, `set_pixel` |
 | Size | none to ask | `display.width()` and `height()`: 256 |
 | Brightness | `set_brightness(-2..2)` | the same, kept; also `brightness(0..100)` |
-| Taps | the callback fires once per tap; glaz counts them | the callback gets `'single'`, `'double'` or `'triple'` |
+| Taps | the callback fires once per tap; monkey-glaz counts them | the callback gets `'single'`, `'double'` or `'triple'` |
 | Button | none | `frame.button.single(f)`, `double(f)`, `long(f)` |
 | Sleep | `frame.sleep()`; a tap wakes (our firmware) | `sleep()` drops Bluetooth and wakes on the button only; `standby()` keeps Bluetooth and wakes on a tap, the button or sound |
 | Microphone | 8 kHz | `start{encoder = 'pcm' or 'lc3', sample_rate = 8000 or 16000, ...}`; `read(n)` does not wait |
 | Speaker | none | `frame.speaker.start/play/stop`; `frame.sound.play` for effects |
 | Camera | `camera.min`, auto exposure | `frame.camera.capture{resolution = 640, quality = ...}`, `image_ready()`, `read(n)`; no exposure control; a libmpix pipeline (`frame.camera.mpix`), set by `glaz_cam` before each capture as Noa does |
 | FPGA | `frame.fpga_read`, `fpga_write` | none |
-| Which device | `frame.HARDWARE_VERSION`: `'Frame'` | `'halo'` (glaz does not ask: see below) |
+| Which device | `frame.HARDWARE_VERSION`: `'Frame'` | `'halo'` (monkey-glaz does not ask: see below) |
 | Notifications | none | `frame.ancs`: an iPhone's, on the glasses |
 
-glaz never asks which glasses it is on: the parts on them say so
+monkey-glaz never asks which glasses it is on: the parts on them say so
 (docs/DEVICES.md).
 
 ## Firmware, updates and recovery
@@ -171,7 +171,7 @@ glaz never asks which glasses it is on: the parts on them say so
 - **Restart.** Hold the button, connect the charger, and let go within 10 s.
 - **Not known.** The bootloader's advertised name.
 
-## glaz on Halo
+## monkey-glaz on Halo
 
 What has a Halo part (docs/DEVICES.md):
 
@@ -189,7 +189,7 @@ What has a Halo part (docs/DEVICES.md):
   the accent; the battery level is green, yellow at 40% or less, red at
   15% or less; and a thin ring in the accent can go round the edge. The
   accent (sky blue unless picked) and the ring are set on the phone,
-  Glaz > More > Settings, and come as `glaz.accent` and `glaz.ring` in
+  monkey-glaz > More > Settings, and come as `glaz.accent` and `glaz.ring` in
   `SETTINGS_SET` (docs/PROTOCOL.md, "Settings").
   Every screen starts from `clear()`, since Halo keeps what was drawn.
   Taps come whole from Halo's firmware, `'single'`, `'double'` or
@@ -233,7 +233,7 @@ What has a Halo part (docs/DEVICES.md):
     Menu with every Halo module as source does not fit (about 123 KB of
     100 KB usable), so the big apps stay on the phone ([Thin
     client](#thin-client)); with them off it is about 92 KB. Unpin or
-    turn off apps in Glaz > Menu to shrink the set.
+    turn off apps in monkey-glaz > Menu to shrink the set.
 
 ## Thin client
 
@@ -254,11 +254,12 @@ flowchart LR
 
 - **Which apps.** An app whose files (its Halo part and module,
   minified) come to at most 4 KB stays on Halo (`haloResidentMax` in
-  `upload.dart`), unless the user unpins it in Glaz > Menu; a bigger one
-  is streamed unless pinned. Today that streams Assistant, Factchecker and
-  Translate (9 to 10 KB each); Time series (under 3 KB) stays. Glaz >
-  Menu shows each Halo app's size and where it lives; a pin takes effect
-  at the next Upload, as switching an app on or off does.
+  `upload.dart`), unless the user unpins it in monkey-glaz > Menu; a
+  bigger one is streamed unless pinned. Today that streams Assistant,
+  Factchecker and Translate (9 to 10 KB each); Time series (under 3 KB)
+  stays. monkey-glaz > Menu shows each Halo app's size and where it
+  lives; a pin takes effect at the next Upload, as switching an app on or
+  off does.
 - **Upload** writes a one-line stub in place of each streamed app
   (`appStub`), so the menu lists it, and its room check counts only what
   goes up. The files of an app that has become streamed go with the rest
@@ -307,7 +308,7 @@ SHOTS=/tmp/shots halo             # and keep the screens as PNG
 ```
 
 `tests/sandbox.py` lays out the files as the phone uploads them to Halo,
-and `tests/halo_sandbox.py` makes the emulator run glaz as Halo's
+and `tests/halo_sandbox.py` makes the emulator run monkey-glaz as Halo's
 firmware does today, in virtual time like Frame's.
 
 The emulator (2.3.0) follows firmware 0.8.12. Its `frame.file` is simpler
