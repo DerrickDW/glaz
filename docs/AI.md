@@ -11,7 +11,7 @@ agent**, from these providers:
 | Self-hosted (Hermes, Ollama, LM Studio) | yours: below | `hermes-agent` | the server's, if it wants one |
 | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` | [platform.openai.com](https://platform.openai.com/api-keys) |
 | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini` | [openrouter.ai/keys](https://openrouter.ai/keys) |
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-helium` | [aistudio.google.com](https://aistudio.google.com/apikey) |
 | Anthropic | `https://api.anthropic.com` | `claude-sonnet-4-5` | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
 | Custom | any server with the OpenAI chat API | yours | if it wants one |
 
@@ -205,7 +205,8 @@ The Assistant shows what went wrong on the glasses, and **More > Log**
 | `cannot reach the agent` | The phone is online; for a server of your own, Tailscale is on on the phone, `hermes gateway` (or Ollama) is running, the Server address is right. Open the Server address in the phone's browser: any page, even an error, means it is reachable; a timeout means it is not. |
 | `the agent refused the key (401)` | Key in monkey-glaz is the provider's key, or `API_SERVER_KEY` exactly, no spaces. |
 | `the server sends elsewhere (301)` | An `http://` address for an HTTPS server, or the other way round: use the address the message names. |
-| `agent error 404` | Server points at the wrong place: the host and port only, the API's base path, or ending in `/v1`; with a hosted provider, often a model name it does not know (the rest of the message says). |
+| `agent error 404` | Server points at the wrong place: the host and port only, the API's base path, or ending in `/v1`; with a hosted provider, often a model name it does not know (the rest of the message says). Gemini: new keys cannot ask retired models (`gemini-2.5-flash`, `gemini-2.0-flash`); empty the Model field for the preset's, or pick one from [Google's list](https://ai.google.dev/gemini-api/docs/models). |
+| `agent error 400: Please pass a valid API key` | Gemini's answer to a wrong or missing key: the key from [aistudio.google.com](https://aistudio.google.com/apikey), whole. |
 | `agent error 429` | The provider's rate limit or credit ran out. |
 | `no answer in 120 s` | The agent took too long (Hermes running tools, a big local model); try a simpler question, or check Hermes' own log. |
 | `plain http:// only on your network or tailnet` | Plain `http://` to an address on the Internet: use `https://`, or the server's LAN or tailnet address. |

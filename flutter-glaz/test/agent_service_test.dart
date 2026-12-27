@@ -85,6 +85,9 @@ void main() {
         'https://generativelanguage.googleapis.com/v1beta/openai',
       );
       expect(url('anthropic'), 'https://api.anthropic.com');
+      // a retired Gemini model is a 404 for new keys; see the deprecations
+      // page before changing it
+      expect(model('gemini'), 'gemini-helium');
       expect(url('local'), isEmpty);
       expect(url('custom'), isEmpty);
       expect(model('local'), 'hermes-agent');
@@ -380,6 +383,106 @@ void main() {
             (e) => e.message,
             'message',
             'agent error 404: model: claude-nonsense',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('gemini', () {
+    late http.Request seen;
+    ChatCompletionsAgent agent(Settings s, http.Response reply) =>
+        ChatCompletionsAgent(
+          url: s.agentUrl,
+          key: s.agentKey,
+          model: s.agentModel,
+          client: MockClient((r) async {
+            seen = r;
+            return reply;
+          }),
+        );
+
+    setUp(() {
+      settings
+        ..agentProvider = 'gemini'
+        ..agentKey = 'AIza137';
+    });
+
+    test('the preset: OpenAI endpoint, Bearer key, its model', () async {
+      final a = agent(
+        settings,
+        http.Response(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {'role': 'assistant', 'content': 'Hi'},
+              },
+            ],
+          }),
+          200,
+        ),
+      );
+      expect(await a.ask(const [AgentMessage('user', 'hi')]), 'Hi');
+      expect(
+        seen.url.toString(),
+        'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+      );
+      expect(seen.url.queryParameters, isEmpty, reason: 'no ?key=');
+      expect(seen.headers['Authorization'], 'Bearer AIza137');
+      expect(jsonDecode(seen.body)['model'], 'gemini-helium');
+    });
+
+    test('another model typed: that one asked', () async {
+      settings.agentModel = 'gemini-3.5-flash-lite';
+      final a = agent(settings, http.Response('{"choices": []}', 400));
+      await expectLater(
+        a.ask(const [AgentMessage('user', 'q')]),
+        throwsA(isA<AgentError>()),
+      );
+      expect(jsonDecode(seen.body)['model'], 'gemini-3.5-flash-lite');
+    });
+
+    test("Google's errors come in a list: what it says is shown", () async {
+      final a = agent(
+        settings,
+        http.Response(
+          jsonEncode([
+            {
+              'error': {
+                'code': 404,
+                'message':
+                    'models/gemini-2.5-flash is no longer available '
+                    'to new users',
+                'status': 'NOT_FOUND',
+              },
+            },
+          ]),
+          404,
+        ),
+      );
+      await expectLater(
+        a.ask(const [AgentMessage('user', 'q')]),
+        throwsA(
+          isA<AgentError>().having(
+            (e) => e.message,
+            'message',
+            'agent error 404: models/gemini-2.5-flash is no longer available '
+                'to new users',
+          ),
+        ),
+      );
+    });
+
+    test('a 404 that says nothing: where to look', () async {
+      settings.agentUrl = 'https://generativelanguage.googleapis.com/v1/openai';
+      final a = agent(settings, http.Response('', 404));
+      await expectLater(
+        a.ask(const [AgentMessage('user', 'q')]),
+        throwsA(
+          isA<AgentError>().having(
+            (e) => e.message,
+            'message',
+            'agent error 404: check Server and Model',
           ),
         ),
       );
