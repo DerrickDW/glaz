@@ -203,8 +203,10 @@ local stirred = nil  -- the last input: 'tap', or the press, 'single' ...
 
 -- The clock of a press: the time large in the middle, the battery under
 -- it, and the phone's. bar: clock, level (percent or nil), low, phone
--- (percent or nil).
-local GLANCE_SIZE = 40   -- 5 characters across the middle
+-- (percent or nil). The time is 5 characters at most ('12:59', '23:59');
+-- with the AM or PM and both batteries under it, it sits 52 px above
+-- the middle, where 40 px characters fit only 4 times (D.fit).
+local GLANCE_SIZE = 32
 local GLANCE = 5         -- seconds it stays up
 -- The firmware says a press is a single one only once no second press
 -- can follow, and a press knocks the arm, which can come as a tap first

@@ -250,7 +250,9 @@ What has a Halo part (docs/DEVICES.md):
   shows nothing of it. With a 12-hour clock (the phone's More >
   Settings > Clock; `CLOCK_SET`'s flags, docs/PROTOCOL.md) the time is
   `1:37` and its `PM` on a row under it: `12:37 PM` in one line would not
-  fit the circle at that size. The top bar shows `1:37` alone. The screen is dark two ways, and the
+  fit the circle at that size. The time is 32 px: at 40, `12:59` with its
+  `PM` and both batteries under it sat high enough on the circle to lose
+  its last digit (`D.fit`). The top bar shows `1:37` alone. The screen is dark two ways, and the
   press does the same in both:
   - *Away*: the menu or a module timed out (docs/PROTOCOL.md, "Activity")
     and the screen went blank, the phone still connected and the app
