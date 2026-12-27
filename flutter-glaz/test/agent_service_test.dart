@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:glaz/screens/agent_screen.dart';
 import 'package:glaz/services/agent.dart';
 import 'package:glaz/services/agent_history.dart';
+import 'package:glaz/services/agent_providers.dart';
 import 'package:glaz/services/service_list.dart';
 import 'package:glaz/settings.dart';
 
@@ -61,6 +63,327 @@ void main() {
       noAgent(settings),
       'The AI agent is off: monkey-glaz > More > Services',
     );
+  });
+
+  group('providers', () {
+    test('self-hosted first and the default; every one listed once', () {
+      expect(settings.agentProvider, 'local');
+      expect(
+        [for (final p in agentProviders) p.id],
+        ['local', 'openai', 'openrouter', 'gemini', 'anthropic', 'custom'],
+      );
+      expect(agentProviderOf('nonsense').id, 'local');
+    });
+
+    test('each preset fills the server and the model', () {
+      String url(String id) => agentProviderOf(id).url;
+      String model(String id) => agentProviderOf(id).model;
+      expect(url('openai'), 'https://api.openai.com/v1');
+      expect(url('openrouter'), 'https://openrouter.ai/api/v1');
+      expect(
+        url('gemini'),
+        'https://generativelanguage.googleapis.com/v1beta/openai',
+      );
+      expect(url('anthropic'), 'https://api.anthropic.com');
+      expect(url('local'), isEmpty);
+      expect(url('custom'), isEmpty);
+      expect(model('local'), 'hermes-agent');
+      for (final id in ['openai', 'openrouter', 'gemini', 'anthropic']) {
+        expect(model(id), isNotEmpty, reason: id);
+      }
+      expect(agentProviderOf('anthropic').api, AgentApi.anthropic);
+      expect(
+        [
+          for (final p in agentProviders)
+            if (p.api == AgentApi.anthropic) p.id,
+        ],
+        ['anthropic'],
+      );
+    });
+
+    test('a preset asks its own server and model until others are typed', () {
+      settings
+        ..agentProvider = 'openrouter'
+        ..agentKey = 'sk-or';
+      expect(settings.agentUrl, 'https://openrouter.ai/api/v1');
+      expect(settings.agentModel, 'openai/gpt-4o-mini');
+      expect(settings.agentTyped('url'), isEmpty);
+      settings.agentModel = 'anthropic/claude-sonnet-4.5';
+      expect(settings.agentModel, 'anthropic/claude-sonnet-4.5');
+      settings.agentModel = '';
+      expect(settings.agentModel, 'openai/gpt-4o-mini');
+    });
+
+    test('server, key and model kept for each provider apart', () {
+      settings
+        ..agentUrl = 'http://192.168.1.20:11434'
+        ..agentKey = ''
+        ..agentModel = 'llama3.2-vision'
+        ..agentProvider = 'openai'
+        ..agentKey = 'sk-openai';
+      expect(settings.agentUrl, 'https://api.openai.com/v1');
+      expect(settings.agentModel, 'gpt-4o-mini');
+      settings.agentProvider = 'anthropic';
+      expect(settings.agentKey, isEmpty, reason: "not OpenAI's key");
+      settings.agentProvider = 'local';
+      expect(settings.agentUrl, 'http://192.168.1.20:11434');
+      expect(settings.agentModel, 'llama3.2-vision');
+      settings.agentProvider = 'openai';
+      expect(settings.agentKey, 'sk-openai');
+    });
+
+    test('the self-hosted server set before there were providers', () async {
+      SharedPreferences.setMockInitialValues({
+        'agent.url': 'https://hermes.tail1234.ts.net',
+        'agent.key': 'k137',
+        'agent.model': 'hermes-agent',
+      });
+      final old = await Settings.load();
+      expect(old.agentProvider, 'local');
+      expect(old.agentUrl, 'https://hermes.tail1234.ts.net');
+      expect(old.agentKey, 'k137');
+      expect(agentFrom(old), isA<ChatCompletionsAgent>());
+    });
+
+    test('the provider picks the API', () {
+      for (final id in ['openai', 'openrouter', 'gemini']) {
+        settings.agentProvider = id;
+        final agent = agentFrom(settings);
+        expect(agent, isA<ChatCompletionsAgent>(), reason: id);
+        expect((agent as ChatCompletionsAgent).url, agentProviderOf(id).url);
+      }
+      settings
+        ..agentProvider = 'anthropic'
+        ..agentKey = 'sk-ant';
+      final agent = agentFrom(settings);
+      expect(agent, isA<AnthropicAgent>());
+      agent as AnthropicAgent;
+      expect(agent.key, 'sk-ant');
+      expect(agent.model, 'claude-sonnet-4-5');
+      settings.agentProvider = 'custom';
+      expect(agentFrom(settings), isNull, reason: 'no server yet');
+    });
+
+    test('endpoints: host only, an API base, or the endpoint itself', () {
+      expect(
+        ChatCompletionsAgent.endpoint(
+          'https://generativelanguage.googleapis.com/v1beta/openai/',
+        ).toString(),
+        'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+      );
+      expect(
+        ChatCompletionsAgent.endpoint('https://openrouter.ai/api/v1')
+            .toString(),
+        'https://openrouter.ai/api/v1/chat/completions',
+      );
+      expect(
+        ChatCompletionsAgent.endpoint(
+          'http://localhost:1234/v1/chat/completions',
+        ).toString(),
+        'http://localhost:1234/v1/chat/completions',
+      );
+      expect(
+        AnthropicAgent.endpoint('https://api.anthropic.com').toString(),
+        'https://api.anthropic.com/v1/messages',
+      );
+      expect(
+        AnthropicAgent.endpoint('https://api.anthropic.com/v1/').toString(),
+        'https://api.anthropic.com/v1/messages',
+      );
+    });
+  });
+
+  group('plain http', () {
+    test('on the phone, the LAN and the tailnet', () {
+      for (final host in [
+        'localhost',
+        '127.0.0.1',
+        '10.0.2.2',
+        '172.16.0.5',
+        '172.31.255.1',
+        '192.168.1.20',
+        '169.254.10.1',
+        '100.101.102.103',
+        'hermes.tail1234.ts.net',
+        'ollama.local',
+        'nas.lan',
+        'box.home.arpa',
+        'ollama',
+        '::1',
+        'fd7a:115c:a1e0::1',
+        'fe80::1',
+      ]) {
+        expect(plainHttpAllowed(host), isTrue, reason: host);
+      }
+    });
+
+    test('not on the Internet', () {
+      for (final host in [
+        'api.openai.com',
+        'example.com',
+        '8.8.8.8',
+        '172.32.0.1',
+        '100.128.0.1',
+        '192.169.1.1',
+        'ts.net.example.com',
+        '2001:4860:4860::8888',
+        '',
+      ]) {
+        expect(plainHttpAllowed(host), isFalse, reason: host);
+      }
+    });
+
+    test('the agent refuses plain http to the Internet, sends nothing', () {
+      var sent = false;
+      final agent = ChatCompletionsAgent(
+        url: 'http://api.example.com',
+        key: 'k',
+        model: 'm',
+        client: MockClient((_) async {
+          sent = true;
+          return http.Response('{}', 200);
+        }),
+      );
+      expect(
+        agent.ask(const [AgentMessage('user', 'q')]),
+        throwsA(
+          isA<AgentError>().having(
+            (e) => e.message,
+            'message',
+            contains('https://'),
+          ),
+        ),
+      );
+      expect(sent, isFalse);
+    });
+  });
+
+  group('anthropic', () {
+    late http.Request seen;
+    AnthropicAgent agent({String reply = 'Сорок два.', int status = 200}) =>
+        AnthropicAgent(
+          url: 'https://api.anthropic.com',
+          key: 'sk-ant-137',
+          model: 'claude-sonnet-4-5',
+          client: MockClient((r) async {
+            seen = r;
+            return http.Response(
+              status == 200
+                  ? jsonEncode({
+                      'type': 'message',
+                      'role': 'assistant',
+                      'content': [
+                        {'type': 'text', 'text': ' $reply '},
+                      ],
+                    })
+                  : jsonEncode({
+                      'type': 'error',
+                      'error': {
+                        'type': 'not_found_error',
+                        'message': 'model: claude-nonsense',
+                      },
+                    }),
+              status,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+        );
+
+    test('the Messages API: x-api-key, version, model, max_tokens', () async {
+      expect(
+        await agent().ask(const [AgentMessage('user', 'hi')]),
+        'Сорок два.',
+      );
+      expect(seen.method, 'POST');
+      expect(seen.url.toString(), 'https://api.anthropic.com/v1/messages');
+      expect(seen.headers['x-api-key'], 'sk-ant-137');
+      expect(seen.headers['anthropic-version'], '2023-06-01');
+      expect(seen.headers.containsKey('Authorization'), isFalse);
+      expect(seen.headers['Content-Type'], startsWith('application/json'));
+      expect(jsonDecode(seen.body), {
+        'model': 'claude-sonnet-4-5',
+        'max_tokens': AnthropicAgent.maxTokens,
+        'messages': [
+          {'role': 'user', 'content': 'hi'},
+        ],
+      });
+    });
+
+    test('the system prompt apart; photos as base64 image blocks', () {
+      final body = agent().request([
+        const AgentMessage('system', 'You are on glasses.'),
+        const AgentMessage('user', 'What is 137 + 1?'),
+        const AgentMessage('assistant', '[photo]'),
+        AgentMessage(
+          'user',
+          'The photo:',
+          images: [
+            Uint8List.fromList([1, 3, 7]),
+          ],
+        ),
+      ]);
+      expect(body['system'], 'You are on glasses.');
+      expect(body['messages'], [
+        {'role': 'user', 'content': 'What is 137 + 1?'},
+        {'role': 'assistant', 'content': '[photo]'},
+        {
+          'role': 'user',
+          'content': [
+            {
+              'type': 'image',
+              'source': {
+                'type': 'base64',
+                'media_type': 'image/jpeg',
+                'data': 'AQMH',
+              },
+            },
+            {'type': 'text', 'text': 'The photo:'},
+          ],
+        },
+      ]);
+    });
+
+    test('two of the same role in a row become one turn', () {
+      final body = agent().request(const [
+        AgentMessage('user', 'one'),
+        AgentMessage('user', 'two'),
+        AgentMessage('assistant', 'three'),
+      ]);
+      expect(body.containsKey('system'), isFalse);
+      expect(body['messages'], [
+        {
+          'role': 'user',
+          'content': [
+            {'type': 'text', 'text': 'one'},
+            {'type': 'text', 'text': 'two'},
+          ],
+        },
+        {'role': 'assistant', 'content': 'three'},
+      ]);
+    });
+
+    test('a refused key, and what the API says went wrong', () async {
+      await expectLater(
+        agent(status: 401).ask(const [AgentMessage('user', 'q')]),
+        throwsA(
+          isA<AgentError>().having(
+            (e) => e.message,
+            'message',
+            'the agent refused the key (401)',
+          ),
+        ),
+      );
+      await expectLater(
+        agent(status: 404).ask(const [AgentMessage('user', 'q')]),
+        throwsA(
+          isA<AgentError>().having(
+            (e) => e.message,
+            'message',
+            'agent error 404: model: claude-nonsense',
+          ),
+        ),
+      );
+    });
   });
 
   group('history', () {

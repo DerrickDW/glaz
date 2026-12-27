@@ -9,6 +9,7 @@ import '../frame/glyphs.dart';
 import '../frame/link.dart';
 import '../frame/protocol.dart';
 import '../settings.dart';
+import 'agent_providers.dart';
 
 /// One answered request, for the Services screen.
 class NetLogEntry {
@@ -86,6 +87,9 @@ class NetworkService extends ChangeNotifier {
         uri == null ||
         !(uri.isScheme('http') || uri.isScheme('https'))) {
       return (400, ascii.encode('bad request'));
+    }
+    if (uri.isScheme('http') && !plainHttpAllowed(uri.host)) {
+      return (400, ascii.encode('http:// only on the LAN; use https://'));
     }
     try {
       final request = http.Request(method, uri);

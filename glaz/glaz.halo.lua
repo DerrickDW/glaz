@@ -117,6 +117,7 @@ end
 local TAPS = { single = 1, double = 2, triple = 3 }
 local on_tap = nil   -- the callback, wired again after standby
 local on_button = nil
+local stirred = nil  -- the last input: 'tap', or the press, 'single' ...
 
 local function wire_input()
   if on_tap then pcall(frame.imu.tap_callback, on_tap) end
@@ -130,23 +131,84 @@ end
 function D.taps(_, gesture)
   on_tap = function(kind)
     local n = TAPS[kind]
-    if n then gesture(n) end
+    if n then
+      stirred = 'tap'
+      gesture(n)
+    end
+  end
+  local function press(kind, n)
+    return function()
+      stirred = kind
+      gesture(n)
+    end
   end
   on_button = {
-    single = function() gesture(1) end,
-    double = function() gesture(2) end,
-    long = function() gesture(3) end,
+    single = press('single', 1),
+    double = press('double', 2),
+    long = press('long', 3),
   }
   wire_input()
+end
+
+-- The clock woken to by the button: the time large in the middle, the
+-- battery under it. bar: clock, level (percent or nil), low.
+local GLANCE_SIZE = 40   -- 5 characters across the middle
+local GLANCE = 5         -- seconds it stays up
+local ECHO = 0.5         -- seconds the waking press may still come in
+
+local function draw_glance(bar)
+  disp.clear()
+  local y = CY - (GLANCE_SIZE + 12 + SIZE) // 2
+  D.text(bar.clock, 0, y, 'WHITE', GLANCE_SIZE)
+  if bar.level then
+    D.text(bar.level .. '%', 0, y + GLANCE_SIZE + 12, bar.low and 'RED' or 'GREY')
+  end
+end
+
+-- The clock up for GLANCE seconds; true once it is over with no input,
+-- false when a tap or another press wakes the glasses. The firmware also
+-- hands the press that woke them to its callback, a moment later, so
+-- the first single press within ECHO is that one (the emulator sends
+-- none).
+local function glance(status)
+  local woke = frame.time.utc()
+  D.power(true)
+  draw_glance(status())
+  local echo = true
+  while frame.time.utc() < woke + GLANCE do
+    local s = stirred
+    stirred = nil
+    if s then
+      if echo and s == 'single' and frame.time.utc() < woke + ECHO then
+        echo = false
+      else
+        return false
+      end
+    end
+    frame.sleep(0.05)
+  end
+  disp.clear()
+  D.power(false)
+  return true
 end
 
 -- Sleep that a tap wakes from: standby() keeps Bluetooth and returns on a
 -- tap, the button or sound. sleep() would drop Bluetooth, and only the
 -- button would wake the glasses. Tap and button callbacks are set again
 -- after it: Santos (docs/HALO.md) found taps gone after waking from standby.
-function D.sleep()
-  frame.standby()
-  wire_input()
+-- A single press of the button only shows the clock (glance; status()
+-- gives the top bar's clock, level and low), then back to standby; a tap
+-- or a press while it shows wakes them. A double or long press, a tap,
+-- sound or the phone wake them at once.
+function D.sleep(status)
+  repeat
+    stirred = nil
+    frame.standby()
+    wire_input()
+    local ok, source = pcall(frame.wakeup_source)
+    local single = ok and source == 'button'
+                   and (stirred == nil or stirred == 'single')
+  until not (single and status and glance(status))
 end
 
 -- '<monkey-glaz>' centred, the brackets in a second colour: one width for every

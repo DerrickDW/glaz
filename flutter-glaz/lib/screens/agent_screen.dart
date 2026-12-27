@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../services/agent_history.dart';
+import '../services/agent_providers.dart';
 import '../services/photos.dart';
 import '../services/services.dart';
 import '../theme.dart';
 
-/// The AI agent's settings: its server, key and model. On its page
-/// ([AgentScreen]), from monkey-glaz > More > Services and from Assistant's and
-/// Factchecker's pages. Phone only: none of it goes to the glasses.
+/// The AI agent's settings: its provider, and that provider's server, key
+/// and model. On its page ([AgentScreen]), from monkey-glaz > More > Services and
+/// from Assistant's and Factchecker's pages. Phone only: none of it goes
+/// to the glasses.
 class AgentSettings extends StatefulWidget {
   const AgentSettings({super.key});
 
@@ -17,9 +19,11 @@ class AgentSettings extends StatefulWidget {
 
 class _AgentSettingsState extends State<AgentSettings> {
   final _settings = Services.instance.settings;
-  late final _url = TextEditingController(text: _settings.agentUrl);
-  late final _key = TextEditingController(text: _settings.agentKey);
-  late final _model = TextEditingController(text: _settings.agentModel);
+  late final _url = TextEditingController(text: _settings.agentTyped('url'));
+  late final _key = TextEditingController(text: _settings.agentTyped('key'));
+  late final _model = TextEditingController(
+    text: _settings.agentTyped('model'),
+  );
   bool _showKey = false;
 
   @override
@@ -30,10 +34,22 @@ class _AgentSettingsState extends State<AgentSettings> {
     super.dispose();
   }
 
+  void _pick(String? id) {
+    if (id == null) return;
+    setState(() {
+      _settings.agentProvider = id;
+      _url.text = _settings.agentTyped('url');
+      _key.text = _settings.agentTyped('key');
+      _model.text = _settings.agentTyped('model');
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final provider = agentProviderOf(_settings.agentProvider);
+    final urlHint = provider.url.isNotEmpty ? provider.url : provider.urlHint;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -44,9 +60,9 @@ class _AgentSettingsState extends State<AgentSettings> {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
           child: Text(
-            'Assistant and Factchecker ask it: any server that speaks the '
-            'OpenAI chat API; for Hermes Agent, its API server (hermes '
-            'gateway) on your tailnet. Kept on the phone, never sent to '
+            'Assistant and Factchecker ask it: a server of your own (Hermes '
+            'Agent, Ollama, LM Studio), a hosted AI, or any server that '
+            'speaks the OpenAI chat API. Kept on the phone, never sent to '
             'the glasses.',
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
@@ -56,14 +72,30 @@ class _AgentSettingsState extends State<AgentSettings> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
+                DropdownButtonFormField<String>(
+                  initialValue: provider.id,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Provider'),
+                  items: [
+                    for (final p in agentProviders)
+                      DropdownMenuItem(
+                        value: p.id,
+                        child: Text(p.name, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: _pick,
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: _url,
                   keyboardType: TextInputType.url,
                   autocorrect: false,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Server',
-                    hintText: 'https://hermes.tail1234.ts.net',
-                    helperText: 'With tailscale serve, or http://...:8642',
+                    hintText: urlHint,
+                    helperText: provider.url.isNotEmpty
+                        ? 'Empty: the provider\'s own'
+                        : 'http:// on your network or tailnet only',
                   ),
                   onChanged: (v) => _settings.agentUrl = v,
                 ),
@@ -75,7 +107,7 @@ class _AgentSettingsState extends State<AgentSettings> {
                   enableSuggestions: false,
                   decoration: InputDecoration(
                     labelText: 'Key',
-                    helperText: "Hermes: API_SERVER_KEY in the server's .env",
+                    helperText: provider.keyHelp,
                     suffixIcon: IconButton(
                       icon: Icon(
                         _showKey ? Icons.visibility_off : Icons.visibility,
@@ -89,9 +121,14 @@ class _AgentSettingsState extends State<AgentSettings> {
                 TextField(
                   controller: _model,
                   autocorrect: false,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Model',
-                    helperText: 'Hermes: hermes-agent',
+                    hintText: provider.model,
+                    helperText: provider.modelHelp.isNotEmpty
+                        ? provider.modelHelp
+                        : provider.model.isNotEmpty
+                        ? 'Empty: ${provider.model}'
+                        : null,
                   ),
                   onChanged: (v) => _settings.agentModel = v,
                 ),

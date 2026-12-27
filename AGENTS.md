@@ -38,8 +38,10 @@ has no room for more).
   update (`scripts/dfu.py` installs a firmware from a computer).
 - [`docs/BATTERY.md`](docs/BATTERY.md) — battery drain measurements and
   where the power goes.
-- [`docs/HERMES.md`](docs/HERMES.md) — connecting the Assistant to Hermes
-  Agent: its API server, and Tailscale serve, tailnet HTTP or funnel.
+- [`docs/AI.md`](docs/AI.md) — the Assistant's AI agent: the providers
+  (self-hosted, OpenAI, OpenRouter, Gemini, Anthropic, custom), plain HTTP
+  on the LAN; Hermes Agent's API server, and Tailscale serve, tailnet HTTP
+  or funnel.
 - [`docs/REMOTE.md`](docs/REMOTE.md) — a Bluetooth keyboard, a JX-05 ring or Flipper
   Zero as a remote for the glasses, through the phone; the Flipper's
   monkey-glaz app, paired in monkey-glaz, which Android wakes when the

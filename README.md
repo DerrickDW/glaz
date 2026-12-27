@@ -72,8 +72,10 @@ tune. Some features need the extended Frame firmware; see
 ### The apps
 
 - **Assistant**: ask a question out loud and read the answer on the
-  glasses, from any server that speaks the OpenAI chat API (Hermes Agent,
-  say; [docs/HERMES.md](docs/HERMES.md)). Chats are kept on the phone.
+  glasses. The AI agent behind it is a server of your own (Hermes Agent,
+  Ollama, LM Studio), OpenAI, OpenRouter, Google Gemini, Anthropic, or
+  any server that speaks the OpenAI chat API ([docs/AI.md](docs/AI.md)).
+  Chats are kept on the phone.
 - **Factchecker**: listens to a conversation; tap when you hear a claim,
   and an AI agent checks it. True in green, false in red, partly true in
   yellow.
@@ -140,9 +142,10 @@ The Linux desktop app is also a Nix flake:
 - [docs/PLATFORM.md](docs/PLATFORM.md), [docs/FIRMWARE.md](docs/FIRMWARE.md),
   [docs/RECOVERY.md](docs/RECOVERY.md), [docs/BATTERY.md](docs/BATTERY.md):
   Frame's hardware and firmware, recovery, and the battery.
-- [docs/HERMES.md](docs/HERMES.md), [docs/REMOTE.md](docs/REMOTE.md),
-  [docs/FLIPPER.md](docs/FLIPPER.md): the Assistant's server, remotes,
-  and the Flipper Zero.
+- [docs/AI.md](docs/AI.md): the AI agent behind the Assistant and
+  Factchecker, provider by provider.
+- [docs/REMOTE.md](docs/REMOTE.md), [docs/FLIPPER.md](docs/FLIPPER.md):
+  remotes, and the Flipper Zero.
 - [AGENTS.md](AGENTS.md): the rules for contributing (also used by coding
   agents).
 

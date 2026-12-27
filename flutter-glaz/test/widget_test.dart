@@ -6,7 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/main.dart';
+import 'package:glaz/screens/agent_screen.dart';
 import 'package:glaz/screens/menu_screen.dart';
+import 'package:glaz/services/agent.dart';
 import 'package:glaz/services/services.dart';
 
 /// A phone's window: the tabs at the bottom, not in the wide rail.
@@ -192,6 +194,40 @@ void main() {
     expect(settings.config('weather', 'city'), 'Minsk');
     // let SettingsSync's debounce run out (nothing is connected to send to)
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the AI agent page: a provider fills the server and model', (
+    tester,
+  ) async {
+    final settings = Services.instance.settings;
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AgentSettings())),
+    );
+    expect(find.text('Self-hosted (Hermes, Ollama, LM Studio)'), findsOne);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Server'),
+      'http://192.168.1.20:11434',
+    );
+
+    await tester.tap(find.text('Self-hosted (Hermes, Ollama, LM Studio)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anthropic').last);
+    await tester.pumpAndSettle();
+    expect(settings.agentProvider, 'anthropic');
+    // the preset's own, shown as hints in the emptied fields
+    expect(find.text('https://api.anthropic.com'), findsOne);
+    expect(find.text('claude-sonnet-4-5'), findsOne);
+    expect(find.text('http://192.168.1.20:11434'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextField, 'Key'), 'sk-ant');
+    expect(settings.agentKey, 'sk-ant');
+    expect(agentFrom(settings), isA<AnthropicAgent>());
+
+    await tester.tap(find.text('Anthropic'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Self-hosted (Hermes, Ollama, LM Studio)').last);
+    await tester.pumpAndSettle();
+    expect(find.text('http://192.168.1.20:11434'), findsOne);
+    expect(settings.agentKey, isEmpty);
   });
 
   test('a saved tab order is kept, cleaned and completed', () {

@@ -89,8 +89,8 @@ brings Assistant back on screen for the answer even if the wearer went
 elsewhere.
 
 The phone ([assistant.dart](../../flutter-glaz/lib/services/assistant.dart))
-transcribes the sound with ML Kit, asks an agent with the OpenAI chat
-completions API (Hermes Agent, [HERMES.md](../../docs/HERMES.md)), keeps
+transcribes the sound with ML Kit, asks the AI agent (a server of your own, OpenAI, OpenRouter, Gemini or
+Anthropic: [AI.md](../../docs/AI.md)), keeps
 the newest 50 chats, runs the commands in the answer (`@open`,
 `@notify`, `@set`, `@press`) and the queries (`@photo`, `@photos`,
 `@getphoto`, `@recordings`, `@transcript`), and reads the answer aloud

@@ -98,7 +98,7 @@ nothing: it does not listen unless the wearer opened it.
 The phone ([factcheck.dart](../../flutter-glaz/lib/services/factcheck.dart))
 transcribes the sound with ML Kit as it comes, in the Assistant's
 language, a new transcription from every cut. At a cut it asks the
-AI agent (Hermes Agent, [HERMES.md](../../docs/HERMES.md)) for
+AI agent ([AI.md](../../docs/AI.md)) for
 the checkable claims in the piece -- at once, the prompt says, with no
 tools: the wearer is waiting -- then checks each, in parallel, on the
 web, taking up to 5 minutes; it keeps the sessions with their sources. All of it, with the wire

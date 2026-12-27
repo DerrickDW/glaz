@@ -117,7 +117,7 @@ above: that stays for real keyboards and Keynote.
 To set it up, open monkey-glaz on the Flipper (Apps > Bluetooth > monkey-glaz), then in
 monkey-glaz **More > Services > Flipper remote**: turn it on, press **Pair
 Flipper**, pick **MGlaz** in Android's list (Android's companion devices,
-showing only what advertises the glaz service) and confirm the PIN the
+showing only what advertises the monkey-glaz service) and confirm the PIN the
 Flipper shows. monkey-glaz asks to show notifications; say yes, or its
 notification stays hidden. Once paired, the service says "Connected to
 MGlaz"; Forget, beside the Flipper, unpairs it.
