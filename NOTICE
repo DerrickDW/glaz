@@ -58,6 +58,7 @@ https://notofonts.github.io/
 Copyright 2022 The Noto Project Authors (github.com/notofonts/latin-greek-cyrillic)
 SIL Open Font License, Version 1.1: https://openfontlicense.org
 
-Halo's clean font, flutter-glaz/assets/fonts/halo_text.bin, is Noto
-Sans Regular at 15 px, printable ASCII, rasterised to bitmaps by
-scripts/halo_font.py. The font itself is not included.
+Halo's clean fonts (flutter-glaz/assets/fonts/halo_text_12.bin,
+halo_text.bin and halo_text_18.bin) are Noto Sans Regular at 12, 15 and
+18 px, printable ASCII, rasterised to bitmaps by scripts/halo_font.py.
+The font itself is not included.

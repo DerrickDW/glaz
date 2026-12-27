@@ -166,12 +166,12 @@ void main() {
     final room = estimateHaloRoom(files);
     expect(room.fits, isTrue);
     // and room left for more: 77 KB of 100 when Camera, Time series,
-    // Notifications and Weather began to stream; 98 KB before; 85 KB
-    // with the LE Audio speaker fix, text measured in px and the phone's
-    // font (glasses 0.58.0), leaving 15 KB free
+    // Notifications and Weather began to stream; 98 KB before; 86 KB
+    // with the LE Audio speaker fix, fonts and HUD bounds scale
+    // (glasses 0.59.0), leaving 14 KB free
     expect(
       room.needBytes,
-      lessThan(haloUsableBytes - 14 * 1024),
+      lessThan(haloUsableBytes - 13 * 1024),
       reason: room.summary,
     );
   });

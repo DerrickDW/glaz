@@ -65,6 +65,18 @@ class Settings extends ChangeNotifier {
   int get panY => _prefs.getInt('display.y') ?? 0;
   set panY(int px) => _set('display.y', px.clamp(-maxPan, maxPan));
 
+  /// Halo's usable HUD scale, [minHudScale]..[maxHudScale] percent of the
+  /// round panel: shrinks the safe circle, top/bottom inset and row
+  /// spacing toward the middle for the wearer's eye. Frame ignores it.
+  static const minHudScale = 75;
+  static const maxHudScale = 100;
+  int get hudScale => (_prefs.getInt('display.scale') ?? maxHudScale).clamp(
+    minHudScale,
+    maxHudScale,
+  );
+  set hudScale(int pct) =>
+      _set('display.scale', pct.clamp(minHudScale, maxHudScale));
+
   /// The glasses' clock: '12' or '24' hours, or 'auto', the phone's own
   /// (its 24-hour setting). It goes with the time (CLOCK_SET's flags,
   /// services/clock_format.dart).

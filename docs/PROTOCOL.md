@@ -1777,15 +1777,18 @@ glaz.accent=SKYBLUE   -- a palette name: the breadcrumb, the cursor's bar, the r
 glaz.ring=off         -- on: a thin ring in the accent round the screen's edge
 glaz.pan_x=0          -- the picture's offset for the wearer's eye, -50..50
 glaz.pan_y=0
-glaz.font=clean       -- the rows' text: clean (the phone's), small, large
+glaz.scale=100        -- Halo's HUD bounds scale, 75..100 percent
+glaz.font=clean       -- the rows' text: clean_s, clean, clean_l, small, large
 ```
 
-The offset and the font are not read at every screen: glaz.lua calls
+The offset, HUD scale and font are not read at every screen: glaz.lua calls
 `D.settings` once `D.pref` is there and after every `SETTINGS_SET`, and
-Halo's part hands the offset to `display.set_pan` and asks for the font
-when it is the clean one and not here yet (below). After each, glaz.lua
-draws the screen again if `D.fresh()` says the font changed. Frame has no
-pan and one font; its `D.settings` and `D.fresh` do nothing.
+Halo's part hands the offset to `display.set_pan`, updates its circle radius
+and row spacing from `glaz.scale`, and asks for the font when it is one of
+the clean sizes (`clean_s`, `clean`, `clean_l`) and not loaded yet (below).
+After each, glaz.lua draws the screen again if `D.fresh()` says the scale or
+font changed. Frame has no pan or scale and one font; its `D.settings` and
+`D.fresh` do nothing.
 
 ### Halo's font
 

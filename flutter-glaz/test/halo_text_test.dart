@@ -9,6 +9,7 @@ import 'package:glaz/frame/halo_text.dart';
 import 'package:glaz/frame/model.dart';
 import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/frame/upload.dart';
+import 'package:glaz/screens/display_calibrate_screen.dart';
 import 'package:glaz/services/assistant.dart';
 import 'package:glaz/services/halo_font.dart';
 import 'package:glaz/settings.dart';
@@ -45,6 +46,7 @@ void main() {
   tearDown(() {
     HaloText.font = HaloFont.clean;
     HaloText.glyphs = null;
+    HaloText.scale = 100;
   });
 
   group('glyphs', () {
@@ -168,8 +170,42 @@ void main() {
       expect(HaloText.drawn, HaloFont.clean);
       settings.setConfig('glaz', 'font', 'small');
       expect(HaloText.font, HaloFont.small);
+      settings.setConfig('glaz', 'font', 'clean_l');
+      expect(HaloText.font, HaloFont.cleanL);
+      expect(HaloText.glyphs!.height, 18);
+      settings.setConfig('glaz', 'font', 'clean_s');
+      expect(HaloText.font, HaloFont.cleanS);
+      expect(HaloText.glyphs!.height, 13);
       settings.setConfig('glaz', 'font', 'nosuch');
       expect(HaloText.font, HaloFont.clean);
+    });
+
+    test('HUD scale shrinks the wrapped line room', () {
+      HaloText.glyphs = glyphs;
+      final full = HaloText.line.room;
+      HaloText.scale = 80;
+      expect(HaloText.line.room, lessThan(full));
+      expect(
+        HaloText.line.room,
+        GlassesModel.haloChord(
+          GlassesModel.haloScaledRows(80).last,
+          16,
+          radius: GlassesModel.haloScaledRadius(80),
+        ),
+      );
+    });
+
+    test('calibration Lua is ASCII and applies pan and scaled bounds', () {
+      final lua = haloCalibrationLua(
+        panX: 12,
+        panY: -8,
+        scale: 85,
+        showRing: true,
+      );
+      expect(lua.codeUnits.every((c) => c < 128), isTrue);
+      expect(lua, contains('set_pan,12,-8'));
+      expect(lua, contains('Size 85%'));
+      expect(lua, contains('d.circle(128,128,102'));
     });
   });
 }

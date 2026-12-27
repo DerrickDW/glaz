@@ -70,12 +70,29 @@ enum GlassesModel {
   static const haloCentre = 128, haloRadius = 118, haloFont = 16;
   static const haloRows = [62, 92, 122, 152, 182];
 
+  /// Usable circle radius on Halo for HUD scale [scalePct] (75..100).
+  static int haloScaledRadius(int scalePct) =>
+      (haloRadius * scalePct.clamp(75, 100)) ~/ 100;
+
+  /// Row spacing on Halo for HUD scale [scalePct] (75..100), matching
+  /// D.settings() in glaz/glaz.halo.lua.
+  static int haloScaledRowH(int scalePct) =>
+      max(22, (30 * scalePct.clamp(75, 100) / 100).round());
+
+  /// Tops of Halo's five text rows for HUD scale [scalePct] (75..100).
+  static List<int> haloScaledRows(int scalePct) {
+    final rowH = haloScaledRowH(scalePct);
+    final topY = haloCentre - 2 * rowH - 6;
+    return [for (var i = 0; i < 5; i++) topY + rowH * i];
+  }
+
   /// chord() in glaz/glaz.halo.lua: how many px of a line whose top is
-  /// [y] and [h] px high fit inside the circle, less 4 px at either end.
-  static int haloChord(int y, int h) {
+  /// [y] and [h] px high fit inside the circle of [radius], less 4 px at
+  /// either end.
+  static int haloChord(int y, int h, {int radius = haloRadius}) {
     final d = max((y - haloCentre).abs(), (y + h - haloCentre).abs());
-    if (d >= haloRadius) return 0;
-    return max((2 * sqrt(haloRadius * haloRadius - d * d) - 8).floor(), 0);
+    if (d >= radius) return 0;
+    return max((2 * sqrt(radius * radius - d * d) - 8).floor(), 0);
   }
 
   /// D.fit in glaz/glaz.halo.lua: how many characters of Dogica [size] px

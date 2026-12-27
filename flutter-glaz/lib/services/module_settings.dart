@@ -17,6 +17,7 @@ String settingsText(Settings settings) {
       'glaz.${s.key}=${_clean(settings.config('glaz', s.key) ?? s.initial)}',
     'glaz.pan_x=${settings.panX}',
     'glaz.pan_y=${settings.panY}',
+    'glaz.scale=${settings.hudScale}',
     for (final section in glassesMenu)
       for (final m in section.modules)
         for (final s in m.settings)

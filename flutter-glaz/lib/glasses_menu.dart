@@ -96,13 +96,12 @@ const glazSettings = [
     'font',
     'Text font',
     'clean',
-    ['clean', 'small', 'large'],
-    optionLabels: ['Clean', 'Small', 'Large'],
+    ['clean_s', 'clean', 'clean_l', 'small', 'large'],
+    optionLabels: ['Clean small', 'Clean', 'Clean large', 'Small', 'Large'],
     help:
-        'Clean is Noto Sans, drawn by the phone and sent once a '
-        'connection (4 KB); until it is in, and without the phone, Halo '
-        'draws Large. Small and Large are its own Dogica, 8 and 16 px; '
-        'Small fits the most on a line.',
+        'Clean is Noto Sans (12, 15 or 18 px), drawn by the phone and sent '
+        'once a connection (3-5 KB); until it is in, and without the phone, '
+        'Halo draws Large. Small and Large are its own Dogica, 8 and 16 px.',
   ),
 ];
 

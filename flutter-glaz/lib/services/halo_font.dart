@@ -12,8 +12,15 @@ import '../frame/upload.dart';
 import '../settings.dart';
 import 'glaz_log.dart';
 
-/// Where Halo's clean font is, as scripts/halo_font.py writes it.
+/// Where Halo's default clean font (15 px) is, as scripts/halo_font.py writes it.
 const haloFontAsset = 'assets/fonts/halo_text.bin';
+
+/// Asset paths for each phone-rasterised clean font size.
+const haloFontAssets = {
+  HaloFont.cleanS: 'assets/fonts/halo_text_12.bin',
+  HaloFont.clean: haloFontAsset,
+  HaloFont.cleanL: 'assets/fonts/halo_text_18.bin',
+};
 
 /// The most of the font one piece carries: with its header, under Halo's
 /// 4 KB receive buffer, as an app's pieces (app_stream.dart).
@@ -45,11 +52,11 @@ List<int> haloFontMessage(Uint8List? bytes, int i) {
   ];
 }
 
-/// Halo's clean font (docs/HALO.md, "Fonts"): its code
-/// (glaz/glaz_font.halo.lua) and glyphs, which the phone keeps and sends
-/// when Halo asks for them, piece by piece (FONT_GET), while glaz.font is
-/// 'clean'; and the font Halo draws in, kept in [HaloText] for the
-/// services that wrap text for it.
+/// Halo's clean fonts (docs/HALO.md, "Fonts"): their renderer
+/// (glaz/glaz_font.halo.lua) and pre-rasterised glyphs (12 / 15 / 18 px),
+/// sent when Halo asks for them, piece by piece (FONT_GET), while glaz.font
+/// is one of the clean sizes; and the font + HUD scale Halo draws in, kept
+/// in [HaloText] for the services that wrap text for it.
 class HaloFontService {
   HaloFontService(this.link, this.settings, {AssetBundle? bundle})
     : _bundle = bundle ?? rootBundle;
@@ -58,25 +65,41 @@ class HaloFontService {
   final Settings settings;
   final AssetBundle _bundle;
 
-  /// What Halo is sent ([haloFontBytes]); null with no font to send.
-  Uint8List? _bytes;
+  final Map<HaloFont, HaloGlyphs> _glyphs = {};
+  final Map<HaloFont, Uint8List> _bytes = {};
 
   Future<void> load() async {
+    _glyphs.clear();
+    _bytes.clear();
     try {
-      final glyphs = (await _bundle.load(haloFontAsset)).buffer.asUint8List();
       final code = await _bundle.loadString(
         'assets/lua/glaz/$haloFontCode.halo.lua',
       );
-      HaloText.glyphs = HaloGlyphs.parse(glyphs);
-      _bytes = HaloText.glyphs == null ? null : haloFontBytes(code, glyphs);
+      for (final entry in haloFontAssets.entries) {
+        try {
+          final raw = (await _bundle.load(entry.value)).buffer.asUint8List();
+          final parsed = HaloGlyphs.parse(raw);
+          if (parsed != null) {
+            _glyphs[entry.key] = parsed;
+            _bytes[entry.key] = haloFontBytes(code, raw);
+          }
+        } catch (_) {}
+      }
     } catch (_) {
-      HaloText.glyphs = _bytes = null; // drawn in Dogica, then
+      // drawn in Dogica, then
     }
     _sync();
     settings.addListener(_sync);
   }
 
-  void _sync() => HaloText.font = HaloFont.of(settings.config('glaz', 'font'));
+  void _sync() {
+    final f = HaloFont.of(settings.config('glaz', 'font'));
+    HaloText.font = f;
+    HaloText.scale = settings.hudScale;
+    HaloText.glyphs = f.isClean
+        ? (_glyphs[f] ?? _glyphs[HaloFont.clean])
+        : null;
+  }
 
   void attach() {
     link.events.listen((m) {
@@ -84,18 +107,19 @@ class HaloFontService {
     });
   }
 
-  /// [0x35, piece (2)]: answered with that piece.
+  /// [0x35, piece (2)]: answered with that piece of the selected clean font.
   @visibleForTesting
   Future<void> onFetch(List<int> m) async {
     if (m.length < 3) return;
     final i = m[1] << 8 | m[2];
-    final bytes = _bytes;
+    final f = HaloText.font;
+    final bytes = f.isClean ? (_bytes[f] ?? _bytes[HaloFont.clean]) : null;
     if (i == 0) {
       glazLog(
         LogKind.message,
         bytes == null
             ? 'FONT_GET: no font'
-            : 'FONT_GET: ${bytes.length} B of font',
+            : 'FONT_GET: ${f.key} (${bytes.length} B)',
         problem: bytes == null,
       );
     }

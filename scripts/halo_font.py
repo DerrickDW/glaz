@@ -81,13 +81,22 @@ def main():
     p.add_argument("--px", type=int, default=15)
     p.add_argument("--bits", type=int, choices=(1, 2), default=2)
     p.add_argument("-o", "--out", default=str(OUT))
+    p.add_argument("--all", action="store_true",
+                   help="write all three Halo clean font sizes (12, 15, 18 px)")
     a = p.parse_args()
     if not pathlib.Path(a.ttf).is_file():
         p.error(f"no {a.ttf}: give a NotoSans-Regular.ttf with --ttf")
-    blob = rasterise(a.ttf, a.px, a.bits)
-    pathlib.Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    pathlib.Path(a.out).write_bytes(blob)
-    print(f"{a.out}: {len(blob)} B, {blob[1]} px high, {blob[2]} bit")
+    targets = (
+        [(12, OUT.with_name("halo_text_12.bin")),
+         (15, OUT),
+         (18, OUT.with_name("halo_text_18.bin"))]
+        if a.all else [(a.px, pathlib.Path(a.out))]
+    )
+    for px, path in targets:
+        blob = rasterise(a.ttf, px, a.bits)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(blob)
+        print(f"{path}: {len(blob)} B, {blob[1]} px high, {blob[2]} bit")
 
 
 if __name__ == "__main__":

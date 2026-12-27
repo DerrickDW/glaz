@@ -208,37 +208,39 @@ void main() {
     },
   );
 
-  test('the display pan goes too, kept within 50 each way', () async {
+  test('the display pan and scale go too, kept within bounds', () async {
     SharedPreferences.setMockInitialValues({});
     final settings = await Settings.load();
     settings
       ..panX = -12
-      ..panY = 137;
+      ..panY = 137
+      ..hudScale = 60;
     final lines = settingsText(settings).split('\n');
-    expect(lines, containsAll(['glaz.pan_x=-12', 'glaz.pan_y=50']));
+    expect(
+      lines,
+      containsAll(['glaz.pan_x=-12', 'glaz.pan_y=50', 'glaz.scale=75']),
+    );
   });
 
-  test(
-    "the app's own settings go as glaz lines, Halo's accent, ring and font",
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final settings = await Settings.load();
-      var lines = settingsText(settings).split('\n');
-      expect(
-        lines,
-        containsAll([
-          'glaz.accent=SKYBLUE',
-          'glaz.ring=off',
-          'glaz.font=clean',
-        ]),
-      );
-      settings.setConfig('glaz', 'accent', 'PINK');
-      settings.setConfig('glaz', 'ring', 'on');
-      lines = settingsText(settings).split('\n');
-      expect(lines, containsAll(['glaz.accent=PINK', 'glaz.ring=on']));
-      expect(lines.where((l) => l.startsWith('glaz.')), hasLength(5));
-    },
-  );
+  test("the app's own settings go as glaz lines, Halo's accent, ring, font and scale", () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await Settings.load();
+    var lines = settingsText(settings).split('\n');
+    expect(
+      lines,
+      containsAll([
+        'glaz.accent=SKYBLUE',
+        'glaz.ring=off',
+        'glaz.font=clean',
+        'glaz.scale=100',
+      ]),
+    );
+    settings.setConfig('glaz', 'accent', 'PINK');
+    settings.setConfig('glaz', 'ring', 'on');
+    lines = settingsText(settings).split('\n');
+    expect(lines, containsAll(['glaz.accent=PINK', 'glaz.ring=on']));
+    expect(lines.where((l) => l.startsWith('glaz.')), hasLength(6));
+  });
 
   group('location', () {
     final fix = (

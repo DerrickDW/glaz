@@ -400,6 +400,39 @@ def test_frame_has_one_font(frame):
     frame.assert_ok()
 
 
+def test_halo_switches_clean_font_sizes(tmp_path):
+    from glasses import FONT_GET
+    g = halo_menu(tmp_path)
+    g.font("clean_s")
+    assert row_texts(g) == []
+    small_lit = pixels(g, (0xFF, 0xFF, 0xFF))
+    g.font("clean_l")
+    assert row_texts(g) == []
+    large_lit = pixels(g, (0xFF, 0xFF, 0xFF))
+    assert large_lit > small_lit                 # 18 px inks more than 12 px
+    g.font("clean_l")                            # same size: not asked again
+    assert not g.sent(FONT_GET)
+    g.assert_ok()
+    g.stop()
+
+
+def test_halo_hud_scale_shrinks_circle_bounds(tmp_path):
+    g = halo_menu(tmp_path)
+    g.settings({"glaz.scale": "80", "glaz.font": "large"})
+    g.advance(0.2)
+    g.notify("Messages", "Derrick",
+             "lorem ipsum dolor sit amet consectetur adipiscing elit")
+    g.advance(0.5)
+    # 80% of 118 px radius = 94 px: no lit pixels past radius 96
+    img = g.image()
+    far = [(x, y) for y in range(60, 200) for x in range(img.width)
+           if sum(img.getpixel((x, y))) > 60
+           and (x - 128) ** 2 + (y - 128) ** 2 > 96 ** 2]
+    assert far == []
+    g.assert_ok()
+    g.stop()
+
+
 # ---------------------------------------------------------------- sleep
 
 def test_a_triple_tap_sleeps_and_a_tap_wakes(glasses):

@@ -52,9 +52,20 @@ FONT, FONT_GET, FONT_PIECE = 0x31, 0x35, 3 * 1024
 # what the phone sends: '>s2' the code that draws the font, then its glyphs
 _ROOT = Path(__file__).resolve().parents[1]
 _FONT_CODE = (_ROOT / "glaz" / "glaz_font.halo.lua").read_bytes()
-HALO_FONT = (struct.pack(">H", len(_FONT_CODE)) + _FONT_CODE
-             + (_ROOT / "flutter-glaz" / "assets" / "fonts"
-                / "halo_text.bin").read_bytes())
+
+
+def _font_blob(filename: str) -> bytes:
+    return (struct.pack(">H", len(_FONT_CODE)) + _FONT_CODE
+            + (_ROOT / "flutter-glaz" / "assets" / "fonts"
+               / filename).read_bytes())
+
+
+HALO_FONT = _font_blob("halo_text.bin")
+HALO_FONTS = {
+    "clean_s": _font_blob("halo_text_12.bin"),
+    "clean": HALO_FONT,
+    "clean_l": _font_blob("halo_text_18.bin"),
+}
 
 # A fixed time the phone sets: 2026-10-27 11:37 UTC, UTC+2, so every
 # screen shows 13:37
@@ -226,9 +237,10 @@ class Glasses:
                   "\n".join(f"{k}={v}" for k, v in lines.items()))
 
     def font(self, name: str = "clean", serve: bool = True):
-        """Halo's text font picked on the phone (glaz.font: clean, small,
-        large); with serve, the phone's glyphs sent as the glasses ask for
-        them, piece by piece (FONT_GET, FONT)."""
+        """Halo's text font picked on the phone (glaz.font: clean_s, clean,
+        clean_l, small, large); with serve, the phone's glyphs sent as the
+        glasses ask for them, piece by piece (FONT_GET, FONT)."""
+        blob = HALO_FONT if name == "clean" else HALO_FONTS.get(name, HALO_FONT)
         self.clear_sent()
         self.settings({"glaz.font": name})
         while serve:
@@ -238,8 +250,8 @@ class Glasses:
                 break
             for ask in asks:
                 i = struct.unpack(">H", ask[1:3])[0]
-                piece = HALO_FONT[i * FONT_PIECE:(i + 1) * FONT_PIECE]
-                n = -(-len(HALO_FONT) // FONT_PIECE)
+                piece = blob[i * FONT_PIECE:(i + 1) * FONT_PIECE]
+                n = -(-len(blob) // FONT_PIECE)
                 self.send(FONT, struct.pack(">HH", i, n) + piece)
         self.advance(0.2)
 

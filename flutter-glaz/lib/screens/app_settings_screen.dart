@@ -4,6 +4,7 @@ import '../glasses_menu.dart';
 import '../services/services.dart';
 import '../settings.dart';
 import '../theme.dart';
+import 'display_calibrate_screen.dart';
 import 'module_settings_screen.dart';
 
 /// The accent's options as Halo draws them (RGB in glaz/glaz.halo.lua).
@@ -106,18 +107,72 @@ class AppSettingsScreen extends StatelessWidget {
                   value: settings.panY,
                   onChanged: (v) => settings.panY = v,
                 ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                    child: TextButton(
-                      onPressed: settings.panX == 0 && settings.panY == 0
-                          ? null
-                          : () => settings
-                              ..panX = 0
-                              ..panY = 0,
-                      child: const Text('Centre'),
-                    ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        child: Text(
+                          'Size',
+                          style: text.bodyMedium?.copyWith(
+                            fontFamily: monoFamily,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          min: Settings.minHudScale.toDouble(),
+                          max: Settings.maxHudScale.toDouble(),
+                          divisions:
+                              Settings.maxHudScale - Settings.minHudScale,
+                          value: settings.hudScale.toDouble(),
+                          label: '${settings.hudScale}%',
+                          onChanged: (v) => settings.hudScale = v.round(),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 44,
+                        child: Text(
+                          '${settings.hudScale}%',
+                          textAlign: TextAlign.end,
+                          style: text.bodyMedium?.copyWith(
+                            fontFamily: monoFamily,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 8, 8),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const DisplayCalibrateScreen(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.tune, size: 18),
+                          label: const Text('Calibrate'),
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed:
+                            settings.panX == 0 &&
+                                settings.panY == 0 &&
+                                settings.hudScale == Settings.maxHudScale
+                            ? null
+                            : () => settings
+                                ..panX = 0
+                                ..panY = 0
+                                ..hudScale = Settings.maxHudScale,
+                        child: const Text('Centre'),
+                      ),
+                    ],
                   ),
                 ),
               ],

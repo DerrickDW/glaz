@@ -256,7 +256,12 @@ What has a Halo part (docs/DEVICES.md):
   The picture can be moved by up to 50 each way for the wearer's eye
   (monkey-glaz > More > Settings > Display on the phone, `glaz.pan_x` and
   `glaz.pan_y` in `SETTINGS_SET`), with `display.set_pan` at start and
-  on each change (`D.settings`; Frame's does nothing). Above the rows go the clock and battery (8 px)
+  on each change (`D.settings`; Frame's does nothing), and its usable HUD
+  bounds scaled between 75% and 100% (`glaz.scale`) to keep the circle,
+  top bar, icons and text rows inside the eye's sweet spot. **Calibrate on
+  glasses** (`DisplayCalibrateScreen`) draws a live bounds target directly
+  on Halo over `LUA_EVAL` (0 bytes of Halo flash) while dragging or nudging
+  offset, scaling bounds, and switching fonts. Above the rows go the clock and battery (8 px)
   and the breadcrumb; below them, Frame's icons as bitmaps. Palette names
   become the same colours as numbers. Text is folded to printable ASCII.
   Colour: the menu row under the cursor sits on a bar with round ends
@@ -364,19 +369,22 @@ the phone (monkey-glaz > More > Settings > Halo's screen > Text font,
 
 | Font | What it is | A row holds |
 | --- | --- | --- |
-| Clean (default) | Noto Sans 15 px, 2 bits a pixel, drawn by the phone | about 29 to 36 characters |
+| Clean small | Noto Sans 12 px (13 px high), 2 bits a pixel, drawn by the phone | about 35 to 44 characters |
+| Clean (default) | Noto Sans 15 px (16 px high), 2 bits a pixel, drawn by the phone | about 29 to 36 characters |
+| Clean large | Noto Sans 18 px (18 px high), 2 bits a pixel, drawn by the phone | about 24 to 30 characters |
 | Small | Dogica 8 px, as Noa draws its answers | 23 to 28 |
 | Large | Dogica 16 px, Halo's only font before | 11 to 14 |
 
-- **Clean** is rasterised once, at build time, by `scripts/halo_font.py`
-  (Pillow; Noto Sans Regular, SIL Open Font License 1.1, see NOTICE) into
-  `flutter-glaz/assets/fonts/halo_text.bin`: printable ASCII, each glyph
-  a box as wide as its advance and 16 px high, with four levels of grey.
-  The phone sends it with the Lua that draws it (`glaz/glaz_font.halo.lua`,
+- **Clean** (`clean_s`, `clean`, `clean_l`) is rasterised once, at build time,
+  by `scripts/halo_font.py --all` (Pillow; Noto Sans Regular, SIL Open Font
+  License 1.1, see NOTICE) into `flutter-glaz/assets/fonts/halo_text_12.bin`,
+  `halo_text.bin` and `halo_text_18.bin`: printable ASCII, each glyph a box as
+  wide as its advance, with four levels of grey.
+  The phone sends the selected size with the Lua that draws it (`glaz/glaz_font.halo.lua`,
   which Upload leaves out, so the font costs Halo's file system nothing)
   when Halo asks, in two pieces of 3 KB or less (`FONT_GET`, `FONT`;
   docs/PROTOCOL.md, "Halo's font"). Halo keeps it in memory, about 5 KB,
-  until the app restarts, and draws each glyph with `display.bitmap()`,
+  until the app restarts or another Clean size is picked, and draws each glyph with `display.bitmap()`,
   its palette the text's colour at 0, 1/3, 2/3 and all of it; index 0 is
   transparent, so the cursor's bar shows between the letters.
 - **Without the phone**, or until the font is in (about 0.2 s after a
@@ -389,10 +397,10 @@ the phone (monkey-glaz > More > Settings > Halo's screen > Text font,
 - Lines are measured in px of the font (`D.wrap`, `D.text`, `D.cursor`),
   on the glasses and on the phone alike (`HaloText`).
 
-Costs on Halo: the code that measures text in px, fetches the font and
-switches fonts is about 2 KB of `glaz_app.halo.lua`, which with every app
-switched on leaves Halo's files at 85 KB of 100 (`upload_test.dart`); the
-link carries about 4 KB once per start of the app. Frame keeps Dogica's
+Costs on Halo: the code that measures text in px, fetches the font, scales
+bounds and switches fonts is about 2.5 KB of `glaz_app.halo.lua`, which with
+every app switched on leaves Halo's files at 86 KB of 100 (`upload_test.dart`); the
+link carries 3 to 5 KB once per start of the app. Frame keeps Dogica's
 one font: its `D.settings` and `D.fresh` do nothing.
 
 ## Thin client
