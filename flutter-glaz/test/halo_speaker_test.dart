@@ -66,9 +66,15 @@ class FakeLua extends GlassesLua {
   FakeLua(super.link);
   final ran = <String>[];
 
+  /// What each piece of Lua answers, by a part of it; '' for the rest.
+  final answers = <String, LuaAnswer Function()>{};
+
   @override
   Future<LuaAnswer> run(String code) async {
     ran.add(code);
+    for (final e in answers.entries) {
+      if (code.contains(e.key)) return e.value();
+    }
     return const LuaAnswer(true, '');
   }
 }
@@ -147,11 +153,12 @@ void main() {
       expect(lua.ran.first, "require('glaz_speaker').start_pcm(8000)");
       expect(lua.ran.last, "require('glaz_speaker').stop()");
       // never more than the lead and a write ahead: Halo's buffer is 8 KB
-      expect(aheadOfPlay.reduce(math.max), lessThan(4000 + 200 + 1));
+      expect(aheadOfPlay.reduce(math.max), lessThan(6400 + 200 + 1));
+      expect(6400 + 514, lessThan(8192)); // the lead and a write at MTU 517
       // and played out before the speaker is stopped
       expect(
         now.difference(DateTime(2026)),
-        greaterThanOrEqualTo(const Duration(milliseconds: 2250)),
+        greaterThanOrEqualTo(const Duration(milliseconds: 2400)),
       );
     });
 
@@ -168,6 +175,90 @@ void main() {
       link.up = false;
       expect(await speaker.play(Uint8List(100)), isFalse);
       expect(lua.ran, isEmpty);
+    });
+
+    test('asks what the speaker played as it plays', () async {
+      expect(await speaker.play(Uint8List(16000 * 2)), isTrue);
+      final asked = lua.ran.where((c) => c.contains('played()')).length;
+      expect(asked, inInclusiveRange(3, 5)); // every 0.5 s of 2.4
+      expect(lua.ran.where((c) => c.contains('restart()')), isEmpty);
+    });
+
+    test('a speaker LE Audio took is started again, the sound going on '
+        'from where it stopped', () async {
+      final pcm = Uint8List(16000 * 4); // 4 s at 8 kHz
+      var taken = true;
+      lua.answers['played()'] = () =>
+          LuaAnswer(true, taken ? '8000 640' : '16000 0');
+      lua.answers['restart()'] = () {
+        taken = false;
+        return const LuaAnswer(true, '8000'); // half a second played
+      };
+      expect(await speaker.play(pcm), isTrue);
+      expect(lua.ran.where((c) => c.contains('restart()')), hasLength(1));
+      // what it had not played sent again: all of it but the half second
+      final all = link.written.fold(0, (a, b) => a + b);
+      expect(all, greaterThan(pcm.length));
+      expect(all, lessThan(pcm.length + 16000));
+      // and the rest played out after the restart
+      expect(
+        now.difference(DateTime(2026)),
+        greaterThanOrEqualTo(const Duration(milliseconds: 4400)),
+      );
+      expect(lua.ran.last, "require('glaz_speaker').stop()");
+    });
+
+    test('old firmware, the speaker taken at every try of Android\'s: '
+        'started again each time, all of it played in the end', () async {
+      final pcm = Uint8List(16000 * 4);
+      // each start plays a fifth of a second before it is taken
+      lua.answers['played()'] = () => const LuaAnswer(true, '3200 480');
+      lua.answers['restart()'] = () => const LuaAnswer(true, '3200');
+      expect(await speaker.play(pcm), isTrue);
+      final n = lua.ran.where((c) => c.contains('restart()')).length;
+      expect(n, greaterThan(HaloSpeaker.restarts));
+      expect(n, lessThanOrEqualTo(HaloSpeaker.maxRestarts));
+    });
+
+    test('gives up on a speaker that keeps being taken', () async {
+      lua.answers['played()'] = () => const LuaAnswer(true, '0 480');
+      lua.answers['restart()'] = () => const LuaAnswer(true, '0');
+      expect(await speaker.play(Uint8List(16000 * 20)), isTrue);
+      expect(
+        lua.ran.where((c) => c.contains('restart()')),
+        hasLength(HaloSpeaker.restarts),
+      );
+    });
+
+    test('a speaker that will not start says why', () async {
+      lua.answers['start_pcm'] = () => const LuaAnswer(
+        false,
+        'Failed to initialize speaker (may be occupied by LE Audio)',
+      );
+      expect(await speaker.play(Uint8List(1600)), isFalse);
+      expect(speaker.startError, contains('LE Audio'));
+      expect(link.written, isEmpty);
+      expect(lua.ran.where((c) => c.contains('stop()')), isEmpty);
+    });
+
+    test('the link gone mid-stream: stopped, LE Audio given back, when it '
+        'is up again', () async {
+      speaker.attach();
+      final playing = speaker.play(Uint8List(16000 * 10));
+      await pumpEventQueue();
+      link.up = false;
+      expect(await playing, isFalse);
+      expect(lua.ran.where((c) => c.contains('stop()')), isEmpty);
+      link.up = true;
+      for (final f in link.onConnected) {
+        await f();
+      }
+      expect(lua.ran.last, "require('glaz_speaker').stop()");
+      // once only
+      for (final f in link.onConnected) {
+        await f();
+      }
+      expect(lua.ran.where((c) => c.contains('stop()')), hasLength(1));
     });
   });
 }

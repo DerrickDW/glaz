@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../services/glasses_lua.dart';
+import '../services/glaz_log.dart';
 import 'link.dart';
 
 /// PCM beep for Halo's speaker (16-bit LE mono). Used to exercise AUDIO RX
@@ -108,16 +110,37 @@ class HaloSpeaker {
   static const speechRate = 8000;
 
   /// How far [play] keeps ahead of the speaker: enough for the phone's
-  /// timers and the radio to be late, well under Halo's 8 KB receive
-  /// buffer, which drops what does not fit without a word.
-  static const lead = Duration(milliseconds: 250);
+  /// Bluetooth queue to stall (300 ms seen on a razr), under Halo's 8 KB
+  /// receive buffer with a write to spare, which drops what does not fit
+  /// without a word.
+  static const lead = Duration(milliseconds: 400);
   static const _tick = Duration(milliseconds: 20);
+
+  /// How often [play] asks the glasses what their speaker played: LE Audio
+  /// can take it mid-stream (glaz_speaker.halo.lua).
+  static const checkEvery = Duration(milliseconds: 500);
+
+  /// Times in a row [play] starts the speaker again after it was taken
+  /// with nothing played in between, before it gives up. On firmware
+  /// before 0.8.28, which cannot keep LE Audio from it, the speaker is
+  /// taken at every one of Android's tries, and each restart plays some.
+  static const restarts = 5;
+
+  /// Restarts of one [play] at most, played in between or not.
+  static const maxRestarts = 60;
 
   /// Whether the glasses have a speaker the phone can feed.
   bool get available => link.connected && link.hasHaloAudio;
 
+  /// Why the last [play] could not start the speaker; null if it could.
+  String? startError;
+
   int _playing = 0;
   bool _armed = false;
+
+  /// The speaker stopped, and LE Audio given its speaker back, when the
+  /// glasses connect again after a [play] the link cut short.
+  void attach() => link.onConnected.add(_disarm);
 
   /// Plays a short tone on the glasses. Throws if Lua fails.
   Future<void> beep() async {
@@ -141,15 +164,23 @@ class HaloSpeaker {
   }
 
   /// Plays [pcm] (16-bit LE mono at [rate]) on the glasses' speaker, sent
-  /// as fast as it plays and [lead] ahead. True once it has all played;
-  /// false if it could not start, the link went, or [stop] came first.
+  /// as fast as it plays and [lead] ahead. Every [checkEvery] it asks what
+  /// the speaker played; one that could not play (LE Audio took it) is
+  /// started again, and the sound goes on from where it stopped. True once
+  /// it has all played; false if it could not start ([startError]), the
+  /// link went, or [stop] came first.
   Future<bool> play(Uint8List pcm, {int rate = speechRate}) async {
+    startError = null;
     if (!available || pcm.isEmpty) return false;
     final id = ++_playing;
     try {
       final arm = await lua.run("require('glaz_speaker').start_pcm($rate)");
-      if (!arm.ok) return false;
-    } catch (_) {
+      if (!arm.ok) {
+        startError = arm.text;
+        return false;
+      }
+    } catch (e) {
+      startError = '$e';
       return false;
     }
     if (id != _playing) return false;
@@ -157,29 +188,92 @@ class HaloSpeaker {
     final bytesPerSecond = rate * 2;
     final ahead = bytesPerSecond * lead.inMicroseconds ~/ 1000000;
     final chunk = link.device?.maxDataLength ?? 200;
-    final start = _now();
+    // base: where in pcm the stream, as last started, began
+    var base = 0, sent = 0, stream = 0;
+    var idle = 0, restarted = 0; // in a row with nothing played, in all
+    var start = _now();
     int elapsed() => _now().difference(start).inMicroseconds;
-    var sent = 0;
+    var nextCheck = checkEvery.inMicroseconds;
+    var asking = false;
+    String? seen;
     while (true) {
       if (id != _playing || !link.connected) return false;
-      final due = elapsed() * bytesPerSecond ~/ 1000000 + ahead;
+      final failed = _failed(seen);
+      seen = null;
+      if (failed && idle < restarts && restarted < maxRestarts) {
+        restarted++;
+        final at = await _restart();
+        if (id != _playing || !link.connected) return false;
+        if (at == null) {
+          glazLog(
+            LogKind.assistant,
+            "the glasses' speaker would not start again",
+          );
+          await _disarm();
+          return false;
+        }
+        idle = at > 0 ? 0 : idle + 1;
+        base = math.min(pcm.length, base + at) & ~1;
+        sent = base;
+        stream++;
+        start = _now();
+        nextCheck = checkEvery.inMicroseconds;
+        glazLog(
+          LogKind.assistant,
+          "the glasses' speaker was taken (LE Audio?): started again "
+          'at ${base * 1000 ~/ bytesPerSecond} ms',
+        );
+      }
+      final due = base + elapsed() * bytesPerSecond ~/ 1000000 + ahead;
       while (sent < pcm.length && sent < due) {
         final end = math.min(sent + chunk, pcm.length);
         await link.writeHaloAudio(pcm.sublist(sent, end));
         sent = end;
       }
-      if (sent >= pcm.length) break;
-      await _sleep(_tick);
-    }
-    // what is still in the glasses plays out before the speaker stops
-    final length = pcm.length * 1000000 ~/ bytesPerSecond;
-    while (elapsed() < length + lead.inMicroseconds) {
-      if (id != _playing || !link.connected) return false;
+      final length = (pcm.length - base) * 1000000 ~/ bytesPerSecond;
+      if (sent >= pcm.length && elapsed() >= length + lead.inMicroseconds) {
+        break;
+      }
+      if (!asking && elapsed() >= nextCheck) {
+        asking = true;
+        nextCheck = elapsed() + checkEvery.inMicroseconds;
+        final asked = stream;
+        unawaited(
+          lua
+              .run("print(require('glaz_speaker').played())")
+              .then(
+                (a) => a.ok && asked == stream ? a.text : null,
+                onError: (_) => null,
+              )
+              .then((t) {
+                seen = t;
+                asking = false;
+              }),
+        );
+      }
       await _sleep(_tick);
     }
     if (id != _playing) return false;
     await _disarm();
     return true;
+  }
+
+  /// Whether `played()`'s answer says the speaker could not play some of it.
+  static bool _failed(String? played) {
+    final p = played?.trim().split(RegExp(r'\s+'));
+    if (p == null || p.length != 2) return false;
+    return (int.tryParse(p[1]) ?? 0) > 0;
+  }
+
+  /// Starts the stream again; what it had played, in bytes; null if the
+  /// speaker would not start.
+  Future<int?> _restart() async {
+    try {
+      final a = await lua.run("return require('glaz_speaker').restart()");
+      return a.ok ? int.tryParse(a.text.trim()) ?? 0 : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Stops what [play] plays, at once.
@@ -188,10 +282,11 @@ class HaloSpeaker {
     await _disarm();
   }
 
+  /// The speaker stopped, LE Audio's back; while the link is down, kept
+  /// for when it is up again ([attach]).
   Future<void> _disarm() async {
-    if (!_armed) return;
+    if (!_armed || !link.connected) return;
     _armed = false;
-    if (!link.connected) return;
     try {
       await lua.run("require('glaz_speaker').stop()");
     } catch (_) {}

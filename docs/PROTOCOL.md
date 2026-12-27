@@ -937,7 +937,7 @@ where only the wearer hears it. Glasses with a speaker the phone can feed
 text to speech write a WAV file instead of playing it (`synthesize`),
 makes it 8 kHz 16-bit mono PCM (`pcmFromWav`), runs
 `glaz_speaker.start_pcm(8000)` on the glasses with `LUA_EVAL`, and writes
-the sound to AUDIO RX as fast as it plays and 250 ms ahead, under Halo's
+the sound to AUDIO RX as fast as it plays and 400 ms ahead, under Halo's
 8 KB receive buffer (`HaloSpeaker.play`, `lib/frame/halo_speaker.dart`),
 then `glaz_speaker.stop()`. 8 kHz because Halo asks for a 30-50 ms
 connection interval, which carries 16 KB/s with room to spare and the
@@ -968,6 +968,34 @@ not whether the Bluetooth stream started, so the phone could not fall
 back; it takes the glasses' speaker, which it feeds itself, and LE Audio
 only when asked for. Text to speech logs when it starts and ends
 speaking, and why it failed, in logcat (`GlazVoice`).
+
+LE Audio can take the glasses' speaker too, mid-stream. Halo's firmware
+gives its speaker to an LE Audio sink on every ASE Enable, even one whose
+CIS then fails (`audio_datapath_claim` in `ble_audio.c` makes the speaker
+LE Audio's, `audio_speaker_init` stopping Lua's), and Lua's stream plays
+nothing more until it is started again. Android retried a failing
+SystemUI stream to Halo every 0.6 s, so the answer stopped after half a
+word (2026-12-27; full with LE Audio off for Halo in Android). Since
+glasses 0.56.3 `glaz_speaker.start_pcm` makes LE Audio's speaker direction
+unavailable while the stream plays (`frame.bluetooth.le_audio({speaker =
+false})`, firmware 0.8.28): Halo advertises no sink contexts and refuses
+an Enable before it takes the speaker. `stop()` makes it available again,
+and so does the phone's `stop()` when the glasses connect again after a
+link that dropped mid-stream; music between answers is untouched. Every
+0.5 s the phone asks what the speaker played (`played()`, from
+`frame.speaker.stats()`: `pcm_bytes`, `pcm_bytes_failed`); one that failed
+to play some (a stream already enabling) is started again (`restart()`,
+the buffered audio thrown away) and the sound goes on from what it had
+played; it gives up after five restarts in a row with nothing played, or
+60 in all. Firmware before 0.8.28 has no `le_audio()` (`glaz_speaker`
+looks for it and does without): there every one of Android's tries takes
+the speaker, and the restarts carry the answer through with a gap at each
+-- until Halo's firmware is updated, which monkey-glaz does not do yet
+(docs/HALO.md, "Firmware, updates and recovery"). A speaker LE Audio holds already --
+music playing over it -- does not start (`may be occupied by LE Audio`):
+then the answer is read where Android sends speech, that live LE Audio
+stream. The phone keeps 400 ms ahead: its Bluetooth queue stalls for
+300 ms at times.
 
 Headphones gone mid-sentence (`ACTION_AUDIO_BECOMING_NOISY`) stop the
 speech; so do a new question and a drop, on the glasses' speaker too.

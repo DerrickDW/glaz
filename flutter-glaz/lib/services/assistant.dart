@@ -1029,7 +1029,16 @@ class AssistantService extends ChangeNotifier {
           ? "read aloud on the glasses' speaker"
           : "read aloud on the glasses' speaker (not ${h.why ?? 'headphones'})",
     );
-    return s.play(pcm);
+    if (await s.play(pcm)) return true;
+    final why = s.startError;
+    if (why == null || turn != _turn) return false;
+    // LE Audio holds the speaker (it plays the phone's sound): there, then
+    glazLog(LogKind.assistant, "the glasses' speaker did not start: $why");
+    final now = first ? await v.headphones() : h;
+    if (turn != _turn || !now.ok) return false;
+    if (!await v.speak(text, settings.assistantLanguage)) return false;
+    glazLog(LogKind.assistant, 'read aloud in ${now.name ?? 'headphones'}');
+    return true;
   }
 
   void _fail(AssistantTurn t, int turn, String why) {

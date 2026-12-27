@@ -156,10 +156,21 @@ device says Wearable / Glasses (`0x000714`), not audio.
   long as the speech played, while music (MEDIA) streamed after the
   restart. Android kept routing the speech there, into nothing.
 
+- It takes the speaker from Lua on every Enable, even one that then fails
+  (`audio_datapath_claim` creates the sink datapath as LE Audio's;
+  `audio_speaker_init` stops Lua's stream, which stays dead until
+  `frame.speaker.start()` again). The same phone, 2026-12-27: SystemUI
+  sounds routed to Halo kept Android enabling ASE 2 every 0.6 s (CIS
+  creation failed, `INVALID_LMP_OR_LL_PARAMETERS`), and the Assistant's
+  speech over AUDIO RX stopped after half a word; with LE Audio off for
+  Halo in Android it played to the end.
+
 monkey-glaz reads the Assistant's answers on Halo's speaker over AUDIO RX,
 which it feeds itself; over LE Audio, as media (`USAGE_MEDIA`), only with
-Headphones first on (docs/PROTOCOL.md, "Assistant"). It does not touch
-`le_audio()`.
+Headphones first on, or when LE Audio already holds the speaker (docs/PROTOCOL.md,
+"Assistant"). While it plays, `glaz_speaker` turns LE Audio's speaker
+direction off with `le_audio({speaker = false})`, so no Enable can take
+it, and back on after.
 
 ## Lua: what differs from Frame
 

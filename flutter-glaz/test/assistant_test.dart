@@ -110,8 +110,13 @@ class FakeSpeaker extends HaloSpeaker {
   @override
   bool get available => has;
 
+  /// Why it will not start, as the glasses say; null: it plays.
+  String? refuse;
+
   @override
   Future<bool> play(Uint8List pcm, {int rate = HaloSpeaker.speechRate}) async {
+    startError = refuse;
+    if (refuse != null) return false;
     played.add(pcm.length);
     return true;
   }
@@ -443,6 +448,32 @@ void main() {
       settings.assistantSpeaks = false;
       await a.ask('Сколько?');
       expect(voice.made, isEmpty);
+    });
+
+    test('the glasses\' speaker held by LE Audio: read where Android sends '
+        'it, LE Audio streaming there', () async {
+      final voice = FakeVoice(const Headphones(true, name: 'Halo AC'))
+        ..wav = wavTone(rate: 24000, ms: 500);
+      final speaker = FakeSpeaker(link)
+        ..refuse = 'Failed to initialize speaker (may be occupied by LE Audio)';
+      final a = AssistantService(
+        link,
+        settings,
+        FakeTranscriber(),
+        agent: (_) => agent,
+        voice: voice,
+        speaker: speaker,
+      );
+      agent.reply = 'It is 274.';
+      await a.ask('?');
+      expect(voice.made, hasLength(1));
+      expect(voice.said, [('It is 274.', settings.assistantLanguage)]);
+
+      // no headphones either: not said
+      voice.now = const Headphones(false, why: "the phone's loudspeaker");
+      voice.said.clear();
+      await a.ask('?');
+      expect(voice.said, isEmpty);
     });
 
     test('a new question stops the glasses\' speaker too', () async {

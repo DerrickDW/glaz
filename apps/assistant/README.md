@@ -8,10 +8,11 @@ Frame and Halo (`assistant.frame.lua` / `assistant.halo.lua`): mic and
 draw go through the part ([DEVICES.md](../../docs/DEVICES.md)). On
 Halo's round screen the phone wraps the chat at 11 characters, the
 status row goes on in the row under it, and the cursor in the chats is
-a bar behind the row (`glaz_screen`, [HALO.md](../../docs/HALO.md)). Spoken answers go to Halo over LE
-Audio, as to any headphones, or to its own speaker streamed by the phone
-when Android would not send them there; Frame has no speaker, so its
-answers are read in headphones.
+a bar behind the row (`glaz_screen`, [HALO.md](../../docs/HALO.md)).
+Spoken answers go to Halo's own speaker, streamed by the phone, LE Audio
+kept from taking it while it plays; over LE Audio, as to any headphones,
+with Headphones first or when LE Audio holds the speaker already. Frame
+has no speaker, so its answers are read in headphones.
 
 ## Screenshots
 
@@ -109,7 +110,10 @@ where only the wearer hears it: on the glasses' own speaker when they
 have one (Halo: Android's text to speech, 8 kHz PCM over Bluetooth,
 `HaloSpeaker`), else in headphones as Android routes speech, else not at
 all; headphones first, Halo's LE Audio among them, only when asked for
-(Halo's LE Audio can take speech and play nothing). On Halo the chat is
+(Halo's LE Audio can take speech and play nothing). While Halo's speaker
+plays, its LE Audio speaker direction is off, so the phone's attempts at
+an LE Audio stream cannot take it; one taken anyway is started again and
+the speech goes on from where it stopped. On Halo the chat is
 wrapped to its round screen, three rows of 11 characters. Commands are
 for when the wearer asks for them; the text of an answer that opens an
 app comes over it as a notification. Every provider's answer comes the same
