@@ -195,7 +195,8 @@ abstract class HttpAgent implements Agent {
       );
     }
     if (r.statusCode != 200) {
-      final why = _errorText(r);
+      var why = _errorText(r);
+      if (why.isEmpty && r.statusCode == 404) why = 'check Server and Model';
       throw AgentError(
         'agent error ${r.statusCode}${why.isEmpty ? '' : ': $why'}',
       );
@@ -208,11 +209,13 @@ abstract class HttpAgent implements Agent {
   }
 
   /// What a hosted API says went wrong ({"error": {"message": ..}}, as
-  /// OpenAI, Gemini and Anthropic answer), cut short; '' when it says
-  /// nothing.
+  /// OpenAI and Anthropic answer; Gemini's OpenAI endpoint wraps it in a
+  /// list), cut short; '' when it says nothing.
   static String _errorText(http.Response r) {
     try {
-      final error = (jsonDecode(utf8.decode(r.bodyBytes)) as Map)['error'];
+      var body = jsonDecode(utf8.decode(r.bodyBytes));
+      if (body is List) body = body.first;
+      final error = (body as Map)['error'];
       final text = (error is Map ? error['message'] : error) as String;
       return text.length > 120 ? '${text.substring(0, 120)}..' : text;
     } catch (_) {
