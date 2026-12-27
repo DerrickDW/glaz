@@ -30,6 +30,12 @@ const services = [
     true,
   ),
   GlazService(
+    'videos',
+    'Videos',
+    "Saves what Halo's Video films and makes an MP4 of it",
+    true,
+  ),
+  GlazService(
     'recordings',
     'Recordings',
     'Saves what Recorder hears, as WAV files',

@@ -147,7 +147,7 @@ def test_a_tap_starts_after_the_exposure_settles(frame):
     shots = photos(frame)
     assert len(shots) == 1
     series, jpeg = shots[0]
-    assert 1 <= series <= 255
+    assert 1 <= series <= 253
     assert size(jpeg) == (512, 512)              # the default size
     assert "sent 1  failed 0" in frame.screen_text()
     frame.screenshot("timeseries-running")
@@ -510,8 +510,8 @@ def test_the_series_number_comes_from_the_clock(frame):
     after = frame.emu.utc()
     frame.advance(FIRST)
     series = photos(frame)[0][0]
-    # utc() at the tap, modulo 255, plus one: 1..255
-    assert series - 1 in {s % 255 for s in range(int(before), int(after) + 1)}
+    # utc() at the tap, modulo 253, plus one: 1..253
+    assert series - 1 in {s % 253 for s in range(int(before), int(after) + 1)}
     frame.assert_ok()
 
 
@@ -623,30 +623,30 @@ def series_of_start(frame, at=None):
     return photos(frame)[0][0]
 
 
-def test_a_start_255_s_later_is_still_a_new_series(frame):
-    # the number comes from the clock, which gives it again 255 s on;
+def test_a_start_253_s_later_is_still_a_new_series(frame):
+    # the number comes from the clock, which gives it again 253 s on;
     # the phone would put both series in one folder
     frame.open_app("timeseries")
     at = frame.emu.utc()
     first = series_of_start(frame)
-    while frame.emu.utc() < at + 250:            # kept open by tilts
+    while frame.emu.utc() < at + 248:            # kept open by tilts
         frame.tilt(1)
         frame.tilt(-1)
-        frame.advance(min(40, at + 250 - frame.emu.utc()))
-    second = series_of_start(frame, at + 255)    # the same moment, 255 s on
-    assert 1 <= second <= 255
+        frame.advance(min(40, at + 248 - frame.emu.utc()))
+    second = series_of_start(frame, at + 253)    # the same moment, 253 s on
+    assert 1 <= second <= 253
     assert second != first
     frame.assert_ok()
 
 
-def test_a_start_255_s_after_closing_is_still_a_new_series(frame):
+def test_a_start_253_s_after_closing_is_still_a_new_series(frame):
     frame.open_app("timeseries")
     at = frame.emu.utc()
     first = series_of_start(frame)
     frame.tap(2)                                 # closed: the module dropped
-    frame.advance(at + 250 - frame.emu.utc())
+    frame.advance(at + 248 - frame.emu.utc())
     frame.open_app("timeseries")
-    assert series_of_start(frame, at + 255) != first
+    assert series_of_start(frame, at + 253) != first
     frame.assert_ok()
 
 

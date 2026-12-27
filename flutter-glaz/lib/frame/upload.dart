@@ -799,10 +799,18 @@ Future<Map<String, int>> appSizes(
   };
 }
 
+/// Apps the phone streams to Halo whatever their size, unless pinned:
+/// Video (apps/video) is small, but of no use without the phone, which
+/// keeps its frames.
+const haloStreamedAlways = {'video'};
+
 /// Whether Halo keeps [module] in its file system: as the user said
-/// ([keep]), else when it is no bigger than [haloResidentMax].
+/// ([keep]), else when it is no bigger than [haloResidentMax] and not one
+/// of [haloStreamedAlways].
 bool keptOnHalo(String module, Map<String, int> sizes, bool? keep) =>
-    keep ?? (sizes[module] ?? 0) <= haloResidentMax;
+    keep ??
+    (!haloStreamedAlways.contains(module) &&
+        (sizes[module] ?? 0) <= haloResidentMax);
 
 /// The modules [installed] that Halo does not keep ([keptOnHalo]): the
 /// phone streams them, and Upload leaves them off ([luaFiles]).

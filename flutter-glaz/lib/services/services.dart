@@ -33,6 +33,7 @@ import 'term.dart';
 import 'transcripts.dart';
 import 'translate.dart';
 import 'tuner.dart';
+import 'videos.dart';
 import 'voice.dart';
 
 /// The app's long-lived parts, made once at startup.
@@ -62,6 +63,7 @@ class Services {
     this.scales,
     this.factcheck,
     this.stream,
+    this.videos,
   ) : hold = LinkHold(link, settings, flipperRemote);
 
   final Settings settings;
@@ -95,17 +97,22 @@ class Services {
   /// "Thin client").
   final AppStream stream;
 
+  /// Video's clips (apps/video): their frames, made into MP4s.
+  final VideoService videos;
+
   /// Which apps each pair of glasses has (docs/DEVICES.md).
   final GlassesParts parts;
 
   static late Services instance;
 
   /// [photoDir]: where photos go; [photoRoot] by default. [recordingDir]:
-  /// where recordings go; [recordingRoot] by default.
+  /// where recordings go; [recordingRoot] by default. [videoDir]: where
+  /// MP4s go, their frames and posters beside it; [videoRoot] by default.
   static Future<Services> start({
     Settings? settings,
     Directory? photoDir,
     Directory? recordingDir,
+    Directory? videoDir,
     Directory? readerDir,
     Directory? assistantDir,
   }) async {
@@ -123,6 +130,17 @@ class Services {
     final keys = KeyRemote(link, s);
     final lua = GlassesLua(link);
     final assistantAt = assistantDir ?? await assistantRoot();
+    final videoStore = videoDir == null
+        ? VideoStore(
+            await videoRoot(),
+            await videoFrames(),
+            await videoPosters(),
+          )
+        : VideoStore(
+            videoDir,
+            Directory('${videoDir.path}-frames'),
+            Directory('${videoDir.path}-posters'),
+          );
     final services = Services._(
       s,
       link,
@@ -161,6 +179,7 @@ class Services {
       ScalesService(link),
       FactCheckService(link, s, Transcriber.platform, dir: assistantAt),
       AppStream(link, s),
+      VideoService(link, s, videoStore, maker: await VideoMaker.platform()),
     );
     await services.reader.load();
     await services.assistant.load();

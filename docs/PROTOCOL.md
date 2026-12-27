@@ -434,7 +434,7 @@ Every event is exactly 2 bytes, except `NET_REQUEST` and the photo chunks.
 | `0x17` | `MENU_LEVEL` | `[0x17, depth]` | entered a submenu or went up; root is 1 |
 | `0x18` | `APP_BACKGROUND` | `[0x18, index]` | module `index` left the screen but keeps running |
 | `0x19` | `NET_REQUEST` | `[0x19, id, more, bytes...]` | part of a module's HTTP request — see [Host services](#host-services) |
-| `0x1A` | `PHOTO_FROM` | `[0x1A, series]` | the next photo is a single shot (`0`), part of series `series`, or Translate's to read (`255`, not kept) — see [Photos](#photos), [Translate](#translate) |
+| `0x1A` | `PHOTO_FROM` | `[0x1A, series]` | the next photo is a single shot (`0`), part of series `series` (1 to 253), a frame of a clip (`254`) or Translate's to read (`255`, not kept) — see [Photos](#photos), [Video](#video), [Translate](#translate) |
 | `0x1B` | `STATUS` | `[0x1B, battery, version...]` | answer to `STATUS_GET` — see [Status](#status) |
 | `0x1C` | `LOCATION_GET` | `[0x1C, id, module...]` | a module asks where the phone is — see [Location](#location) |
 | `0x1D` | `FILES` | `[0x1D, id, more, bytes...]` | a folder listing, in packets — see [Files](#files) |
@@ -444,6 +444,7 @@ Every event is exactly 2 bytes, except `NET_REQUEST` and the photo chunks.
 | `0x0E` | `NOTICES_GET` | `[0x0E, op, n (4)]` | the notification list or one of them -- see [Notifications](#notifications) |
 | `0x0A` | `TEXT_GET` | `[0x0A, place, from, count, wpm, text]` | Reader wants words, or says where it is -- see [Reader](#reader) |
 | `0x33` | `APP_FETCH` | `[0x33, piece (2), module...]` | Halo wants that piece of a streamed app -- see [Streamed apps](#streamed-apps) |
+| `0x34` | `VIDEO` | `[0x34, 1]` / `[0x34, 0]` | Video: a clip begins, ends; its frames come between, as photos -- see [Video](#video) |
 | `0x09` | `LUA_RESULT` | `[0x09, id, more, bytes...]` | what `LUA_EVAL`'s Lua printed and returned, or its error, in packets — see [Lua console](#lua-console) |
 | `0x0B` | `FLIPPER` | `[0x0B, 1]` / `[0x0B, 0]` / `[0x0B, 2, seq]` | Flipper: show the Flipper's screen, stop, frame `seq` taken — see [FLIPPER.md](FLIPPER.md) |
 | `0x0C` | `TERM` | `[0x0C, 1, cols, rows]` / `[0x0C, 0]` / `[0x0C, 2, seq]` | Terminal: start a shell this size, stop, frame `seq` taken — see [Terminal](#terminal) |
@@ -593,7 +594,7 @@ another's name; the permission is consent, not a sandbox.
 Camera and Time series send each JPEG as `0x07` chunks and a final `0x08`
 (the frame_msg camera library). Right before each photo they send
 `PHOTO_FROM` (`0x1A`): `[0x1A, 0]` from Camera, `[0x1A, series]` from Time
-series, where `series` is 1 to 255 and new on every start of a series. It
+series, where `series` is 1 to 253 and new on every start of a series. It
 also tells the phone a new photo begins, so a photo cut short is not glued
 to the next one.
 
@@ -643,6 +644,40 @@ and below it -- the camera sits on the bridge, the display before the
 right eye. Glaz > Menu > Camera moves it (`aim_x`, `aim_y`); being apart
 from the eye, the camera puts far things a little elsewhere than near
 ones.
+
+### Video
+
+Video (`apps/video/video.lua`, Halo only) records a clip as a run of
+photos, sent as fast as the link takes them, and the phone makes an MP4
+of them ([apps/video/README.md](../apps/video/README.md)). The glasses
+keep nothing.
+
+| Message | Bytes | Meaning |
+| --- | --- | --- |
+| `VIDEO` | `[0x34, 1]` | a clip begins |
+| `PHOTO_FROM` | `[0x1A, 254]` | the photo that follows is the clip's next frame: `0x07` chunks and a final `0x08`, as [Photos](#photos) |
+| `VIDEO` | `[0x34, 0]` | the clip ends |
+
+The phone (`flutter-glaz/lib/services/videos.dart`) saves each frame as
+it comes, in the app's own folder, named by its number and the
+milliseconds since the clip began; that is all the timing there is, so
+each frame is shown in the MP4 until the next came. Photos ignores
+`PHOTO_FROM 254`.
+
+The clip ends with `[0x34, 0]`, with the link lost, or after 30 s with no
+frame (the glasses restarted, say). A frame with no `[0x34, 1]` before it
+begins a clip; so does a `[0x34, 1]` during one, ending that one first.
+Then the phone makes the MP4: Android's `MediaCodec` H.264 encoder and
+`MediaMuxer` (nothing added to the APK), or `ffmpeg` on the Linux desktop
+app, with the camera's rotation (270 degrees) in it; it lands in the
+shared `Movies/Glaz` on Android, one folder a day,
+`2026-12-26/2026-12-26 22-50-01.mp4`, named by when the clip began.
+Where that fails, the frames stay for another try (Photos > Videos,
+*Make MP4*).
+
+About 1 to 3 frames a second over Bluetooth at Medium quality, one a
+second while Video is in the background (`BG_TICK_PERIOD`). Each JPEG
+chunk is let go on the glasses as it is sent (`glaz_cam.halo.lua`).
 
 ### Recorder
 

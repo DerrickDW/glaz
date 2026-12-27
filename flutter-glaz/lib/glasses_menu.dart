@@ -432,6 +432,25 @@ const glassesMenu = <MenuSection>[
       ],
     ),
     GlassesModule(
+      'video',
+      'Video',
+      ModuleKind.background,
+      Icons.videocam,
+      'Halo only. Tap to record, tap again to stop: the phone makes an MP4 '
+          'of the frames, in Photos > Videos. About 1 to 3 frames a '
+          'second, no sound.',
+      settings: [
+        ModuleSetting.choice(
+          'quality',
+          'Quality',
+          'MEDIUM',
+          ['VERY_LOW', 'LOW', 'MEDIUM'],
+          optionLabels: ['Very low', 'Low', 'Medium'],
+          help: 'JPEG quality of each frame. Lower sends more frames a second.',
+        ),
+      ],
+    ),
+    GlassesModule(
       'recorder',
       'Recorder',
       ModuleKind.background,
