@@ -46,7 +46,11 @@ class MenuScreen extends StatelessWidget {
             'the phone describes it, and Upload (Glasses tab) sends the apps '
             'switched on here. Tap one marked with sliders for its settings.'
             '${model == GlassesModel.frame ? '' : ' Only the apps that run '
-                      'on ${model.label} are listed.'}',
+                      'on ${model.label} are listed.'}'
+            '${model == GlassesModel.halo ? ' Halo keeps the apps pinned '
+                      'here; the phone keeps the others and sends one when '
+                      'it is opened, so those need the phone nearby. A new '
+                      'pin takes effect at the next Upload.' : ''}',
             style: text.bodyMedium?.copyWith(color: FrameColors.grey),
           ),
         ),
@@ -58,7 +62,10 @@ class MenuScreen extends StatelessWidget {
               leading: Icon(section.icon, color: FrameColors.skyBlue),
               title: Text(section.label, style: text.titleMedium),
               subtitle: Text('${modules.length} items'),
-              children: [for (final module in modules) _ModuleTile(module)],
+              children: [
+                for (final module in modules)
+                  _ModuleTile(module, halo: model == GlassesModel.halo),
+              ],
             ),
           ),
           const SizedBox(height: 12),
@@ -72,9 +79,12 @@ class MenuScreen extends StatelessWidget {
 /// one that uses the Internet -- whether the phone fetches for it.
 /// A module: what it is and whether Upload puts it on the glasses. One
 /// with settings (or an Internet permission) opens its page when tapped.
+/// On [halo], one switched on is pinned to the glasses or streamed from
+/// the phone (AppStream).
 class _ModuleTile extends StatelessWidget {
-  const _ModuleTile(this.module);
+  const _ModuleTile(this.module, {this.halo = false});
   final GlassesModule module;
+  final bool halo;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +93,9 @@ class _ModuleTile extends StatelessWidget {
       listenable: settings,
       builder: (context, _) {
         final on = settings.installed(module.id);
+        final stream = Services.instance.stream;
+        final kept = stream.kept(module.id);
+        final size = stream.sizes[module.id];
         return ListTile(
           leading: Icon(
             module.icon,
@@ -99,10 +112,28 @@ class _ModuleTile extends StatelessWidget {
               ],
             ],
           ),
-          subtitle: Text(module.summary),
-          trailing: Switch(
-            value: on,
-            onChanged: (v) => settings.setInstalled(module.id, v),
+          subtitle: Text(
+            halo && on && size != null
+                ? '${module.summary}\n'
+                      '${kept ? 'On the glasses' : 'Streamed from the phone'}, '
+                      '${(size / 1024).toStringAsFixed(1)} KB'
+                : module.summary,
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (halo && on && size != null)
+                IconButton(
+                  icon: Icon(kept ? Icons.push_pin : Icons.push_pin_outlined),
+                  color: kept ? FrameColors.skyBlue : FrameColors.grey,
+                  tooltip: kept ? 'Stream from the phone' : 'Keep on glasses',
+                  onPressed: () => settings.setKeepOnGlasses(module.id, !kept),
+                ),
+              Switch(
+                value: on,
+                onChanged: (v) => settings.setInstalled(module.id, v),
+              ),
+            ],
           ),
           onTap: module.configurable
               ? () => Navigator.of(

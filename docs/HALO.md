@@ -229,9 +229,66 @@ What has a Halo part (docs/DEVICES.md):
     progress (`HaloPicture`): the eye does not fit the round panel.
   - Room: Halo's firmware has no `frame.file.space()`. Upload estimates
     1 KB LittleFS blocks against 128 KB `/lfs` and refuses an oversized
-    set (`ensureHaloRoom`) instead of dying mid-write with `-28`. Turn
-    apps off in Glaz > Menu to shrink the set. A full Menu with every
-    Halo module as source does not fit.
+    set (`ensureHaloRoom`) instead of dying mid-write with `-28`. A full
+    Menu with every Halo module as source does not fit (about 123 KB of
+    100 KB usable), so the big apps stay on the phone ([Thin
+    client](#thin-client)); with them off it is about 92 KB. Unpin or
+    turn off apps in Glaz > Menu to shrink the set.
+
+## Thin client
+
+Halo is a thin client for its big apps: small apps live in its file
+system, big ones on the phone, which sends one to Halo's memory when it is
+opened.
+
+```mermaid
+flowchart LR
+  MenuPick[Menu pick] --> OnLfs{"app on /lfs, or a stub?"}
+  OnLfs -->|app| RequireFile["require from file"]
+  OnLfs -->|stub| Fetch["APP_FETCH name"]
+  Fetch --> Phone[Phone]
+  Phone --> Chunks["pieces, as MODULE_CALL"]
+  Chunks --> LoadMem["held in memory, run"]
+  LoadMem --> Close["app stopped: let go, collectgarbage"]
+```
+
+- **Which apps.** An app whose files (its Halo part and module,
+  minified) come to at most 4 KB stays on Halo (`haloResidentMax` in
+  `upload.dart`), unless the user unpins it in Glaz > Menu; a bigger one
+  is streamed unless pinned. Today that streams Assistant, Factchecker and
+  Translate (9 to 10 KB each); Time series (under 3 KB) stays. Glaz >
+  Menu shows each Halo app's size and where it lives; a pin takes effect
+  at the next Upload, as switching an app on or off does.
+- **Upload** writes a one-line stub in place of each streamed app
+  (`appStub`), so the menu lists it, and its room check counts only what
+  goes up. The files of an app that has become streamed go with the rest
+  of the old ones.
+- **Opening one.** The stub's stand-in, from
+  `glaz/glaz_stream.halo.lua`, asks the phone for the app piece by piece
+  (`APP_FETCH`; the pieces come as `MODULE_CALL`s to it, under the 4 KB
+  receive buffer, `services/app_stream.dart`) and shows how far it got.
+  With the last piece the app's files are held in memory ahead of the
+  stub (`glaz_hold`, `glaz_boot.halo.lua`), and the stand-in becomes the
+  app. On stop they are let go and the garbage collected; the next open
+  fetches again, a second or so for 10 KB. Without the phone it says
+  "needs phone".
+- **Any app** can be streamed as it is, a later video app too: it runs
+  from memory exactly as from a file. Messages: docs/PROTOCOL.md,
+  "Streamed apps".
+- **Frame is unchanged.** Nothing of it is in `glaz.lua` or
+  `glaz_boot.lua`: Frame's heap is full to the last kilobyte with
+  Translate running, so even the hooks did not fit. The phone streams to
+  Halo only.
+
+### Later: phone-rendered cards
+
+A streamed app still runs its Lua on Halo. The next step for apps whose
+work is on the phone anyway (Assistant, Translate, Factchecker send
+audio there and get text back) is for the phone to render them too: it
+would send ready cards (lines, an icon, a progress bar) that one small
+resident viewer on Halo draws and pages, and the taps go back. Halo then
+needs no app code for them at all, and a new app is a phone change only.
+Nothing of that exists yet.
 
 ## Trying it without a Halo
 
@@ -280,6 +337,8 @@ than the firmware's today (`lua_file.c`, 0.8.22):
    - Whether `bitmap()` draws Frame's icons as they are.
    - The sign of `frame.imu.direction().roll`.
    - How Android reports a full REPL ring.
+   - How long a streamed app takes to arrive, and whether 3 KB pieces
+     keep within the receive buffer on the radio as in the emulator.
 3. **The app on Halo**, in `glaz.lua` and its parts:
    - The temple button is wired (single/double/long as taps).
    - The eye before sleep (`glaz_blink`, Frame's only).

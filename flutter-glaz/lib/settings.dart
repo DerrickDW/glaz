@@ -30,6 +30,13 @@ class Settings extends ChangeNotifier {
   void setUploaded(String model, Iterable<String> modules) =>
       _set('uploaded.$model', modules.toList()..sort());
 
+  /// Whether Halo keeps [module] in its file system (true) or the phone
+  /// does, sending it to the glasses' memory when it is opened (false);
+  /// null: by its size (haloResidentMax, upload.dart). See docs/HALO.md,
+  /// "Thin client".
+  bool? keepOnGlasses(String module) => _prefs.getBool('keep.$module');
+  void setKeepOnGlasses(String module, bool on) => _set('keep.$module', on);
+
   /// Whether [module] is on [model]'s glasses now: as last uploaded, or,
   /// with no upload seen yet, as switched on.
   bool onGlasses(String module, String model) =>

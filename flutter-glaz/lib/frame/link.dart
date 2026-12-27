@@ -12,8 +12,9 @@ import 'pairing.dart';
 import 'protocol.dart';
 
 /// Messages left out of the log: streams of pieces (sound, photos, web
-/// requests, file listings) and the minute's battery check.
+/// requests, file listings, streamed apps) and the minute's battery check.
 const _unlogged = {
+  appFetch,
   audioChunk,
   photoChunk,
   netRequest,
