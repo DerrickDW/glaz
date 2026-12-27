@@ -1697,10 +1697,12 @@ in `glaz.lua`: everything is in Halo's own files, since Frame, which runs
   as its `module.lua` (`appStub` in `upload.dart`):
 
   ```lua
-  return require('glaz_stream')('translate', 'Translate')
+  return require('glaz_stream')('translate','Translate')
   ```
 
-  The menu lists it as any other file, with its label, and opening it
+  No blank in it: at most 64 bytes, littlefs keeps it in its directory
+  and it takes no block of Halo's file system. The menu lists it as any
+  other file, with its label, and opening it
   runs the stand-in `glaz/glaz_stream.halo.lua` gives. Which apps are
   streamed changes with an Upload, as which are on the glasses does.
 - **`APP_FETCH` (`0x33`)**, glasses to phone, `[0x33]` and `>I2` piece

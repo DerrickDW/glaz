@@ -97,7 +97,10 @@ is on both ([DEVICES.md](../../docs/DEVICES.md)). The difference is in
 the screen: Frame's firmware font (our build, v26.292 and later) has
 Latin-1, so `°C` shows as it is; Halo's screen folds text to printable
 ASCII, so it shows `?C`, and cuts each line to the circle's width, 13 or
-14 characters in the middle rows ([HALO.md](../../docs/HALO.md)).
+14 characters in the middle rows ([HALO.md](../../docs/HALO.md)). Halo
+streams it from the phone whatever its size ([HALO.md, Thin
+client](../../docs/HALO.md)): it needs the phone's Internet anyway, so
+it takes no room on Halo until it is opened.
 
 ## Files
 

@@ -93,14 +93,20 @@ powered only while it is open: `stop()` powers it down, unless Time series
 is running in the background and still shooting with it; `glaz.lua` also
 powers it down on its own exit paths (`release_hardware`).
 
-**Frame and Halo.** `photo.lua` uses Frame's API as it is, so the
-app has only a Frame part, empty; the phone neither uploads it to Halo nor
-lists it there ([docs/DEVICES.md](../../docs/DEVICES.md)).
+**Frame and Halo.** `photo.lua` is the same on both; Frame's part,
+`photo.frame.lua`, and Halo's, `photo.halo.lua`, capture
+([docs/DEVICES.md](../../docs/DEVICES.md)). Halo streams the app from the
+phone whatever its size ([HALO.md, Thin client](../../docs/HALO.md)):
+its photos go to the phone anyway, so it takes no room on Halo until it
+is opened. The remote's photo needs no app: `glaz_photo` and `glaz_cam`
+stay on Halo.
 
 ## Files
 
 - [`photo.lua`](photo.lua) -- the app
-- [`photo.frame.lua`](photo.frame.lua) -- its part for Frame: nothing of
-  its own
+- [`photo.frame.lua`](photo.frame.lua) -- its part for Frame: the
+  capture, through `camera.min`
+- [`photo.halo.lua`](photo.halo.lua) -- its part for Halo: the capture,
+  through `glaz_cam`
 - [`test_photo.py`](test_photo.py) -- its tests, on
-  emulated Frame
+  emulated Frame and Halo (streamed, in `tests/test_halo_stream.py`)

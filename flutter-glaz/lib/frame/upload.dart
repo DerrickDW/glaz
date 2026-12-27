@@ -692,10 +692,16 @@ int blocksFor(Iterable<LuaFile> files) => files.fold(0, (n, f) {
   return n + (size <= 32 ? 0 : (size + fileBlock - 1) ~/ fileBlock * fileBlock);
 });
 
-/// Halo: every non-empty file costs whole 1 KB blocks (Brilliant docs).
+/// The biggest file littlefs keeps inline, in its directory's own blocks:
+/// its cache size, Zephyr's CONFIG_FS_LITTLEFS_CACHE_SIZE, 64 unless set,
+/// and Halo's firmware does not set it. A stub ([appStub]) is one.
+const haloInlineMax = 64;
+
+/// Halo: every file costs whole 1 KB blocks (Brilliant docs), but for the
+/// tiniest, kept inline ([haloInlineMax]).
 int haloBlocksFor(Iterable<LuaFile> files) => files.fold(0, (n, f) {
   final size = uploadedBytes(f).length;
-  if (size == 0) return n;
+  if (size <= haloInlineMax) return n;
   return n + (size + haloFileBlock - 1) ~/ haloFileBlock * haloFileBlock;
 });
 
@@ -741,7 +747,8 @@ const haloResidentMax = 4 * 1024;
 /// What Upload writes in place of an app Halo streams, as [module].lua:
 /// one line, so the menu lists it, whose stand-in fetches the app when it
 /// is opened (glaz/glaz_stream.halo.lua, docs/PROTOCOL.md "Streamed
-/// apps").
+/// apps"). No blank in it: at most [haloInlineMax] bytes, it takes no
+/// block of its own.
 LuaFile appStub(String module) {
   final label = glassesMenu
           .expand((s) => s.modules)
@@ -753,7 +760,7 @@ LuaFile appStub(String module) {
       "'${s.replaceAll(r'\', r'\\').replaceAll("'", r"\'")}'";
   return (
     '$module.lua',
-    "return require('glaz_stream')(${quoted(module)}, ${quoted(label)})\n",
+    "return require('glaz_stream')(${quoted(module)},${quoted(label)})\n",
     null,
   );
 }
@@ -800,9 +807,19 @@ Future<Map<String, int>> appSizes(
 }
 
 /// Apps the phone streams to Halo whatever their size, unless pinned:
-/// Video (apps/video) is small, but of no use without the phone, which
-/// keeps its frames.
-const haloStreamedAlways = {'video'};
+/// small, but of no use without the phone, so a file of theirs on Halo
+/// would only take room. Video and Camera send what they film, Time series
+/// its photos; Notifications lists what the phone keeps; Weather asks the
+/// phone's Internet. Recorder is one too, but stays: the phone's record
+/// button starts it in the background (MODULE_CALL), which a stub's
+/// stand-in does not do.
+const haloStreamedAlways = {
+  'video',
+  'photo',
+  'timeseries',
+  'notifications',
+  'weather',
+};
 
 /// Whether Halo keeps [module] in its file system: as the user said
 /// ([keep]), else when it is no bigger than [haloResidentMax] and not one

@@ -300,11 +300,19 @@ What has a Halo part (docs/DEVICES.md):
     progress (`HaloPicture`): the eye does not fit the round panel.
   - Room: Halo's firmware has no `frame.file.space()`. Upload estimates
     1 KB LittleFS blocks against 128 KB `/lfs` and refuses an oversized
-    set (`ensureHaloRoom`) instead of dying mid-write with `-28`. A full
-    Menu with every Halo module as source does not fit (about 123 KB of
-    100 KB usable), so the big apps stay on the phone ([Thin
-    client](#thin-client)); with them off it is about 92 KB. Unpin or
-    turn off apps in monkey-glaz > Menu to shrink the set.
+    set (`ensureHaloRoom`) instead of dying mid-write with `-28`. A file
+    of at most 64 bytes, a stub, takes no block: littlefs keeps it in its
+    directory (`haloInlineMax`, Zephyr's littlefs cache size). A full
+    Menu with every Halo module in files does not fit (about 129 KB of
+    100 KB usable), so the big apps and those that need the phone stay
+    on the phone ([Thin client](#thin-client)): every app on, that is 37
+    files and about 77 KB (98 KB before Camera, Time series,
+    Notifications and Weather streamed and the minifier took the blanks
+    between tokens). Unpin or turn off apps in monkey-glaz > Menu to
+    shrink the set.
+  - The text is minified (`lua_min.dart`): comments, indentation and the
+    blanks between tokens Lua does not need go, every line break stays,
+    so an error's line number is the repository's.
 
 ## Thin client
 
@@ -327,10 +335,15 @@ flowchart LR
   minified) come to at most 4 KB stays on Halo (`haloResidentMax` in
   `upload.dart`), unless the user unpins it in monkey-glaz > Menu; a
   bigger one is streamed unless pinned. Today that streams Assistant,
-  Factchecker and Translate (9 to 10 KB each); Time series (under 3 KB)
-  stays. Video, Halo's own, is streamed however small
-  (`haloStreamedAlways`): it is wanted only now and then, and needs the
-  phone anyway. monkey-glaz > Menu shows each Halo app's size and where it
+  Factchecker and Translate (8 to 9 KB each). Apps that do nothing
+  without the phone are streamed however small (`haloStreamedAlways`):
+  Video and Camera send what they film, Time series its photos,
+  Notifications lists what the phone keeps, Weather asks the phone's
+  Internet (2 to 3 KB each); offline they say "needs phone" where they
+  would have said "no phone" themselves. Recorder needs the phone too,
+  but stays: the phone's record button starts it in the background
+  (`MODULE_CALL`), which a stub's stand-in does not do.
+  monkey-glaz > Menu shows each Halo app's size and where it
   lives; a pin takes effect at the next Upload, as switching an app on or
   off does.
 - **Upload** writes a one-line stub in place of each streamed app

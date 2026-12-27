@@ -104,9 +104,15 @@ void main() {
     final streamed = streamedApps(sizes, (_) => true, (_) => null);
     expect(streamed, contains('translate'));
     expect(streamed, isNot(contains('stopwatch')));
-    // Video is small, but streamed all the same, unless pinned
-    expect(sizes['video'], lessThanOrEqualTo(haloResidentMax));
-    expect(streamed, contains('video'));
+    // small, but no use without the phone: streamed all the same, unless
+    // pinned
+    for (final m in ['video', 'photo', 'timeseries', 'notifications']) {
+      expect(sizes[m], lessThanOrEqualTo(haloResidentMax), reason: m);
+      expect(streamed, contains(m));
+    }
+    expect(streamed, contains('weather'));
+    // the phone's record button starts Recorder in the background: it stays
+    expect(streamed, isNot(contains('recorder')));
     expect(
       streamedApps(sizes, (_) => true, (m) => m == 'video' ? true : null),
       isNot(contains('video')),
@@ -155,7 +161,25 @@ void main() {
     }
     expect(names, contains('stopwatch.lua'));
     // every app switched on: room to spare once the big ones stream
-    expect(estimateHaloRoom(files).fits, isTrue);
+    final room = estimateHaloRoom(files);
+    expect(room.fits, isTrue);
+    // and room left for more: 77 KB of 100 when Camera, Time series,
+    // Notifications and Weather began to stream; 98 KB before
+    expect(
+      room.needBytes,
+      lessThan(haloUsableBytes - 16 * 1024),
+      reason: room.summary,
+    );
+  });
+
+  test('Halo: a file takes whole 1 KB blocks, one kept inline none', () {
+    expect(haloBlocksFor([('a.lua', 'x' * haloInlineMax, null)]), 0);
+    expect(
+      haloBlocksFor([('a.lua', 'x' * (haloInlineMax + 1), null)]),
+      haloFileBlock,
+    );
+    expect(haloBlocksFor([('a.lua', 'x' * 1025, null)]), 2 * haloFileBlock);
+    expect(haloBlocksFor([appStub('notifications')]), 0);
   });
 
   test('Halo LittleFS budget refuses an oversized full Menu', () {

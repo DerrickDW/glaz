@@ -6,7 +6,9 @@ How they pop up is set elsewhere, in Settings > Notifications
 ([notifyset](../notifyset/README.md)).
 
 On Frame and Halo ([DEVICES.md](../../docs/DEVICES.md)): empty parts; the
-list is phone protocol only.
+list is phone protocol only. Halo streams the app from the phone whatever
+its size ([HALO.md, Thin client](../../docs/HALO.md)): the list lives on
+the phone, so the app takes no room on Halo until it is opened.
 
 ## Screenshots
 

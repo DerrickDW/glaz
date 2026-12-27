@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:glaz/frame/link.dart';
 import 'package:glaz/frame/model.dart';
 import 'package:glaz/frame/upload.dart';
+import 'package:glaz/glasses_menu.dart';
 import 'package:glaz/services/app_stream.dart';
 import 'package:glaz/settings.dart';
 
@@ -77,9 +78,17 @@ void main() {
   test('the stub Upload leaves in a streamed app\'s place', () {
     expect(appStub('translate'), (
       'translate.lua',
-      "return require('glaz_stream')('translate', 'Translate')\n",
+      "return require('glaz_stream')('translate','Translate')\n",
       null,
     ));
+    // small enough for littlefs to keep inline: no block of its own
+    for (final m in glassesMenu.expand((s) => s.modules)) {
+      expect(
+        appStub(m.id).$2.length,
+        lessThanOrEqualTo(haloInlineMax),
+        reason: m.id,
+      );
+    }
   });
 
   group('AppStream', () {
