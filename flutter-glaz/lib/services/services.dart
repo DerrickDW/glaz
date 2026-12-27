@@ -161,7 +161,7 @@ class Services {
         Transcriber.platform,
         queries: GlazFiles(link, s, photos, recordings, transcripts),
         voice: Voice.platform,
-        speaker: HaloSpeaker(link, lua),
+        speaker: HaloSpeaker(link, lua)..attach(),
         dir: assistantAt,
       ),
       TranslateService(
