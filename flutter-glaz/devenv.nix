@@ -125,7 +125,7 @@ in
         rm -rf build/linux
       fi
       flutter build linux --debug "$@"
-      ls -d "$PWD"/build/linux/*/*/bundle/glaz
+      ls -d "$PWD"/build/linux/*/*/bundle/monkey-glaz
     '';
   };
 
@@ -149,7 +149,7 @@ in
 
     reveal-key
 
-    echo "glaz app dev shell"
+    echo "monkey-glaz app dev shell"
     echo "  emulator-start   boot the Android emulator (first run creates it)"
     echo "  apk              build the phone app (Lua bytecode and firmware first)"
     echo "  linux-app        the same app for the Linux desktop"

@@ -160,7 +160,7 @@ class ServicesScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
           child: Text(
-            'The Flipper is found while its Glaz app runs.',
+            'The Flipper is found while its monkey-glaz app runs.',
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
@@ -200,8 +200,8 @@ class ServicesScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
           child: Text(
-            "On Android 12 and later, glaz starts by itself when the "
-            "Flipper's Glaz app is open nearby",
+            "On Android 12 and later, monkey-glaz starts by itself when the "
+            "Flipper's monkey-glaz app is open nearby",
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
@@ -221,7 +221,7 @@ class ServicesScreen extends StatelessWidget {
     ];
   }
 
-  /// The keyboard remote is on but works only with Glaz on screen.
+  /// The keyboard remote is on but works only with monkey-glaz on screen.
   static bool _keysForeground(Services s) =>
       defaultTargetPlatform == TargetPlatform.android &&
       !kIsWeb &&
@@ -237,7 +237,7 @@ class ServicesScreen extends StatelessWidget {
                   '${AgentLink.state(true, s.settings.agentUrl)}';
       case 'keys':
         return _keysForeground(s)
-            ? 'Only with Glaz on screen: turn it on in Accessibility '
+            ? 'Only with monkey-glaz on screen: turn it on in Accessibility '
                   'for the background'
             : service.description;
       case 'flipper_remote':
@@ -251,7 +251,7 @@ class ServicesScreen extends StatelessWidget {
                 !kIsWeb &&
                 s.flipperRemote.paired.isEmpty
             ? 'No Flipper paired yet: Pair Flipper below'
-            : 'Not connected: start Glaz on the Flipper';
+            : 'Not connected: start monkey-glaz on the Flipper';
       case 'notifications':
         if (!s.notifications.supported) return 'Android only';
         if (!s.notifications.permission) {

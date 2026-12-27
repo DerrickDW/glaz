@@ -67,7 +67,7 @@ by packet as it is sent (`s = nil; collectgarbage('step')`). See
 **Listening.** Only taps start and stop it; nothing guesses where a
 question ends. The sound is Recorder's streaming: `REC_START` with a
 fourth byte `1` (for the assistant), then `AUDIO` packets, `AUDIO_END`
-on the tap that asks. 8 kHz, 16-bit unless Glaz > Menu > Assistant says
+on the tap that asks. 8 kHz, 16-bit unless monkey-glaz > Menu > Assistant says
 8. While listening `busy()` is true, so `APP_TIMEOUT` (60 s without
 input) does not close it; it asks by itself after 120 s. Nor while
 waiting for the answer, which can take minutes (the agent's three rounds
@@ -97,10 +97,10 @@ the newest 50 chats, runs the commands in the answer (`@open`,
 in headphones only. All of it, with the wire format, is in
 [PROTOCOL.md, Assistant](../../docs/PROTOCOL.md#assistant).
 
-**Settings** (Glaz > Menu > Assistant, on the phone): the language
+**Settings** (monkey-glaz > Menu > Assistant, on the phone): the language
 heard, `bits` (8 or 16), reading answers aloud, and whether the agent may
 use the photos and recordings. The glasses read only `bits`. The agent
-itself -- server, key, model -- is the AI agent service's (Glaz > More >
+itself -- server, key, model -- is the AI agent service's (monkey-glaz > More >
 Services), which Factchecker shares; the page links to it.
 
 ## Files

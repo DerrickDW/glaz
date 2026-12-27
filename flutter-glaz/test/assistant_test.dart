@@ -309,7 +309,12 @@ void main() {
         agent: agentFrom,
       );
       await assistant.ask('hi');
-      expect(last(appOpen), contains('\nE|Set up the AI agent: Glaz\nE|> More > Services'));
+      expect(
+        last(appOpen),
+        contains(
+          '\nE|Set up the AI agent:\nE|monkey-glaz > More >\nE|Services',
+        ),
+      );
     });
 
     test('set takes only known settings and options', () async {

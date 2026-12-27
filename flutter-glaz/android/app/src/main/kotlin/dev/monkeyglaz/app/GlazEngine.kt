@@ -1,4 +1,4 @@
-package dev.glaz.glaz
+package dev.monkeyglaz.app
 
 import android.app.Activity
 import android.content.Context

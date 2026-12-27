@@ -1,7 +1,7 @@
 # A Flipper Zero's screen on the glasses
 
 **In plain words:** the Flipper Zero can send a copy of its little screen
-over Bluetooth whenever the picture changes. glaz on the phone takes it and
+over Bluetooth whenever the picture changes. monkey-glaz on the phone takes it and
 passes it on to the glasses, which show it four times the size, in orange
 on black, framed, on the whole screen. You hold the Flipper and press its
 buttons as usual; the picture is in front of your eye. The phone connects to the glasses and to the
@@ -9,11 +9,11 @@ Flipper at once, so the phone has to be near both.
 
 You need:
 
-- glaz on the phone, connected to the glasses;
+- monkey-glaz on the phone, connected to the glasses;
 - a Flipper Zero with Bluetooth on (**Settings > Bluetooth**, ON), and not
   in its Bluetooth Remote app (Keynote and the rest): that turns the
   Flipper into a keyboard, and a keyboard has no screen to share. Leave it
-  with Back held. Nor in the Glaz app (flipper-glaz/, docs/REMOTE.md):
+  with Back held. Nor in the monkey-glaz app (flipper-glaz/, docs/REMOTE.md):
   while it is open the Flipper's own Bluetooth is off. Hold Back to leave
   it too.
 

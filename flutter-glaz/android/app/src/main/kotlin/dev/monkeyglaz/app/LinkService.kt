@@ -1,4 +1,4 @@
-package dev.glaz.glaz
+package dev.monkeyglaz.app
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -204,7 +204,7 @@ class LinkService : Service() {
 
     /** What is connected, in a line. */
     private fun text(): String {
-        val f = "Flipper ${flipperName ?: "Glaz"}"
+        val f = "Flipper ${flipperName ?: "MGlaz"}"
         val g = glassesName ?: "the glasses"
         return when {
             !wanted() -> "Nothing connected"
@@ -222,7 +222,7 @@ class LinkService : Service() {
         )
         return Notification.Builder(this, NOTE_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_glaz)
-            .setContentTitle("Glaz")
+            .setContentTitle("monkey-glaz")
             .setContentText(text())
             .setOngoing(true)
             .setOnlyAlertOnce(true)

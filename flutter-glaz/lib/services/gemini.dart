@@ -27,7 +27,7 @@ const defaultBookmarks = [
   Bookmark('gemini://warmedal.se/~antenna/', 'Antenna aggregator'),
 ];
 
-/// The bookmarks set in Glaz > Menu > Gemini; [defaultBookmarks] until
+/// The bookmarks set in monkey-glaz > Menu > Gemini; [defaultBookmarks] until
 /// then.
 List<Bookmark> bookmarksOf(Settings settings) {
   final raw = settings.config('gemini', 'bookmarks');
@@ -236,7 +236,7 @@ GemPage homePage(List<Bookmark> bookmarks) {
     if (b.url.trim().isEmpty) continue;
     out.link(b.url.trim(), b.title.trim().isEmpty ? shortUrl(b.url) : b.title);
   }
-  if (out.links.isEmpty) out.add('T', 'None yet: Glaz > Menu > Gemini.');
+  if (out.links.isEmpty) out.add('T', 'None yet: monkey-glaz > Menu > Gemini.');
   return GemPage(homeUrl, out.done(), out.links);
 }
 
@@ -271,7 +271,7 @@ String _scheme(String url) {
 /// The Gemini browser's phone side (docs/PROTOCOL.md, "Gemini"): fetches
 /// the pages apps/gemini/gemini.lua opens, keeps the one open and the way
 /// back, and hands the glasses its lines a few dozen at a time. The home
-/// page is the bookmarks, set in Glaz > Menu > Gemini.
+/// page is the bookmarks, set in monkey-glaz > Menu > Gemini.
 class GeminiService extends ChangeNotifier {
   GeminiService(this.link, this.settings, {GeminiFetch? fetch})
     : _fetch = fetch ?? fetchGemini {
@@ -418,7 +418,11 @@ class GeminiService extends ChangeNotifier {
       );
     }
     if (!settings.serviceOn('network') || !settings.netAllowed('gemini')) {
-      return notePage(target, 'No Internet', 'Allow it: Glaz > Menu > Gemini.');
+      return notePage(
+        target,
+        'No Internet',
+        'Allow it: monkey-glaz > Menu > Gemini.',
+      );
     }
     var uri = asked;
     try {

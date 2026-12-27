@@ -39,7 +39,7 @@ about 26 characters, counted as UTF-8 characters, with `..` at the end.
 | tap | preview the file under the cursor | back to the list |
 | double tap | back to the menu | back to the list (`on_back`) |
 
-The phone's remote (Glaz > Remote) moves the cursor too: its tilts come in
+The phone's remote (monkey-glaz > Remote) moves the cursor too: its tilts come in
 as the wearer's do (`INPUT`, [docs/PROTOCOL.md](../../docs/PROTOCOL.md),
 "Remote").
 
@@ -54,7 +54,7 @@ closes after a minute without a gesture (`APP_TIMEOUT` in
 [`glaz/glaz.lua`](../../glaz/glaz.lua)). It asks nothing of the phone and
 has no settings.
 
-The phone has a file browser of its own, Glaz > Glasses > Files, which
+The phone has a file browser of its own, monkey-glaz > Glasses > Files, which
 reads the same files through `glaz.lua` (`FILES_GET`, `FILE_GET`;
 [docs/PROTOCOL.md](../../docs/PROTOCOL.md), "Files"); that one is not this
 module.

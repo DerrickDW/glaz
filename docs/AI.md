@@ -3,7 +3,7 @@
 The glasses' **Assistant** and **Factchecker** send your question to an AI
 agent and show the answer on the lens. The phone does the talking: it
 turns your voice into text, asks the agent over the network, and passes
-the answer to the glasses. Pick the agent in glaz, **More > Services > AI
+the answer to the glasses. Pick the agent in monkey-glaz, **More > Services > AI
 agent**, from these providers:
 
 | Provider | Server | Model it starts with | Key |
@@ -16,7 +16,7 @@ agent**, from these providers:
 | Custom | any server with the OpenAI chat API | yours | if it wants one |
 
 A preset fills the server and the model: leave those fields empty to use
-its own, or type others (another model, a proxy). glaz keeps the server,
+its own, or type others (another model, a proxy). monkey-glaz keeps the server,
 key and model of each provider apart, so switching back and forth keeps
 them, and one provider's key is never sent to another. All but Anthropic
 speak OpenAI's chat completions API -- Gemini through Google's
@@ -34,7 +34,7 @@ glasses' photos (`@photo`, below).
 
 ## Plain HTTP: your network and tailnet only
 
-glaz sends plain `http://` only to the phone itself, private addresses
+monkey-glaz sends plain `http://` only to the phone itself, private addresses
 (`10.x`, `172.16-31.x`, `192.168.x`), link-local ones, Tailscale's
 `100.64.0.0/10` and `*.ts.net` names, names ending in `.local`, `.lan`,
 `.home.arpa` or `.internal`, and names without a dot. Anything on the
@@ -60,7 +60,7 @@ You need:
   desktop, a VPS);
 - Tailscale on that computer and on the phone, both signed in to the same
   tailnet;
-- glaz on the phone, and the Assistant app on the glasses.
+- monkey-glaz on the phone, and the Assistant app on the glasses.
 
 ### 1. Turn on Hermes' API server
 
@@ -113,7 +113,7 @@ It prints the address, something like `https://hermes.tail1234.ts.net`.
 `tailscale serve reset` turns it off.
 ([Tailscale docs: serve](https://tailscale.com/kb/1242/tailscale-serve))
 
-**Server** in glaz: `https://hermes.tail1234.ts.net`
+**Server** in monkey-glaz: `https://hermes.tail1234.ts.net`
 
 #### Option B: plain HTTP on the tailnet
 
@@ -134,7 +134,7 @@ before Tailscale is up, it cannot bind to that address: start it after
 Tailscale (with systemd, `After=tailscaled.service`). A firewall on the
 computer has to let port 8642 in on the `tailscale0` interface.
 
-**Server** in glaz: `http://hermes.tail1234.ts.net:8642`
+**Server** in monkey-glaz: `http://hermes.tail1234.ts.net:8642`
 
 #### Option C: `tailscale funnel` (phone without Tailscale)
 
@@ -150,7 +150,7 @@ Funnel has to be allowed for the computer in the tailnet's access policy
 the first time; the command says how.
 ([Tailscale docs: funnel](https://tailscale.com/kb/1311/tailscale-funnel))
 
-**Server** in glaz: `https://hermes.tail1234.ts.net`
+**Server** in monkey-glaz: `https://hermes.tail1234.ts.net`
 
 #### Option D: your home network
 
@@ -160,7 +160,7 @@ The key and the questions then cross your home network unencrypted, and
 anyone on it can reach Hermes: prefer Options A or B away from a network
 you trust.
 
-### 3. Set up glaz
+### 3. Set up monkey-glaz
 
 On the phone, open **More > Services** and tap **AI agent** (its switch
 is on by default). Its page has:
@@ -186,10 +186,10 @@ Then on the glasses: **Apps > Assistant**, tap, ask, tap again.
 ## What the agent can do on the glasses
 
 Hermes runs its own tools on its own computer; hosted models answer from
-what they know. glaz adds what only the
+what they know. monkey-glaz adds what only the
 phone and the glasses can do, as commands the agent writes in its answer:
 open an app on the glasses, change an app's setting, take a photo with the
-glasses, look through the photos and recordings and their transcripts. glaz
+glasses, look through the photos and recordings and their transcripts. monkey-glaz
 explains these to the agent in the system prompt with every question;
 nothing needs setting up in Hermes or the provider. **Menu > Assistant > Photos and
 recordings** turns the photo and recording access off. The details are in
@@ -203,7 +203,7 @@ The Assistant shows what went wrong on the glasses, and **More > Log**
 | On the glasses | Check |
 | --- | --- |
 | `cannot reach the agent` | The phone is online; for a server of your own, Tailscale is on on the phone, `hermes gateway` (or Ollama) is running, the Server address is right. Open the Server address in the phone's browser: any page, even an error, means it is reachable; a timeout means it is not. |
-| `the agent refused the key (401)` | Key in glaz is the provider's key, or `API_SERVER_KEY` exactly, no spaces. |
+| `the agent refused the key (401)` | Key in monkey-glaz is the provider's key, or `API_SERVER_KEY` exactly, no spaces. |
 | `the server sends elsewhere (301)` | An `http://` address for an HTTPS server, or the other way round: use the address the message names. |
 | `agent error 404` | Server points at the wrong place: the host and port only, the API's base path, or ending in `/v1`; with a hosted provider, often a model name it does not know (the rest of the message says). |
 | `agent error 429` | The provider's rate limit or credit ran out. |

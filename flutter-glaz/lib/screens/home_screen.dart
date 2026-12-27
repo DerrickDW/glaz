@@ -27,7 +27,7 @@ class HomeScreen extends StatelessWidget {
       children: [
         const Center(child: PixelLogo()),
         const SizedBox(height: 12),
-        Center(child: Text('[ glaz ]', style: text.headlineMedium)),
+        Center(child: Text('[ monkey-glaz ]', style: text.headlineMedium)),
         const SizedBox(height: 4),
         Center(
           child: Text(
@@ -564,9 +564,8 @@ class _GlassesAppCard extends StatelessWidget {
       await Services.instance.appCheck.upload();
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
       }
       return;
     }

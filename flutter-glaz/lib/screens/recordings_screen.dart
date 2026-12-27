@@ -149,7 +149,7 @@ class _RecordingsScreenState extends State<RecordingsScreen> {
             title: 'Show older recordings',
             why:
                 'Recordings from an earlier install of the app stay in '
-                'Recordings/Glaz. Allow access to see them here too.',
+                'Recordings/monkey-glaz. Allow access to see them here too.',
             onGranted: Services.instance.recorder.store.refresh,
           ),
         ];

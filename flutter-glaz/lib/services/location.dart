@@ -41,7 +41,7 @@ class LocationLogEntry {
 }
 
 /// Tells modules on the glasses where the phone is, when they ask
-/// (LOCATION_GET) and the user allowed that module (Glaz > Menu). The
+/// (LOCATION_GET) and the user allowed that module (monkey-glaz > Menu). The
 /// phone's own location permission is asked for from the Services tab,
 /// never from a request: the glasses may ask when the phone is in a pocket.
 class LocationService extends ChangeNotifier {

@@ -81,7 +81,7 @@ fret. Taking an instrument shows the root's box; tilting goes up or down
 the neck and round; a new scale keeps the box, or takes its nearest when
 its base has none there.
 
-**Settings.** Glaz > Menu > Scales on the phone: `key` (C to B, `A` by
+**Settings.** monkey-glaz > Menu > Scales on the phone: `key` (C to B, `A` by
 default, an unknown one is A) and `view` (`dual`, two scales, or `single`).
 They are read in `start()`, so a change applies the next time Scales opens
 ([docs/PROTOCOL.md](../../docs/PROTOCOL.md), "Settings").

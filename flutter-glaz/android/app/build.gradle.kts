@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.glaz.glaz"
+    namespace = "dev.monkeyglaz.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -17,8 +17,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.glaz.glaz"
+        // Not glaz's dev.glaz.glaz, so this installs next to it, not over it.
+        applicationId = "dev.monkeyglaz.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // ML Kit's speech recognition (Speech.kt) needs 26

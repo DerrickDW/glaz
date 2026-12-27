@@ -44,7 +44,7 @@ class AgentCall {
         ..error = j['error'] as String?;
 }
 
-/// The requests to the AI agent, newest first, as its page in Glaz > More
+/// The requests to the AI agent, newest first, as its page in monkey-glaz > More
 /// > Services lists them; kept on the phone, in agent_history.json, once
 /// [attach]ed.
 class AgentHistory extends ChangeNotifier {

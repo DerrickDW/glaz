@@ -84,7 +84,7 @@ and is closed when stopped
   carries a rotation of 270 degrees and plays upright. On the Linux
   desktop app it is `ffmpeg`, when it is on the PATH. Where no MP4 can be
   made, the frames stay, and the list offers *Make MP4* again.
-- **Where.** The MP4s go to the shared `Movies/Glaz` on Android, one
+- **Where.** The MP4s go to the shared `Movies/monkey-glaz` on Android, one
   folder a day (`2026-12-26/2026-12-26 22-50-01.mp4`, by when the clip
   began), so the phone's gallery shows them too; elsewhere the app's own
   folder (`photo_dir.dart`).
@@ -93,12 +93,12 @@ and is closed when stopped
   the clips by day, newest first, each with its poster, length, *Share*
   and *Delete*; a tap plays it. A clip coming in or being made shows
   above them.
-- **Settings**, Glaz > Menu > Video
+- **Settings**, monkey-glaz > Menu > Video
   ([glasses_menu.dart](../../flutter-glaz/lib/glasses_menu.dart)):
   `quality`, Very low, Low or Medium, default Medium, read at each frame.
   A lower one is a smaller JPEG, so more frames a second; higher ones are
   not offered, as they would slow the clip to a frame every few seconds.
-- **Services**: *Videos* in Glaz > More > Services switches the saving
+- **Services**: *Videos* in monkey-glaz > More > Services switches the saving
   off; the frames are then dropped.
 
 ### Frame and Halo

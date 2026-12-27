@@ -847,7 +847,7 @@ void ensureHaloRoom(List<LuaFile> files) {
     '${est.needBytes ~/ 1024} KB and LittleFS is only '
     '${est.totalBytes ~/ 1024} KB '
     '(keep ~${est.usableBytes ~/ 1024} KB free). '
-    'In Glaz > Menu unpin apps from the glasses, so the phone streams '
+    'In monkey-glaz > Menu unpin apps from the glasses, so the phone streams '
     'them, or switch some off, and Upload again. '
     'If the glasses already look full or hung: hold the temple button '
     'while plugging the charger for 10+ s until the LED blinks once a '

@@ -49,7 +49,7 @@ class GlazApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'glaz',
+      title: 'monkey-glaz',
       debugShowCheckedModeBanner: false,
       theme: glazTheme(),
       // recording on the glasses shows over every screen
@@ -298,7 +298,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         );
         return PopScope(
           // back leaves the editing mode first; with the keyboard remote on,
-          // Glaz decides, or Keynote's Back would close it (keys.dart)
+          // monkey-glaz decides, or Keynote's Back would close it (keys.dart)
           canPop: !_editing && !keys.holdsBack,
           onPopInvokedWithResult: (popped, _) {
             if (popped) return;

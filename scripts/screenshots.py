@@ -1,4 +1,4 @@
-"""Screenshots of glaz on the emulated glasses, for the docs.
+"""Screenshots of monkey-glaz on the emulated glasses, for the docs.
 
     python scripts/screenshots.py                 # every app, Frame and Halo
     python scripts/screenshots.py -d frame reader # some apps, on Frame only

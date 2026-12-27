@@ -70,7 +70,7 @@ lines that fit the screen. Every page but home starts with `< back` and
 ends with `< back` and `home`. A link to another scheme opens a page
 saying to open it on the phone.
 
-**Settings** (Glaz > Menu > Gemini, on the phone): the bookmarks, which
+**Settings** (monkey-glaz > Menu > Gemini, on the phone): the bookmarks, which
 are the home page, and the Internet permission, which fetching needs.
 
 No background work and no `busy()`: `APP_TIMEOUT` closes it after 60 s

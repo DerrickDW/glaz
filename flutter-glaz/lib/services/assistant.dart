@@ -105,7 +105,7 @@ When the wearer asks what they see or what is in front of them, take @photo firs
 /// Said instead of [_queries] when the agent may not see anything.
 const _noCamera =
     'You cannot see through the glasses: the wearer has not allowed it '
-    '(Glaz > Menu > Assistant, Photos and recordings). If asked what they '
+    '(monkey-glaz > Menu > Assistant, Photos and recordings). If asked what they '
     'see, say so; never describe your own screen or guess.\n';
 
 String _ymd(DateTime t) =>
@@ -140,7 +140,7 @@ String systemPrompt(
     }
   }
   return '''
-You are the voice assistant of Glaz, smart glasses (Brilliant Labs Frame). The wearer said the message aloud; speech recognition may have misheard a word.
+You are the voice assistant of monkey-glaz, smart glasses (Brilliant Labs Frame). The wearer said the message aloud; speech recognition may have misheard a word.
 The glasses show five lines of 26 characters at a time and cannot show Cyrillic (it is transliterated). Answer briefly: one to three short sentences, no markdown, no lists, no emoji, no links. Answer in the language of the question.
 You can control the glasses. Put each command on a line of its own, starting with @; the phone runs them and removes them from the text:
 @open <app>                 put an app on the glasses' screen

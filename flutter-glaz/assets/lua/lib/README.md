@@ -4,4 +4,4 @@
 package (`frame_msg/lua/`), the versions `../../../../scripts/host_test.py` uploads
 and the app is tested with. The Dart `frame_msg` 2.0.0 ships an older
 `data.min.lua` without the per-packet acknowledgements, so these are copied
-here rather than taken from it. Glaz uploads them next to the modules.
+here rather than taken from it. monkey-glaz uploads them next to the modules.

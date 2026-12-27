@@ -1,4 +1,4 @@
-package dev.glaz.glaz
+package dev.monkeyglaz.app
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
