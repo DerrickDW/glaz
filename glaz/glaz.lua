@@ -439,7 +439,7 @@ local function take_last()
 end
 
 local root  = build(MENU, ROOT_LABEL)
-present = nil   -- only wanted to build the menu
+present, MENU = nil, nil   -- only wanted to build the menu
 local stack = { root }  -- path from the root to the level being shown
 
 local function level() return stack[#stack] end
