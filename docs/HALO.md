@@ -145,7 +145,7 @@ base, coroutine, table, string, math, utf8, debug. No io, os or package.
 | Sleep | `frame.sleep()`; a tap wakes (our firmware) | `sleep()` drops Bluetooth and wakes on the button only; `standby()` keeps Bluetooth and wakes on a tap, the button or sound |
 | Microphone | 8 kHz | `start{encoder = 'pcm' or 'lc3', sample_rate = 8000 or 16000, ...}`; `read(n)` does not wait |
 | Speaker | none | `frame.speaker.start/play/stop`; `frame.sound.play` for effects |
-| Camera | `camera.min`, auto exposure | `frame.camera.capture{resolution = 640, quality = ...}`, `image_ready()`, `read(n)`; no exposure control |
+| Camera | `camera.min`, auto exposure | `frame.camera.capture{resolution = 640, quality = ...}`, `image_ready()`, `read(n)`; no exposure control; a libmpix pipeline (`frame.camera.mpix`), set by `glaz_cam` before each capture as Noa does |
 | FPGA | `frame.fpga_read`, `fpga_write` | none |
 | Which device | `frame.HARDWARE_VERSION`: `'Frame'` | `'halo'` (glaz does not ask: see below) |
 | Notifications | none | `frame.ancs`: an iPhone's, on the glasses |
@@ -186,12 +186,18 @@ What has a Halo part (docs/DEVICES.md):
   Frame gets lines as wide as its font draws them (`GlassesModel.line`
   in `lib/frame/model.dart`); the cut on the glasses is only a fallback.
   The picture can be moved by up to 50 each way for the wearer's eye
-  (More > Settings > Display on the phone, `display.x` and `display.y`
-  in `SETTINGS_SET`), with `display.set_pan` at start (from
-  `settings.txt`, read by Halo's part) and on each change (`D.pan`;
-  Frame's does nothing). Above the rows go the clock and battery (8 px)
+  (More > Settings > Display on the phone, `glaz.pan_x` and
+  `glaz.pan_y` in `SETTINGS_SET`), with `display.set_pan` at start and
+  on each change (`D.pan`; Frame's does nothing). Above the rows go the clock and battery (8 px)
   and the breadcrumb; below them, Frame's icons as bitmaps. Palette names
   become the same colours as numbers. Text is folded to printable ASCII.
+  Colour: the menu row under the cursor sits on a bar with round ends
+  (`D.cursor`), in the accent at half its brightness; the breadcrumb is in
+  the accent; the battery level is green, yellow at 40% or less, red at
+  15% or less; and a thin ring in the accent can go round the edge. The
+  accent (sky blue unless picked) and the ring are set on the phone,
+  Glaz > More > Settings, and come as `glaz.accent` and `glaz.ring` in
+  `SETTINGS_SET` (docs/PROTOCOL.md, "Settings").
   Every screen starts from `clear()`, since Halo keeps what was drawn.
   Taps come whole from Halo's firmware, `'single'`, `'double'` or
   `'triple'`, and go to the same gestures as Frame's counted ones. The

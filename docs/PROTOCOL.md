@@ -1529,7 +1529,8 @@ foreground service with a notification (`LinkService.kt`,
 connected, or the glasses are. See docs/REMOTE.md.
 
 The remote also takes photos: `PHOTO_TAKE` (`0x2C`) carries the size and the
-quality, the same two settings as Camera's (the phone shares them). The
+quality, the same two settings as Camera's (the phone shares them); Halo
+also takes Camera's `denoise` from the settings it holds. The
 glasses load the camera library for it, give auto exposure 1.5 s, send
 `PHOTO_FROM 0` and the photo as Camera does, so it lands in Photos with the
 single shots, and switch the camera off again unless a module still uses it.
@@ -1549,23 +1550,34 @@ photo.quality=HIGH
 timeseries.interval=4
 weather.city=Minsk
 weather.country=BY
-display.x=0
-display.y=0
 ```
-
-The last two are the glasses' own, under `display`, a name no module
-has: the picture's offset for the wearer's eye, -50 to 50 each (More >
-Settings on the phone). glaz.lua hands them to `D.pan` after every
-`SETTINGS_SET`, and Halo's part reads them from `settings.txt` itself at
-start, so Frame's heap pays for no more. Halo's part calls
-`display.set_pan`; Frame's has no pan and does nothing.
 
 The glasses replace what they had with it and write the text to
 `settings.txt`, so the settings hold after a reboot without the phone. A
 module reads one with `_M.host.setting(key, default)`: the default when it
 is unset or empty, converted to a number when the default is one. Modules
 read them when they need them -- at a shot, at a fetch -- so a change
-applies from the next one and nothing restarts. Values are UTF-8 (a city may
+applies from the next one and nothing restarts.
+
+The app's own settings, which no module owns, come in the same message as
+`glaz.key=value` lines (`glazSettings` in `lib/glasses_menu.dart`; Glaz >
+More > Settings). Halo's part of the app reads them with
+`host.pref('glaz', key, default, true)`, handed to it as `D.pref`, at
+every screen it draws; Frame's ignores them:
+
+```
+glaz.accent=SKYBLUE   -- a palette name: the breadcrumb, the cursor's bar, the ring
+glaz.ring=off         -- on: a thin ring in the accent round the screen's edge
+glaz.pan_x=0          -- the picture's offset for the wearer's eye, -50..50
+glaz.pan_y=0
+```
+
+The offset is the one setting not read at every screen: glaz.lua calls
+`D.pan` once `D.pref` is there and after every `SETTINGS_SET`, and Halo's
+part hands it to `display.set_pan`. Frame has no pan; its `D.pan` does
+nothing.
+
+Values are UTF-8 (a city may
 be in Cyrillic, and is shown as it is); a module that cuts one counts
 characters with `utf8.len`, not bytes.
 

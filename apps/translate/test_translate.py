@@ -1157,6 +1157,21 @@ def test_scrolling_back_twice_before_an_answer_takes_the_last(frame):
     assert "line 131" not in text
     frame.assert_ok()
 
+def test_halo_photo_to_read_is_high_and_never_denoised(halo):
+    halo.settings({"photo.denoise": "on"})     # Camera's, not Translate's
+    photo_mode(halo)
+    window(halo, 1, 0, 0, 1)
+    halo.clear_sent()
+    halo.tap(1)
+    halo.advance(3)
+    assert halo.sent(PHOTO_FROM) == [bytes([PHOTO_FROM, 255])]
+    assert len(photos(halo)) == 1
+    assert halo.emu.captures[-1] == (
+        "HIGH", ("debayer_2x2", "correct_black_level",
+                 "correct_white_balance", "jpeg_encode"))
+    halo.assert_ok()
+
+
 def test_halo_opens_chooser(halo):
     halo.clear_sent()
     halo.open_app("translate")

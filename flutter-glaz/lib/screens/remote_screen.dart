@@ -278,6 +278,7 @@ class _PhotoButtonState extends State<_PhotoButton> {
     ('LOW', 'Low'),
     ('MEDIUM', 'Mid'),
     ('HIGH', 'High'),
+    ('VERY_HIGH', 'Max'),
   ];
   static const _qualityIndex = {
     'VERY_LOW': 1,
@@ -286,13 +287,13 @@ class _PhotoButtonState extends State<_PhotoButton> {
     'HIGH': 4,
     'VERY_HIGH': 5,
   };
-  // Very low and very high are set in Menu > Camera only
+  // Very low is set in Menu > Camera only
   static const _qualityNames = {
     'VERY_LOW': 'Very low',
     'LOW': 'Low',
     'MEDIUM': 'Mid',
     'HIGH': 'High',
-    'VERY_HIGH': 'Very high',
+    'VERY_HIGH': 'Max',
   };
 
   int _received = 0;
@@ -300,7 +301,7 @@ class _PhotoButtonState extends State<_PhotoButton> {
 
   Settings get _settings => Services.instance.settings;
   String get _size => _settings.config('photo', 'resolution') ?? '512';
-  String get _quality => _settings.config('photo', 'quality') ?? 'MEDIUM';
+  String get _quality => _settings.config('photo', 'quality') ?? 'HIGH';
 
   @override
   void initState() {

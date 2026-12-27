@@ -593,14 +593,14 @@ def test_the_phones_pan_moves_halos_picture(tmp_path):
     display = g.emu._display
     assert display.get_pan() == (0, 0)
     g.settings({"stopwatch.city": "Tallinn",
-                "display.x": "-12", "display.y": "7"})
+                "glaz.pan_x": "-12", "glaz.pan_y": "7"})
     g.advance(0.3)
     assert display.get_pan() == (-12, 7)
     # out of range, or not a number: as near as it goes, or the middle
-    g.settings({"display.x": "137", "display.y": "down"})
+    g.settings({"glaz.pan_x": "137", "glaz.pan_y": "down"})
     g.advance(0.3)
     assert display.get_pan() == (50, 0)
-    g.settings({"display.x": "-3", "display.y": "-50"})
+    g.settings({"glaz.pan_x": "-3", "glaz.pan_y": "-50"})
     g.advance(0.3)
     g.assert_ok()
     g.stop()
@@ -611,7 +611,7 @@ def test_the_phones_pan_moves_halos_picture(tmp_path):
 
 def test_frame_takes_the_pan_and_does_nothing_with_it(tmp_path):
     g = with_probe("frame", tmp_path)
-    g.settings({"display.x": "-12", "display.y": "7"})
+    g.settings({"glaz.pan_x": "-12", "glaz.pan_y": "7"})
     g.advance(0.3)
     assert g.running() and "waiting" in g.screen_text()
     g.assert_ok()

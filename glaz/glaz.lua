@@ -275,24 +275,16 @@ local ICONS = {
 local HANDS_OFF_LEASE = 40   -- seconds
 
 -- Parsers. MENU_SET carries plain text; HIDE/SHOW carry nothing and the mere
--- presence of the item is the signal.
-data.parsers[MENU_SET]  = function(block) return block end
-data.parsers[MENU_HIDE] = function(block) return block end
-data.parsers[MENU_SHOW] = function(block) return block end
-data.parsers[CLOCK_SET] = function(block) return block end
-data.parsers[NOTIFY]    = function(block) return block end
-data.parsers[NET_RESPONSE] = function(block) return block end
-data.parsers[STATUS_GET] = function(block) return block end
-data.parsers[SETTINGS_SET] = function(block) return block end
-data.parsers[LOCATION] = function(block) return block end
-data.parsers[FILES_GET] = function(block) return block end
-data.parsers[FILE_GET]  = function(block) return block end
-data.parsers[INPUT]     = function(block) return block end
-data.parsers[PHOTO_TAKE] = function(block) return block end
-data.parsers[MODULE_CALL] = function(block) return block end
-data.parsers[APP_OPEN]  = function(block) return block end
-data.parsers[HANDS_OFF] = function(block) return block end
-data.parsers[LUA_EVAL]  = function(block) return block end
+-- presence of the item is the signal. Every code keeps its bytes as they
+-- came, so all share one function: one each cost Frame's heap a function
+-- apiece, for as long as the app runs.
+local function as_is(block) return block end
+for _, code in ipairs({ MENU_SET, MENU_HIDE, MENU_SHOW, CLOCK_SET, NOTIFY,
+                        NET_RESPONSE, STATUS_GET, SETTINGS_SET, LOCATION,
+                        FILES_GET, FILE_GET, INPUT, PHOTO_TAKE, MODULE_CALL,
+                        APP_OPEN, HANDS_OFF, LUA_EVAL }) do
+  data.parsers[code] = as_is
+end
 
 -- Any other code is dropped quietly. data.lua prints 'No parser for flag'
 -- for a code it has no parser for and keeps the message, so it prints again
@@ -310,6 +302,8 @@ local send_packet, send_chunks = host.send_packet, host.send_chunks
 local host_api, store_settings = host.api, host.store_settings
 local LOCATION_WHY = host.LOCATION_WHY
 host.read_piece = D.read_piece   -- for glaz_files.lua; nil: whole lines
+D.pref = host.pref               -- for the part: the app's own settings
+D.pan()                          -- with them, the picture's offset
 
 -- Load the modules and build the tree. A broken module must not take the
 -- whole menu down, so each require is guarded and failures become visible
@@ -768,6 +762,7 @@ local function render()
     local label = items[i].label
     if items[i].items then label = label .. ' >' end   -- a submenu
     if i == lv.sel then
+      if D.cursor then D.cursor('> ' .. label, y) end   -- Halo's bar
       draw('> ' .. label, LEFT_X, y, 'WHITE')
     else
       draw('  ' .. label, LEFT_X, y, 'GREY')
@@ -1304,7 +1299,7 @@ function app_loop()
           local text = data.app_data[SETTINGS_SET]
           data.app_data[SETTINGS_SET] = nil
           store_settings(text)
-          D.pan(host_api('display'))   -- the picture's offset (display.x, y)
+          D.pan()   -- the picture's offset, glaz.pan_x and pan_y
         end
 
         if data.app_data[CLOCK_SET] ~= nil then

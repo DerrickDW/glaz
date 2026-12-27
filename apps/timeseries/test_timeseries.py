@@ -715,3 +715,14 @@ def test_halo_opens_and_can_start(halo):
     assert "tap = stop" in halo.screen_text() or "next in" in halo.screen_text()
     halo.assert_ok()
 
+
+def test_halo_series_stays_medium_and_never_denoises(halo):
+    # Camera's denoise is its own; a series sends a photo every few seconds
+    start(halo, {"photo.denoise": "on", "photo.quality": "VERY_HIGH"})
+    halo.advance(10)
+    assert len(photos(halo)) >= 2
+    assert set(halo.emu.captures) == {
+        ("MEDIUM", ("debayer_2x2", "correct_black_level",
+                    "correct_white_balance", "jpeg_encode"))}
+    halo.assert_ok()
+

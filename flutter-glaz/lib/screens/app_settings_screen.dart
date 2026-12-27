@@ -1,8 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../glasses_menu.dart';
 import '../services/services.dart';
 import '../settings.dart';
 import '../theme.dart';
+import 'module_settings_screen.dart';
+
+/// The accent's options as Halo draws them (RGB in glaz/glaz.halo.lua).
+const _accentColors = {
+  'SKYBLUE': Color(0xFF31A2F2),
+  'CLOUDBLUE': Color(0xFFB2DCEF),
+  'LIGHTGREEN': Color(0xFFA3CE27),
+  'GREEN': Color(0xFF44891A),
+  'YELLOW': Color(0xFFF7E26B),
+  'ORANGE': Color(0xFFEB8931),
+  'PINK': Color(0xFFE06F8B),
+  'RED': Color(0xFFBE2633),
+  'WHITE': Color(0xFFFFFFFF),
+};
 
 /// The app's own settings, the ones no module or service owns.
 class AppSettingsScreen extends StatelessWidget {
@@ -39,9 +54,33 @@ class AppSettingsScreen extends StatelessWidget {
               onChanged: (on) => settings.remoteHandsOff = on,
             ),
           ),
-          const SizedBox(height: 16),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
+            child: Text('Colour on Halo', style: text.titleMedium),
+          ),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final s in glazSettings)
+                  ChoiceSetting(
+                    'glaz',
+                    s,
+                    swatches: s.key == 'accent' ? _accentColors : null,
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+            child: Text(
+              'Sent to the glasses as you change them; the next screen they '
+              'draw has them. Frame keeps its colours.',
+              style: text.bodySmall?.copyWith(color: FrameColors.grey),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
             child: Text('Display', style: text.titleMedium),
           ),
           Card(

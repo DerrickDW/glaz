@@ -163,6 +163,105 @@ def test_an_unknown_app_is_ignored(glasses):
     glasses.assert_ok()
 
 
+# ---------------------------------------------------------------- colour
+
+SKYBLUE, PINK = (0x31, 0xA2, 0xF2), (0xE0, 0x6F, 0x8B)
+
+
+def halved(rgb):
+    return tuple(c >> 1 for c in rgb)
+
+
+def halo_menu(tmp_path, level=85, settings=None):
+    """Halo's menu, the battery at level, the phone's settings sent."""
+    g = Glasses("halo", tmp_path / "halo")
+    g.emu.set_battery_level(level)
+    g.start()
+    g.set_clock()
+    if settings:
+        g.settings(settings)
+    g.advance(4)
+    g.tap(2)
+    return g
+
+
+def color_of(g, text):
+    return next(t.color for t in g.texts() if t.text == text)
+
+
+def pixels(g, rgb, outside=0):
+    """How many pixels are rgb, those at least outside px from the centre."""
+    img = g.image()
+    return sum(1 for y in range(img.height) for x in range(img.width)
+               if img.getpixel((x, y)) == rgb
+               and (x - 128) ** 2 + (y - 128) ** 2 >= outside ** 2)
+
+
+def test_halo_draws_the_cursor_on_a_bar_in_the_accent(tmp_path):
+    g = halo_menu(tmp_path)
+    assert color_of(g, "Glaz") == 0x31A2F2       # the breadcrumb: SKYBLUE
+    assert color_of(g, "> Apps >") == 0xFFFFFF   # WHITE, on the bar
+    assert pixels(g, halved(SKYBLUE)) > 1500     # the bar, half as bright
+    assert pixels(g, SKYBLUE, outside=119) == 0  # no ring unless asked
+    g.tilt(1)                                    # the bar goes with it
+    assert color_of(g, "> Sensors >") == 0xFFFFFF
+    assert pixels(g, halved(SKYBLUE)) > 1500
+    g.screenshot("menu-accent")
+    g.assert_ok()
+    g.stop()
+
+
+def test_halo_takes_the_accent_and_the_ring_from_the_phone(tmp_path):
+    g = halo_menu(tmp_path, settings={"glaz.accent": "PINK",
+                                      "glaz.ring": "on"})
+    assert color_of(g, "Glaz") == 0xE06F8B
+    assert pixels(g, halved(PINK)) > 1500
+    assert pixels(g, halved(SKYBLUE)) == 0
+    assert pixels(g, PINK, outside=119) > 500    # the ring at the edge
+    g.screenshot("menu-accent-ring")
+    g.settings({"glaz.accent": "SKYBLUE", "glaz.ring": "off"})
+    g.tilt(1)                                    # the next screen has them
+    assert pixels(g, PINK) == 0
+    assert color_of(g, "Glaz") == 0x31A2F2
+    g.assert_ok()
+    g.stop()
+
+
+@pytest.mark.parametrize("accent", ["NOSUCH", "VOID", ""])
+def test_halo_falls_back_to_sky_blue_for_an_accent_it_cannot_draw(
+        tmp_path, accent):
+    g = halo_menu(tmp_path, settings={"glaz.accent": accent})
+    assert color_of(g, "Glaz") == 0x31A2F2
+    assert pixels(g, halved(SKYBLUE)) > 1500
+    g.assert_ok()
+    g.stop()
+
+
+@pytest.mark.parametrize("level, color", [
+    (85, 0xA3CE27),                              # LIGHTGREEN
+    (41, 0xA3CE27),
+    (40, 0xF7E26B),                              # YELLOW
+    (16, 0xF7E26B),
+    (15, 0xBE2633),                              # RED: BATTERY_LOW
+])
+def test_halo_colours_the_battery_by_its_level(tmp_path, level, color):
+    g = halo_menu(tmp_path, level=level)
+    assert color_of(g, f"{level}%") == color
+    assert color_of(g, "13:37") == 0x9D9D9D      # the clock stays GREY
+    g.assert_ok()
+    g.stop()
+
+
+def test_frame_keeps_its_colours(frame):
+    frame.settings({"glaz.accent": "PINK", "glaz.ring": "on"})
+    frame.advance(4)
+    frame.tap(2)
+    colors = {t.text: t.color for t in frame.texts()}
+    assert colors["Glaz"] == "SKYBLUE"
+    assert colors["> Apps >"] == "WHITE"
+    frame.assert_ok()
+
+
 # ---------------------------------------------------------------- sleep
 
 def test_a_triple_tap_sleeps_and_a_tap_wakes(glasses):

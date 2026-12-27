@@ -204,7 +204,7 @@ void main() {
       expect(lines, contains('timeseries.interval=4'));
       expect(lines, contains('weather.city=Minsk BY'));
       expect(lines, contains('weather.country='));
-      expect(lines, containsAll(['display.x=0', 'display.y=0']));
+      expect(lines, containsAll(['glaz.pan_x=0', 'glaz.pan_y=0']));
     },
   );
 
@@ -215,8 +215,23 @@ void main() {
       ..panX = -12
       ..panY = 137;
     final lines = settingsText(settings).split('\n');
-    expect(lines, containsAll(['display.x=-12', 'display.y=50']));
+    expect(lines, containsAll(['glaz.pan_x=-12', 'glaz.pan_y=50']));
   });
+
+  test(
+    "the app's own colours go as glaz lines, Halo's accent and ring",
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = await Settings.load();
+      var lines = settingsText(settings).split('\n');
+      expect(lines, containsAll(['glaz.accent=SKYBLUE', 'glaz.ring=off']));
+      settings.setConfig('glaz', 'accent', 'PINK');
+      settings.setConfig('glaz', 'ring', 'on');
+      lines = settingsText(settings).split('\n');
+      expect(lines, containsAll(['glaz.accent=PINK', 'glaz.ring=on']));
+      expect(lines.where((l) => l.startsWith('glaz.')), hasLength(4));
+    },
+  );
 
   group('location', () {
     final fix = (

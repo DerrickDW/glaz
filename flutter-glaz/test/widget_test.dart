@@ -91,17 +91,18 @@ void main() {
 
     final take = find.textContaining('Take a photo');
     await tester.scrollUntilVisible(take, 200);
-    expect(find.textContaining('M, Mid'), findsOneWidget);
+    expect(find.textContaining('M, High'), findsOneWidget);
     expect(find.text('Quality'), findsNothing);
 
     await tester.tap(find.byTooltip('Photo settings'));
     await tester.pumpAndSettle();
     expect(find.text('Quality'), findsOneWidget);
     await tester.tap(find.text('L'));
-    await tester.tap(find.text('High'));
+    await tester.tap(find.text('Max'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('L, High'), findsOneWidget);
+    expect(find.textContaining('L, Max'), findsOneWidget);
     expect(Services.instance.settings.config('photo', 'resolution'), '720');
+    expect(Services.instance.settings.config('photo', 'quality'), 'VERY_HIGH');
   });
 
   testWidgets('recording settings hide behind the icon by Record', (
@@ -232,6 +233,33 @@ void main() {
     expect(settings.agentKey, isEmpty);
   });
 
+  testWidgets('Settings picks the accent colour Halo draws in', (tester) async {
+    phone(tester);
+    final settings = Services.instance.settings;
+    await tester.pumpWidget(const GlazApp());
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Colour on Halo'), findsOneWidget);
+    expect(find.text('Sky blue'), findsOneWidget);
+    await tester.tap(find.text('Sky blue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pink').last);
+    await tester.pumpAndSettle();
+    expect(settings.config('glaz', 'accent'), 'PINK');
+
+    await tester.ensureVisible(find.text('None'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('None'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thin').last);
+    await tester.pumpAndSettle();
+    expect(settings.config('glaz', 'ring'), 'on');
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   test('a saved tab order is kept, cleaned and completed', () {
     expect(tabOrderFrom(null), [
       'glasses',
@@ -298,7 +326,10 @@ void main() {
   testWidgets('the picture offset: two sliders, and back to the middle', (
     tester,
   ) async {
-    phone(tester);
+    // tall enough for the whole page: the offset is below Halo's colours
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final settings = Services.instance.settings;
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: AppSettingsScreen())),
@@ -306,7 +337,8 @@ void main() {
     expect(find.text('Picture offset'), findsOneWidget);
     final sliders = find.byType(Slider);
     expect(sliders, findsNWidgets(2));
-    expect(tester.widget<TextButton>(find.byType(TextButton)).onPressed, null);
+    final centre = find.widgetWithText(TextButton, 'Centre');
+    expect(tester.widget<TextButton>(centre).onPressed, null);
 
     await tester.drag(sliders.first, const Offset(60, 0));
     await tester.drag(sliders.last, const Offset(-60, 0));
@@ -315,7 +347,7 @@ void main() {
     expect(settings.panY, lessThan(0));
     expect(find.text('${settings.panX}'), findsOneWidget);
 
-    await tester.tap(find.text('Centre'));
+    await tester.tap(centre);
     await tester.pump();
     expect((settings.panX, settings.panY), (0, 0));
     await tester.pump(SettingsSync.debounce); // the glasses' sync waits
