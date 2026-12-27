@@ -145,7 +145,7 @@ base, coroutine, table, string, math, utf8, debug. No io, os or package.
 | Sleep | `frame.sleep()`; a tap wakes (our firmware) | `sleep()` drops Bluetooth and wakes on the button only; `standby()` keeps Bluetooth and wakes on a tap, the button or sound |
 | Microphone | 8 kHz | `start{encoder = 'pcm' or 'lc3', sample_rate = 8000 or 16000, ...}`; `read(n)` does not wait |
 | Speaker | none | `frame.speaker.start/play/stop`; `frame.sound.play` for effects |
-| Camera | `camera.min`, auto exposure | `frame.camera.capture{resolution = 640, quality = ...}`, `image_ready()`, `read(n)`; no exposure control |
+| Camera | `camera.min`, auto exposure | `frame.camera.capture{resolution = 640, quality = ...}`, `image_ready()`, `read(n)`; no exposure control; a libmpix pipeline (`frame.camera.mpix`), set by `glaz_cam` before each capture as Noa does |
 | FPGA | `frame.fpga_read`, `fpga_write` | none |
 | Which device | `frame.HARDWARE_VERSION`: `'Frame'` | `'halo'` (glaz does not ask: see below) |
 | Notifications | none | `frame.ancs`: an iPhone's, on the glasses |

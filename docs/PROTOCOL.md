@@ -1529,7 +1529,8 @@ foreground service with a notification (`LinkService.kt`,
 connected, or the glasses are. See docs/REMOTE.md.
 
 The remote also takes photos: `PHOTO_TAKE` (`0x2C`) carries the size and the
-quality, the same two settings as Camera's (the phone shares them). The
+quality, the same two settings as Camera's (the phone shares them); Halo
+also takes Camera's `denoise` from the settings it holds. The
 glasses load the camera library for it, give auto exposure 1.5 s, send
 `PHOTO_FROM 0` and the photo as Camera does, so it lands in Photos with the
 single shots, and switch the camera off again unless a module still uses it.

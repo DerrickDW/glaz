@@ -1,0 +1,15 @@
+monkey-glaz
+
+This product includes material from Noa, the companion app for Brilliant
+Labs Halo (https://github.com/brilliantlabsAR/noa-app),
+Copyright 2024-2026 Brilliant Labs Ltd., licensed under the Apache
+License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+Taken from it: the Halo camera's libmpix pipeline, set before every
+capture (debayer_2x2, correct_black_level, correct_white_balance,
+jpeg_encode; Noa's assets/lua/src/main.lua), in glaz/glaz_cam.halo.lua.
+Changed: rewritten in glaz's Lua, with an optional 3x3 median denoise
+before the encoder, and HIGH as Camera's default photo quality.
+
+The Noa, Halo and Brilliant Labs names and logos are not licensed under the
+Apache License and are used here only to say where the material came from.

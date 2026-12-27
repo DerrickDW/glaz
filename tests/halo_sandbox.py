@@ -262,15 +262,46 @@ def emulator(sandbox: Path, print_handler=print):
     }
     emu._camera_awake = True
     emu.picture = cam_state["picture"]
+    # every capture as (quality, the mpix pipeline set then: op names)
+    emu.captures = []
+    pipeline = {"ops": None}   # None: the firmware's own, never set
 
     def install_camera():
         """frame.camera for Halo tests: capture / image_ready / read /
-        power_save, JPEG chunks like the firmware."""
+        power_save, JPEG chunks like the firmware, and mpix: its ops append
+        their names to the table, set_pipeline keeps them for the next
+        captures; the picture stays as it is."""
         rt = emu._lua
         qualities = {
             "VERY_LOW": 10, "LOW": 25, "MEDIUM": 50,
             "HIGH": 75, "VERY_HIGH": 90,
         }
+        op_names = [
+            "debayer_2x2", "debayer_1x1", "debayer_3x3", "debayer_ir_5x3",
+            "correct_black_level", "correct_white_balance",
+            "correct_gamma", "correct_color_matrix", "correct_fused",
+            "convert", "crop", "resize_subsample", "kernel_convolve_3x3",
+            "kernel_convolve_5x5", "kernel_denoise_3x3",
+            "kernel_denoise_5x5", "jpeg_encode", "qoi_encode",
+            "palette_encode", "palette_decode",
+        ]
+
+        def op(name):
+            def append(p, *_args):
+                p[len(p) + 1] = name
+            return append
+
+        def set_pipeline(p):
+            if getattr(emu, "mpix_error", None):   # a test's broken mpix
+                raise RuntimeError(emu.mpix_error)
+            ops = tuple(p[i] for i in range(1, len(p) + 1))
+            if not 0 < len(ops) <= 31:
+                raise RuntimeError(f"pipeline of {len(ops)} values")
+            pipeline["ops"] = ops
+
+        mpix = rt.table()
+        mpix.op = rt.table_from({n: op(n) for n in op_names})
+        mpix.set_pipeline = set_pipeline
 
         def power_save(on):
             cam_state["awake"] = not bool(on)
@@ -279,14 +310,16 @@ def emulator(sandbox: Path, print_handler=print):
         def capture(cfg=None):
             if not cam_state["awake"]:
                 raise RuntimeError("camera is asleep")
-            q = 50
+            name = "MEDIUM"
             if cfg is not None:
                 try:
-                    name = cfg.quality
+                    given = cfg.quality
                 except AttributeError:
-                    name = None
-                if name is not None:
-                    q = qualities.get(str(name), 50)
+                    given = None
+                if str(given) in qualities:
+                    name = str(given)
+            q = qualities[name]
+            emu.captures.append((name, pipeline["ops"]))
             pic = getattr(emu, "picture", None) or cam_state["picture"]
             buf = io.BytesIO()
             pic.resize((64, 64)).convert("RGB").save(buf, "JPEG", quality=q)
@@ -314,6 +347,7 @@ def emulator(sandbox: Path, print_handler=print):
         cam.image_ready = image_ready
         cam.read = read
         cam.read_raw = read
+        cam.mpix = mpix
         rt.globals().frame.camera = cam
 
     # ---- the runtime, with all of the above
