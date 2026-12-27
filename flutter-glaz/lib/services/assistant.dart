@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../frame/font.dart';
 import '../frame/glyphs.dart';
 import '../frame/halo_speaker.dart';
 import '../frame/link.dart';
@@ -59,8 +60,29 @@ final _commandLine = RegExp(r'^@([a-z]+)\b\s*(.*)$');
 }
 
 /// [text] as the glasses show it: what their font has, in lines of at
-/// most [width] characters, at most [maxLines] of them, the last ending in '..' if cut.
-String wrapForGlasses(String text, {int width = 26, int maxLines = 24}) {
+/// most [width] characters, or as [room] says, at most [maxLines] of
+/// them, the last ending in '..' if cut.
+String wrapForGlasses(
+  String text, {
+  int width = 26,
+  int maxLines = 24,
+  LineRoom? room,
+}) {
+  if (room != null && !room.columns) {
+    // px of a font: Halo's clean one
+    final lines = [
+      for (final para in forGlasses(text).split('\n')) ...room.wrap(para),
+    ];
+    if (lines.length > maxLines) {
+      lines.removeRange(maxLines, lines.length);
+      final last = '${lines[maxLines - 1]}..';
+      lines[maxLines - 1] = room.width(last) <= room.room
+          ? last
+          : room.cut(last);
+    }
+    return lines.join('\n');
+  }
+  width = room?.room ?? width;
   final lines = <String>[];
   for (final para in forGlasses(text).split('\n')) {
     var line = '';
@@ -92,10 +114,14 @@ String wrapForGlasses(String text, {int width = 26, int maxLines = 24}) {
   return lines.join('\n');
 }
 
-/// Characters a line of text holds on [model]'s glasses, the Assistant's
-/// and the prompt's.
-int glassesWidth(GlassesModel model) =>
-    model == GlassesModel.halo ? GlassesModel.haloColumns : 26;
+/// A line of the Assistant's text on [model]'s glasses: 26 characters on
+/// Frame, on Halo the narrowest row in the font it draws in.
+LineRoom glassesLine(GlassesModel model) =>
+    model == GlassesModel.halo ? model.line(0) : const LineRoom.columns(26);
+
+/// About how many characters a line holds on [model]'s glasses, for the
+/// prompt.
+int glassesWidth(GlassesModel model) => glassesLine(model).columnsAbout;
 
 /// The commands that bring the agent something, for [systemPrompt].
 String _queries() =>
@@ -659,8 +685,7 @@ class AssistantService extends ChangeNotifier {
     final out = StringBuffer('$live');
     for (final c in chats.take(glassesChats)) {
       var title = forGlasses(c.title).replaceAll(RegExp(r'[\s|]+'), ' ');
-      final room = glassesColumns - 2;
-      if (title.length > room) title = '${title.substring(0, room - 2)}..';
+      title = glassesLine(link.model).after('> ').cut(title);
       out.write('\n${c.id}|$title');
     }
     return out.toString();
@@ -668,10 +693,6 @@ class AssistantService extends ChangeNotifier {
 
   /// The chat's lines the glasses show at once: their screen's rows.
   static const glassesRows = 4;
-
-  /// Characters a line of the chat holds on the connected glasses: 26 on
-  /// Frame, on Halo's round screen [GlassesModel.haloColumns].
-  int get glassesColumns => glassesWidth(link.model);
 
   /// The chat the glasses show, and the line their view starts at, as
   /// they last asked; 0: the newest, followed.
@@ -1077,8 +1098,12 @@ class AssistantService extends ChangeNotifier {
   /// [text] wrapped to the connected glasses' lines, about as much text on
   /// Halo's narrow lines as on Frame's.
   String _fit(String text) {
-    final width = glassesColumns;
-    return wrapForGlasses(text, width: width, maxLines: 24 * 26 ~/ width);
+    final room = glassesLine(link.model);
+    return wrapForGlasses(
+      text,
+      room: room,
+      maxLines: 24 * 26 ~/ room.columnsAbout,
+    );
   }
 
   /// Runs [commands] on the glasses; true if one put another app on

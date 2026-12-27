@@ -123,16 +123,17 @@ Future<List<LuaFile>> luaFiles(
 
   // camera.min is Frame's capture library; Halo uses glaz_cam (its part).
   // Shipping camera.min to Halo burns ~3 KB of a 128 KB LittleFS for nothing.
-  bool libOk(String stem) =>
-      model != GlassesModel.halo || stem != 'camera.min';
+  bool libOk(String stem) => model != GlassesModel.halo || stem != 'camera.min';
 
   return [
     ...await under('lib', libOk),
     // parts of glaz.lua in files of their own (glaz_host.lua...); the
-    // loader's part goes up as main.lua, last
+    // loader's part goes up as main.lua, last; Halo's clean font is sent
+    // by the phone with its glyphs (services/halo_font.dart), never kept
     ...(await under('glaz')).where(
       (f) =>
           stemOf(f.$1) != 'glaz' &&
+          stemOf(f.$1) != haloFontCode &&
           (partFor(f.$1) == null || stemOf(f.$1) != _boot),
     ),
     ...await under(
@@ -152,6 +153,10 @@ Future<List<LuaFile>> luaFiles(
     await file('assets/lua/glaz/$_boot.${model.name}.lua', 'main.lua'),
   ];
 }
+
+/// Halo's clean font's code (glaz/glaz_font.halo.lua): the phone sends it
+/// with the glyphs, so Upload leaves it out.
+const haloFontCode = 'glaz_font';
 
 /// Whether [f] is a part with nothing in it: `return {}`, or no code at
 /// all. require() does without it (glaz/glaz_boot.lua).
@@ -730,11 +735,11 @@ class HaloRoomEstimate {
 
 /// Preflight size for Halo (no `frame.file.space()` on the glasses).
 HaloRoomEstimate estimateHaloRoom(List<LuaFile> files) => HaloRoomEstimate(
-      needBytes: haloBlocksFor(files) + 2 * haloFileBlock, // sums + spare
-      usableBytes: haloUsableBytes,
-      totalBytes: haloLfsBytes,
-      files: files.length,
-    );
+  needBytes: haloBlocksFor(files) + 2 * haloFileBlock, // sums + spare
+  usableBytes: haloUsableBytes,
+  totalBytes: haloLfsBytes,
+  files: files.length,
+);
 
 /// Halo's thin client (docs/HALO.md, "Thin client"): an app whose files,
 /// minified, come to at most this many bytes stays in Halo's file system
@@ -750,7 +755,8 @@ const haloResidentMax = 4 * 1024;
 /// apps"). No blank in it: at most [haloInlineMax] bytes, it takes no
 /// block of its own.
 LuaFile appStub(String module) {
-  final label = glassesMenu
+  final label =
+      glassesMenu
           .expand((s) => s.modules)
           .where((m) => m.id == module)
           .firstOrNull

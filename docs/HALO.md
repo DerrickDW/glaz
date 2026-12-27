@@ -229,8 +229,9 @@ What has a Halo part (docs/DEVICES.md):
   under Halo's file names, and shows "restarted" on Halo's screen.
 - **`glaz.halo.lua`**, the app's display. It has five rows of 16 px text,
   30 px apart, around the middle where the circle is widest. Each row is
-  centred and holds what fits the circle's width at its height (`fit()`):
-  11 characters on the top and bottom rows, 13 or 14 in the middle. Text
+  centred and holds what fits the circle's width at its height: in
+  Dogica 16 (`fit()`), 11 characters on the top and bottom rows, 13 or
+  14 in the middle; more in the clean font or Dogica 8 ("Fonts"). Text
   that is longer is wrapped, each row to its own width (`D.wrap`), not
   cut: a module's text at the two spaces it parts what it says with
   first, then between words (never around ` = `, so `tap = ask` stays
@@ -240,21 +241,22 @@ What has a Halo part (docs/DEVICES.md):
   five rows at a time, a page on by itself at Noa's pace (`D.notice`); a
   status row of a module that draws for itself goes on in the row under
   it (`D.status`). Only what is still left over after that ends in `..`.
-  The phone wraps what it sends Halo at 11 -- Translate's log, a
-  notification opened, Gemini's pages, Assistant's chat, Factchecker's
-  checks -- where Frame gets lines as wide as its font draws them
-  (`GlassesModel.line` in `lib/frame/model.dart`). The menu's cursor is
+  The phone wraps what it sends Halo -- Translate's log, a notification
+  opened, Gemini's pages, Assistant's chat, Factchecker's checks -- to
+  the narrowest row in the font Halo draws (11 characters of Dogica 16,
+  23 of Dogica 8, 181 px of the clean font), where Frame gets lines as
+  wide as its font draws them (`GlassesModel.line` in
+  `lib/frame/model.dart`, `HaloText` in `lib/frame/halo_text.dart`). The menu's cursor is
   a bar behind its row's text (`D.cursor`), not a `>`, which takes a
   row's room; the modules that draw for themselves (Assistant,
   Factchecker, Translate) use these through `glaz_screen`. The menu
   keeps one row of room above and below the cursor as it scrolls
-  (`layout.margin`), so the next item is always in sight. Fonts: Halo's
-  firmware has Dogica 8 px and its bold, scaled by whole steps, and
-  loads no others (`font_list` in `modules/halo/src/lua_display.c`).
+  (`layout.margin`), so the next item is always in sight. Fonts: see
+  "Fonts" below; rows are laid out in px of the font they are drawn in.
   The picture can be moved by up to 50 each way for the wearer's eye
   (monkey-glaz > More > Settings > Display on the phone, `glaz.pan_x` and
   `glaz.pan_y` in `SETTINGS_SET`), with `display.set_pan` at start and
-  on each change (`D.pan`; Frame's does nothing). Above the rows go the clock and battery (8 px)
+  on each change (`D.settings`; Frame's does nothing). Above the rows go the clock and battery (8 px)
   and the breadcrumb; below them, Frame's icons as bitmaps. Palette names
   become the same colours as numbers. Text is folded to printable ASCII.
   Colour: the menu row under the cursor sits on a bar with round ends
@@ -350,6 +352,48 @@ What has a Halo part (docs/DEVICES.md):
   - The text is minified (`lua_min.dart`): comments, indentation and the
     blanks between tokens Lua does not need go, every line break stays,
     so an error's line number is the repository's.
+
+## Fonts
+
+Halo's firmware has Dogica 8 px and its bold, scaled by whole steps, and
+loads no others (`font_list` in `modules/halo/src/lua_display.c`). Dogica
+is as wide as it is high: at 16 px a row of the round screen holds 11 to
+14 characters. So the text of Halo's rows comes in three fonts, picked on
+the phone (monkey-glaz > More > Settings > Halo's screen > Text font,
+`glaz.font`):
+
+| Font | What it is | A row holds |
+| --- | --- | --- |
+| Clean (default) | Noto Sans 15 px, 2 bits a pixel, drawn by the phone | about 29 to 36 characters |
+| Small | Dogica 8 px, as Noa draws its answers | 23 to 28 |
+| Large | Dogica 16 px, Halo's only font before | 11 to 14 |
+
+- **Clean** is rasterised once, at build time, by `scripts/halo_font.py`
+  (Pillow; Noto Sans Regular, SIL Open Font License 1.1, see NOTICE) into
+  `flutter-glaz/assets/fonts/halo_text.bin`: printable ASCII, each glyph
+  a box as wide as its advance and 16 px high, with four levels of grey.
+  The phone sends it with the Lua that draws it (`glaz/glaz_font.halo.lua`,
+  which Upload leaves out, so the font costs Halo's file system nothing)
+  when Halo asks, in two pieces of 3 KB or less (`FONT_GET`, `FONT`;
+  docs/PROTOCOL.md, "Halo's font"). Halo keeps it in memory, about 5 KB,
+  until the app restarts, and draws each glyph with `display.bitmap()`,
+  its palette the text's colour at 0, 1/3, 2/3 and all of it; index 0 is
+  transparent, so the cursor's bar shows between the letters.
+- **Without the phone**, or until the font is in (about 0.2 s after a
+  connection), Clean is drawn as Large. When it comes, or the setting
+  changes, the screen is drawn again in it, unasked (`D.fresh`).
+- **Small** sits in the middle of its row's 16 px, so the rows keep their
+  places and the cursor's bar its height.
+- The top bar, the clock of a press and the splash stay Dogica: they are
+  laid out by the character.
+- Lines are measured in px of the font (`D.wrap`, `D.text`, `D.cursor`),
+  on the glasses and on the phone alike (`HaloText`).
+
+Costs on Halo: the code that measures text in px, fetches the font and
+switches fonts is about 2 KB of `glaz_app.halo.lua`, which with every app
+switched on leaves Halo's files at 85 KB of 100 (`upload_test.dart`); the
+link carries about 4 KB once per start of the app. Frame keeps Dogica's
+one font: its `D.settings` and `D.fresh` do nothing.
 
 ## Thin client
 

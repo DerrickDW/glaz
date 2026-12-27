@@ -3,6 +3,8 @@
 // system_font.h in the firmware): per glyph, the byte minus 48 is its
 // advance in px, 0 for none; the firmware puts [spacing] between glyphs.
 
+import 'dart:math';
+
 import 'glyphs.dart';
 
 const _ascii =
@@ -59,27 +61,50 @@ List<String> wrapToWidth(String text, int px, {String indent = ''}) =>
 
 /// What a line on the glasses holds: [room] px of Frame's font, whose
 /// glyphs are as wide as the table above says, or [room] characters of a
-/// font as wide for every one, Halo's (GlassesModel.line in model.dart).
+/// font as wide for every one, Halo's Dogica, or [room] px of Halo's
+/// clean font, its glyphs as wide as [advances] says (GlassesModel.line
+/// in model.dart).
 class LineRoom {
-  const LineRoom.px(this.room) : columns = false;
+  const LineRoom.px(this.room) : columns = false, advances = null;
 
   /// Halo's Dogica draws what it lacks as one '?' a character
   /// (glaz/glaz.halo.lua), so every character takes one column.
-  const LineRoom.columns(this.room) : columns = true;
+  const LineRoom.columns(this.room) : columns = true, advances = null;
 
-  const LineRoom._(this.room, this.columns);
+  /// Halo's clean font (frame/halo_text.dart): [advances] of printable
+  /// ASCII from ' ', in px; anything else is drawn as a '?'.
+  const LineRoom.glyphs(this.room, List<int> this.advances) : columns = false;
+
+  const LineRoom._(this.room, this.columns, this.advances);
 
   final int room;
   final bool columns;
+  final List<int>? advances;
 
   @override
   bool operator ==(Object other) =>
-      other is LineRoom && other.room == room && other.columns == columns;
+      other is LineRoom &&
+      other.room == room &&
+      other.columns == columns &&
+      identical(other.advances, advances);
 
   @override
-  int get hashCode => Object.hash(room, columns);
+  int get hashCode => Object.hash(room, columns, advances);
 
-  int _glyph(int c) => columns ? 1 : glyphWidth(c);
+  int _glyph(int c) {
+    if (columns) return 1;
+    final a = advances;
+    if (a == null) return glyphWidth(c);
+    return a[(c >= 32 && c < 32 + a.length ? c : 0x3F) - 32];
+  }
+
+  /// About how many characters of text a line holds: [room] itself in
+  /// columns, else [room] over the width of a common word's letters.
+  int get columnsAbout {
+    if (columns) return room;
+    const sample = 'the line of text';
+    return max(1, room * sample.length ~/ width(sample));
+  }
 
   /// How much of a line [s] takes: px, or characters.
   int width(String s) {
@@ -91,7 +116,8 @@ class LineRoom {
   }
 
   /// What is left of the line after [lead], drawn before the text.
-  LineRoom after(String lead) => LineRoom._(room - width(lead), columns);
+  LineRoom after(String lead) =>
+      LineRoom._(room - width(lead), columns, advances);
 
   /// [s] cut to the line; ending in '..' when [mark] and it was cut.
   String cut(String s, {bool mark = true}) {

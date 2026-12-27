@@ -160,14 +160,18 @@ void main() {
       expect(names, isNot(contains('$m.halo.lua')), reason: m);
     }
     expect(names, contains('stopwatch.lua'));
+    // the clean font's code goes with its glyphs, never kept
+    expect(names, isNot(contains('$haloFontCode.halo.lua')));
     // every app switched on: room to spare once the big ones stream
     final room = estimateHaloRoom(files);
     expect(room.fits, isTrue);
     // and room left for more: 77 KB of 100 when Camera, Time series,
-    // Notifications and Weather began to stream; 98 KB before
+    // Notifications and Weather began to stream; 98 KB before; 85 KB
+    // with the LE Audio speaker fix, text measured in px and the phone's
+    // font (glasses 0.58.0), leaving 15 KB free
     expect(
       room.needBytes,
-      lessThan(haloUsableBytes - 16 * 1024),
+      lessThan(haloUsableBytes - 14 * 1024),
       reason: room.summary,
     );
   });

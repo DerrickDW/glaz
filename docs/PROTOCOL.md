@@ -444,6 +444,7 @@ which splits long messages into MTU-sized packets and reassembles them.
 | `0x2D` | `MODULE_CALL` | text, `module` `\n` `arg`: calls that module's `remote(arg)` — the remote's record button is `recorder\non` / `recorder\noff`; see [Recorder](#recorder). An `arg` starting with a zero byte is a piece of a streamed app — see [Streamed apps](#streamed-apps) |
 | `0x2F` | `APP_OPEN` | text, `module`, optionally `\n` `arg`: puts that module on screen as if picked in the menu; `arg` goes to its `start()`, or to `remote(arg)` if it is not started again -- on screen already or back from the background; see [Assistant](#assistant) |
 | `0x30` | `LUA_EVAL` | `[id]` + Lua: runs it inside the app — see [Lua console](#lua-console) |
+| `0x31` | `FONT` | `>I2I2` piece, pieces, then up to 3 KB: a piece of Halo's clean font, answering `FONT_GET` — see [Halo's font](#halos-font) |
 | `0x2E` | `HANDS_OFF` | `[1]`: the remote is in front, the wearer's own gestures are off but a triple tap (sleep) and one or two taps on a blank screen; `[2]`: a keyboard remote is attached, all off but the triple tap; `[0]`: all back. A lease, renewed every 15 s; see [Remote](#remote) |
 
 `MENU_SET` is an **override**: it replaces the module-defined menu with
@@ -487,6 +488,7 @@ Every event is exactly 2 bytes, except `NET_REQUEST` and the photo chunks.
 | `0x0A` | `TEXT_GET` | `[0x0A, place, from, count, wpm, text]` | Reader wants words, or says where it is -- see [Reader](#reader) |
 | `0x33` | `APP_FETCH` | `[0x33, piece (2), module...]` | Halo wants that piece of a streamed app -- see [Streamed apps](#streamed-apps) |
 | `0x34` | `VIDEO` | `[0x34, 1]` / `[0x34, 0]` | Video: a clip begins, ends; its frames come between, as photos -- see [Video](#video) |
+| `0x35` | `FONT_GET` | `[0x35, piece (2)]` | Halo wants that piece of its clean font -- see [Halo's font](#halos-font) |
 | `0x09` | `LUA_RESULT` | `[0x09, id, more, bytes...]` | what `LUA_EVAL`'s Lua printed and returned, or its error, in packets — see [Lua console](#lua-console) |
 | `0x0B` | `FLIPPER` | `[0x0B, 1]` / `[0x0B, 0]` / `[0x0B, 2, seq]` | Flipper: show the Flipper's screen, stop, frame `seq` taken — see [FLIPPER.md](FLIPPER.md) |
 | `0x0C` | `TERM` | `[0x0C, 1, cols, rows]` / `[0x0C, 0]` / `[0x0C, 2, seq]` | Terminal: start a shell this size, stop, frame `seq` taken — see [Terminal](#terminal) |
@@ -1775,12 +1777,45 @@ glaz.accent=SKYBLUE   -- a palette name: the breadcrumb, the cursor's bar, the r
 glaz.ring=off         -- on: a thin ring in the accent round the screen's edge
 glaz.pan_x=0          -- the picture's offset for the wearer's eye, -50..50
 glaz.pan_y=0
+glaz.font=clean       -- the rows' text: clean (the phone's), small, large
 ```
 
-The offset is the one setting not read at every screen: glaz.lua calls
-`D.pan` once `D.pref` is there and after every `SETTINGS_SET`, and Halo's
-part hands it to `display.set_pan`. Frame has no pan; its `D.pan` does
-nothing.
+The offset and the font are not read at every screen: glaz.lua calls
+`D.settings` once `D.pref` is there and after every `SETTINGS_SET`, and
+Halo's part hands the offset to `display.set_pan` and asks for the font
+when it is the clean one and not here yet (below). After each, glaz.lua
+draws the screen again if `D.fresh()` says the font changed. Frame has no
+pan and one font; its `D.settings` and `D.fresh` do nothing.
+
+### Halo's font
+
+Halo's firmware has one font, Dogica, in multiples of 8 px. The text of
+its rows (menus, a module's lines, notifications) is in the font
+`glaz.font` names: `small` and `large` are Dogica 8 and 16 px; `clean`,
+the default, is Noto Sans 15 px, which the phone draws and sends (docs/
+HALO.md, "Fonts"). The top bar, the clock of a press and the splash keep
+Dogica.
+
+- **What is sent**: `>s2` the Lua that draws it
+  (`glaz/glaz_font.halo.lua`, minified, never uploaded), then the glyphs
+  `scripts/halo_font.py` rasterised from the TTF
+  (`flutter-glaz/assets/fonts/halo_text.bin`): about 4 KB.
+- **`FONT_GET` (`0x35`)**, glasses to phone, `[0x35]` and `>I2` piece:
+  sent after a `SETTINGS_SET` while `glaz.font` is `clean` and the font
+  is not on the glasses, then for each next piece as the last comes. A
+  `SETTINGS_SET` asks again for the piece next wanted, so a fetch broken
+  off goes on at the next connection.
+- **`FONT` (`0x31`)**, phone to glasses: `>I2I2` piece and pieces, then
+  up to 3 KB, under Halo's 4 KB receive buffer. A piece out of turn, or
+  twice, is dropped; a count of 0: the phone has none. Once the last is
+  in, the glasses load the Lua and give it the glyphs; it returns the
+  font, which `D.text` draws with `display.bitmap()`, a glyph at a time.
+  It is kept in memory (about 5 KB) until the app restarts.
+
+Until then, and without the phone, `clean` is drawn as `large`. The
+phone wraps text for Halo in the font drawn (`HaloText` in
+`lib/frame/halo_text.dart`): px of the glyphs' advances for `clean`,
+characters for Dogica.
 
 Values are UTF-8 (a city may
 be in Cyrillic, and is shown as it is); a module that cuts one counts

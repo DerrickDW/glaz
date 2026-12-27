@@ -362,7 +362,7 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Colour on Halo'), findsOneWidget);
+    expect(find.text('Halo\'s screen'), findsOneWidget);
     expect(find.text('Sky blue'), findsOneWidget);
     await tester.tap(find.text('Sky blue'));
     await tester.pumpAndSettle();
@@ -446,8 +446,8 @@ void main() {
   testWidgets('the picture offset: two sliders, and back to the middle', (
     tester,
   ) async {
-    // tall enough for the whole page: the offset is below Halo's colours
-    tester.view.physicalSize = const Size(400, 1600);
+    // tall enough for the whole page: the offset is below Halo's screen
+    tester.view.physicalSize = const Size(400, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final settings = Services.instance.settings;
@@ -476,7 +476,7 @@ void main() {
   testWidgets('the clock: as the phone, until 12 or 24 h is picked', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.physicalSize = const Size(400, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final phone24 = Settings.phone24Hour;

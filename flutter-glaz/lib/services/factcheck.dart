@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../frame/font.dart';
 import '../frame/glyphs.dart';
 import '../frame/link.dart';
 import '../frame/model.dart';
@@ -637,7 +638,9 @@ class FactCheckService extends ChangeNotifier {
     for (final f in facts.skip(start - 1).take(rows)) {
       final short = glassesShort(
         f.short,
-        link.model == GlassesModel.halo ? GlassesModel.haloColumns - 2 : 22,
+        link.model == GlassesModel.halo
+            ? link.model.line(0).after('> ')
+            : const LineRoom.columns(22),
       );
       final line = '\n${f.id}|${f.verdict.code}|$short';
       final n = utf8.encode(line).length;
@@ -648,11 +651,14 @@ class FactCheckService extends ChangeNotifier {
     return out.toString();
   }
 
-  /// [short] cut to a row of the list, [width] characters: the glasses
-  /// put a mark and a space before it.
-  static String glassesShort(String short, [int width = 22]) {
+  /// [short] cut to a row of the list, [room] after the mark and the
+  /// space the glasses put before it.
+  static String glassesShort(
+    String short, [
+    LineRoom room = const LineRoom.columns(22),
+  ]) {
     final s = forGlasses(short).replaceAll(RegExp(r'[\s|]+'), ' ').trim();
-    return s.length > width ? '${s.substring(0, width - 2)}..' : s;
+    return room.cut(s);
   }
 
   /// [fact]'s check on the glasses' screen:
@@ -668,11 +674,11 @@ class FactCheckService extends ChangeNotifier {
       if (fact.summary.isNotEmpty) fact.summary,
       for (final s in fact.sources.map(site).toSet().take(3)) s,
     ].join('\n');
-    final width = glassesWidth(link.model);
+    final room = glassesLine(link.model);
     final all = wrapForGlasses(
       text,
-      width: width,
-      maxLines: 60 * 26 ~/ width,
+      room: room,
+      maxLines: 60 * 26 ~/ room.columnsAbout,
     ).split('\n');
     final last = all.length > rows ? all.length - rows + 1 : 1;
     final start = from.clamp(1, last);

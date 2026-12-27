@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'font.dart';
+import 'halo_text.dart';
 
 /// Which Brilliant Labs glasses the link holds (docs/HALO.md).
 ///
@@ -56,10 +57,11 @@ enum GlassesModel {
 
   /// A line of a module's text on these glasses, for the phone to wrap
   /// it before sending: on Frame [framePx] of its font, the module's own
-  /// width from where it draws; on Halo [haloColumns], whatever the module.
+  /// width from where it draws; on Halo the narrowest row in the font it
+  /// draws in ([HaloText.line]), whatever the module.
   LineRoom line(int framePx) => switch (this) {
     frame => LineRoom.px(framePx),
-    halo => const LineRoom.columns(haloColumns),
+    halo => HaloText.line,
   };
 
   /// Halo's round screen as glaz/glaz.halo.lua lays text out on it: the
@@ -68,19 +70,24 @@ enum GlassesModel {
   static const haloCentre = 128, haloRadius = 118, haloFont = 16;
   static const haloRows = [62, 92, 122, 152, 182];
 
-  /// D.fit in glaz/glaz.halo.lua: how many characters of [size] px fit on
-  /// Halo's line whose top is [y], inside the circle.
-  static int haloFit(int y, [int size = haloFont]) {
-    final d = max((y - haloCentre).abs(), (y + size - haloCentre).abs());
+  /// chord() in glaz/glaz.halo.lua: how many px of a line whose top is
+  /// [y] and [h] px high fit inside the circle, less 4 px at either end.
+  static int haloChord(int y, int h) {
+    final d = max((y - haloCentre).abs(), (y + h - haloCentre).abs());
     if (d >= haloRadius) return 0;
-    final half = sqrt(haloRadius * haloRadius - d * d);
-    return max(((2 * half - 8) / size).floor(), 0);
+    return max((2 * sqrt(haloRadius * haloRadius - d * d) - 8).floor(), 0);
   }
 
-  /// Characters a line of a module's text holds on Halo: [haloFit] of the
-  /// narrowest of [haloRows], the top and bottom ones, since lines scroll
-  /// through every row and Halo centres each where it lands. A test keeps
-  /// it equal to the narrowest row's.
+  /// D.fit in glaz/glaz.halo.lua: how many characters of Dogica [size] px
+  /// fit on Halo's line whose top is [y], inside the circle.
+  static int haloFit(int y, [int size = haloFont]) =>
+      haloChord(y, size) ~/ size;
+
+  /// Characters a line of a module's text holds on Halo in Dogica 16 px
+  /// (HaloFont.large): [haloFit] of the narrowest of [haloRows], the top
+  /// and bottom ones, since lines scroll through every row and Halo
+  /// centres each where it lands. A test keeps it equal to the narrowest
+  /// row's.
   static const haloColumns = 11;
 
   /// The rows of a log the glasses draw for themselves (Assistant's chat,
