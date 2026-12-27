@@ -191,7 +191,8 @@ end
 
 -- Taps: the firmware counts them and says the gesture whole, 'single',
 -- 'double' or 'triple' (gesture; see tap_gesture in glaz.lua). The temple
--- button does the same: single = 1 tap, double = 2, long = menu (3).
+-- button does the same, single = 1 tap and double = 2, but long is the
+-- remote's Menu button: three that show or hide the menu, not sleep.
 local TAPS = { single = 1, double = 2, triple = 3 }
 local on_tap = nil   -- the callback, wired again after standby
 local on_button = nil
@@ -237,20 +238,20 @@ function D.taps(_, gesture)
     end
     gesture(n)
   end
-  local function press(kind, n)
+  local function press(kind, n, menu)
     return function()
       stirred = kind
       if away and n == 1 then
         want, held = true, nil
         return
       end
-      gesture(n)
+      gesture(n, menu)
     end
   end
   on_button = {
     single = press('single', 1),
     double = press('double', 2),
-    long = press('long', 3),
+    long = press('long', 3, true),
   }
   wire_input()
 end

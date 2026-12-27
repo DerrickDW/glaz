@@ -538,6 +538,49 @@ def test_halo_a_double_press_on_the_blank_screen_opens_the_menu(halo):
     halo.assert_ok()
 
 
+# ------------------------------------- the long press: the menu, not sleep
+
+def test_halo_a_long_press_shows_the_menu_and_hides_it(halo):
+    away_halo(halo)
+    halo.button("long")
+    halo.advance(1)
+    assert "Apps" in halo.screen_text()
+    halo.button("long")                          # the remote's Menu button
+    halo.advance(3)
+    assert not halo.screen_text()                # away, not asleep
+    assert halo.emu.standbys == 0 and halo.running()
+    halo.assert_ok()
+
+
+def test_halo_a_long_press_in_a_module_opens_its_menu(halo):
+    halo.open_app("uptime")
+    halo.advance(1)
+    halo.button("long")
+    halo.advance(3)
+    text = halo.screen_text()
+    assert "Info" in text and "About" in text    # Uptime's level
+    assert halo.emu.standbys == 0
+    halo.assert_ok()
+
+
+def test_halo_three_taps_still_sleep(halo):
+    halo.open_app("uptime")
+    halo.advance(1)
+    halo.tap(3, settle=3.0)
+    halo.advance(3)
+    assert halo.emu.standbys == 1 and halo.running()
+    halo.assert_ok()
+
+
+def test_halo_a_long_press_while_asleep_wakes_it(halo):
+    asleep_halo(halo)
+    halo.button("long")
+    halo.advance(1)
+    assert "Apps" in halo.screen_text()          # nothing was launched
+    assert not halo.asleep
+    halo.assert_ok()
+
+
 # --------------------------------------------- input keeps the screen up
 
 def test_a_tap_keeps_an_info_module_up(glasses):

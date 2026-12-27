@@ -263,6 +263,7 @@ cannot be loaded: a dark screen alone looks the same as a hang.
             timeout
 
         any state ── triple tap ──> SLEEP ── double tap ──> last module, or MENU
+        any state ── remote's Menu, Halo's long press ──> MENU shown or hidden
 ```
 
 | State | Display | 1 tap | 2 taps | 3 taps | Tilt |
@@ -327,8 +328,9 @@ clock of a press").
 screen stops, the menu closes, a background module is stopped too (as the
 Sleep module does, without its warning), and the device parks in
 `frame.sleep()` -- with a phone connected as well. The remote's Menu button
-also sends a triple, and that one still shows or hides the menu: only taps
-on the arm mean sleep.
+also sends a triple, and that one still shows or hides the menu, as Halo's
+long press of its button does: only taps on the arm mean sleep. Frame has
+no button, so no long press.
 
 **Opening the menu from a blank screen starts at the root** — double tap or
 `MENU_SHOW`, whether the screen went blank by hiding the menu, a timeout or

@@ -39,7 +39,8 @@
 --             sends them back to sleep after one), into the last module,
 --             or the menu when there is none.
 --   triple -- deep sleep, from any state. The phone's remote sends a triple
---             for its Menu button, and that one still toggles the menu.
+--             for its Menu button, and that one still toggles the menu,
+--             as Halo's long press does.
 -- One meaning per count, everywhere. A single tap elsewhere is harmless: it
 -- flashes the banner when idle and nothing was launched yet, and keeps an
 -- 'app' module alive.
@@ -478,7 +479,8 @@ local tap_calm  = 0   -- seconds of stillness before the multi-tap's first tap
 local remote_dir = 0  -- a tilt from the phone's remote, taken as if by roll
 local remote_ud  = 0  -- the remote's Up (-1) or Down (1): a module's
                       -- on_up_down, else the same as a tilt
-local tap_remote = false  -- tap_n came from the phone's remote, not the arm
+local tap_remote = false  -- tap_n came from the phone's remote, not the arm,
+                          -- or is Halo's long press (tap_gesture's menu)
 local hands_off = 0       -- HANDS_OFF: 0, or the wearer's gestures off --
                           -- 1 the Remote tab, 2 a keyboard remote
 local hands_off_until = 0 -- utc() the phone's last HANDS_OFF runs out
@@ -1118,7 +1120,8 @@ end
 -- That is Frame, whose firmware calls once for every hit (tap_hit). Halo's
 -- counts them itself and says the gesture whole: one, two or three taps
 -- (tap_gesture). Each part wires its glasses' callback to the one that
--- fits (D.taps).
+-- fits (D.taps). A whole gesture that is a Menu button, as the remote's
+-- (Halo's long press), says so: menu set, its three show or hide the menu.
 local function tap_hit(flags)
   local t = frame.time.utc()
   local still = t - tap_shake
@@ -1136,14 +1139,14 @@ local function tap_hit(flags)
   tap_remote = false
 end
 
-local function tap_gesture(n)
+local function tap_gesture(n, menu)
   local t = frame.time.utc()
   tap_n = n
   tap_at = t - TAP_WINDOW - 0.01      -- whole: no more taps to wait for
   tap_calm = TAP_WINDOW + 1           -- Halo counted it, stillness and all
   tap_shake = t
   tap_hits = tap_hits + n
-  tap_remote = false
+  tap_remote = menu
 end
 
 D.taps(tap_hit, tap_gesture)
@@ -1519,7 +1522,8 @@ function app_loop()
           tap_mute = now + TAP_WINDOW
           notice = nil   -- whatever comes next replaces it
           if tap_remote then
-            -- the remote's Menu button: show or hide the menu
+            -- the remote's Menu button, Halo's long press: show or hide
+            -- the menu
             if visible then
               close_menu()
             else
