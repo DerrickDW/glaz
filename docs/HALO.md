@@ -264,7 +264,10 @@ What has a Halo part (docs/DEVICES.md):
   Tap and button callbacks are set again after standby, as Santos does.
 - **The clock of a press.** A single press of the button on a dark
   screen shows the time large and the battery under it for 5 s: a glance,
-  not a tap. Under it, `glasses 85%` and `phone 72%`: the phone sends its
+  not a tap. Under it, on one row, `85%` after a small glasses icon and
+  `72%` after a phone icon (16x16 1-bit bitmaps in `glaz.halo.lua`, drawn
+  with their level's colour as the palette, the glasses' RED when low;
+  Lua stays ASCII, the bits are `\x` escapes): the phone sends its
   battery with the time (`CLOCK_SET`'s seventh byte, docs/PROTOCOL.md),
   again whenever the percent changes (`PhoneBattery.kt`,
   `services/phone_battery.dart`); from a phone that does not, or with the

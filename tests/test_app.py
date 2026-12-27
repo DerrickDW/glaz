@@ -510,20 +510,57 @@ def test_halo_the_clock_of_a_press_shows_the_phone_battery(halo):
     halo.button("single")
     text = halo.screen_text()
     assert "13:37" in text
-    assert "glasses 85%" in text and "phone 72%" in text
+    assert text.split("\n")[1:] == ["85%", "72%"], text   # one row
     halo.screenshot("away-clock-phone")
     halo.set_clock(phone=71)                     # it changed: sent again
     halo.advance(6)
     halo.button("single")
-    assert "phone 71%" in halo.screen_text()
+    assert halo.screen_text().split("\n")[-1] == "71%"
     halo.assert_ok()
+
+
+# The levels' row on a 24-hour clock: the glasses' icon, then the phone's
+# after '85%' and a blank (glaz.halo.lua, draw_glance); bitmap(), like
+# text(), draws one pixel up and left of its x and y.
+GLASSES_ICON, PHONE_ICON = (51, 141), (135, 141)
+GREY, RED = (0x9D, 0x9D, 0x9D), (0xBE, 0x26, 0x33)
+
+
+def icon_pixels(g, at, rgb):
+    """How many pixels of the 16x16 icon at at are rgb."""
+    img, (x0, y0) = g.image(), at
+    return sum(1 for y in range(y0, y0 + 16) for x in range(x0, x0 + 16)
+               if img.getpixel((x, y)) == rgb)
+
+
+def test_halo_the_clock_of_a_press_draws_an_icon_before_each_level(halo):
+    halo.set_clock(phone=72)
+    away_halo(halo)
+    halo.button("single")
+    assert icon_pixels(halo, GLASSES_ICON, GREY) == 80   # its set bits
+    assert icon_pixels(halo, PHONE_ICON, GREY) == 74
+    halo.assert_ok()
+
+
+def test_halo_the_glasses_icon_is_red_with_their_level(tmp_path):
+    g = Glasses("halo", tmp_path / "halo")
+    g.emu.set_battery_level(15)                  # BATTERY_LOW
+    g.start()
+    g.set_clock(phone=72)
+    away_halo(g)
+    g.button("single")
+    assert color_of(g, "15%") == 0xBE2633
+    assert icon_pixels(g, GLASSES_ICON, RED) == 80
+    assert icon_pixels(g, PHONE_ICON, GREY) == 74
+    g.assert_ok()
+    g.stop()
 
 
 def test_halo_asleep_the_clock_shows_the_phone_battery_too(halo):
     halo.set_clock(phone=72)
     asleep_halo(halo)
     halo.button("single")
-    assert "phone 72%" in halo.screen_text()
+    assert halo.screen_text().split("\n")[-2:] == ["85%", "72%"]
     halo.assert_ok()
 
 
@@ -532,6 +569,7 @@ def test_halo_without_the_phone_battery_the_clock_is_as_it_was(halo):
     halo.button("single")
     text = halo.screen_text()
     assert "85%" in text and "phone" not in text and "glasses" not in text
+    assert icon_pixels(halo, GLASSES_ICON, GREY) == 0    # nor an icon
     halo.assert_ok()
 
 
@@ -540,7 +578,7 @@ def test_halo_the_clock_of_a_press_in_12_hours_has_its_pm_under_it(halo):
     away_halo(halo)
     halo.button("single")
     lines = halo.screen_text().split("\n")
-    assert lines[:4] == ["1:37", "PM", "glasses 85%", "phone 72%"], lines
+    assert lines == ["1:37", "PM", "85%", "72%"], lines
     halo.screenshot("away-clock-12h")
     halo.assert_ok()
 
@@ -575,7 +613,7 @@ def test_halo_the_clock_of_a_press_is_never_cut(halo, hour, minute, twelve,
     img = halo.screenshot(f"away-clock-widest-{hour:02d}{minute:02d}"
                           f"{'-12h' if twelve else ''}")
     lines = halo.screen_text().split("\n")
-    assert lines == shown + ["glasses 85%", "phone 72%"], lines
+    assert lines == shown + ["85%", "72%"], lines
     far = max(((x - 127.5) ** 2 + (y - 127.5) ** 2) ** 0.5
               for x in range(img.width) for y in range(img.height)
               if img.getpixel((x, y)) != (0, 0, 0))
