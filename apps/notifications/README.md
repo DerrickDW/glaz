@@ -53,7 +53,7 @@ from `tick()`, again after 5 s without an answer. `NOTICES_GET`
 newest), op `2` notification `n`, all of it. The phone answers with
 `MODULE_CALL` `notifications`: `l:<from>:<total>` then `<id>|<app>:
 <title>` a line, up to 10; or `f:<id>` then its lines. Lines come cut to
-the screen. An answer to a request since replaced is dropped. Details in
+the screen: Frame's width in its font, or 11 characters on Halo. An answer to a request since replaced is dropped. Details in
 [PROTOCOL.md, Notifications](../../docs/PROTOCOL.md#notifications).
 
 The phone side is

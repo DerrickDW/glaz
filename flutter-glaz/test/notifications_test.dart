@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:glaz/frame/model.dart';
 import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/services/notifications.dart';
 import 'package:glaz/settings.dart';
@@ -48,6 +49,22 @@ void main() {
 
     await notices.onRequest(request(1, 45));
     expect(link.sent.last.$2.split('\n').length - 2, 5);
+  });
+
+  test("on Halo, cut and wrapped to its columns", () async {
+    link.name = 'Halo 3C';
+    await notices.send('Telegram', 'Danger', 'Pinch point, keep clear');
+    await notices.onRequest(request(1, 0));
+    final list = link.sent.last.$2.split('\n');
+    // '> ' goes before it on the glasses
+    expect(list[2], '61|Telegra..');
+    final id = notices.kept.first.id;
+    await notices.onRequest(request(2, id));
+    final lines = link.sent.last.$2.split('\n');
+    expect(lines.sublist(3), ['Danger', 'Pinch', 'point, keep', 'clear']);
+    for (final l in lines.skip(2)) {
+      expect(l.length, lessThanOrEqualTo(GlassesModel.haloColumns));
+    }
   });
 
   test('one, all of it', () async {

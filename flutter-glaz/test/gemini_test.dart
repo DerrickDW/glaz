@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:glaz/frame/font.dart';
+import 'package:glaz/frame/model.dart';
 import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/services/gemini.dart';
 import 'package:glaz/settings.dart';
@@ -81,6 +82,23 @@ void main() {
         p.lines.where((l) => l.kind == 'T' && l.text.isNotEmpty).length,
         greaterThan(1),
       );
+    });
+
+    test('for Halo, lines of its columns', () {
+      final room = GlassesModel.halo.line(lineWidth);
+      final p = gemtextPage('gemini://example.org/dir/', page137, room: room);
+      expect(p.room, room);
+      for (final l in p.lines) {
+        expect(l.text.length, lessThanOrEqualTo(GlassesModel.haloColumns));
+      }
+      expect(p.lines.map((l) => l.wire), contains('T|- a point'));
+      expect(homePage(defaultBookmarks, room: room).lines.map((l) => l.wire), [
+        'H|Bookmarks',
+        'L1|Gemini',
+        'L1|project',
+        'L2|Antenna',
+        'L2|aggregator',
+      ]);
     });
 
     test('the home page is the bookmarks', () {

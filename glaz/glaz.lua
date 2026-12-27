@@ -304,6 +304,7 @@ local host_api, store_settings = host.api, host.store_settings
 local LOCATION_WHY = host.LOCATION_WHY
 host.read_piece = D.read_piece   -- for glaz_files.lua; nil: whole lines
 D.pref = host.pref               -- for the part: the app's own settings
+D.pan()                          -- with them, the picture's offset
 
 -- Load the modules and build the tree. A broken module must not take the
 -- whole menu down, so each require is guarded and failures become visible
@@ -1299,6 +1300,7 @@ function app_loop()
           local text = data.app_data[SETTINGS_SET]
           data.app_data[SETTINGS_SET] = nil
           store_settings(text)
+          D.pan()   -- the picture's offset, glaz.pan_x and pan_y
         end
 
         if data.app_data[CLOCK_SET] ~= nil then

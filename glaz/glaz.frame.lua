@@ -80,6 +80,10 @@ function D.power(on)
   disp.power_save(not on)
 end
 
+-- Frame's display has no pan: the picture stays where it is. D.begin's
+-- empty function, so it costs Frame's tight heap no function of its own.
+D.pan = D.begin
+
 -- The top bar, one row at CRUMB_Y, left to right: the breadcrumb, the
 -- background icon, the Bluetooth icon, the clock and the battery level.
 -- The right-hand pieces have fixed x positions, so the breadcrumb is cut

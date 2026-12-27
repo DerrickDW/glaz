@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:glaz/frame/font.dart';
 import 'package:glaz/frame/glyphs.dart';
+import 'package:glaz/frame/model.dart';
 import 'package:glaz/frame/protocol.dart';
 import 'package:glaz/services/assistant.dart';
 import 'package:glaz/services/recordings.dart';
@@ -175,6 +176,18 @@ void main() {
       expect(tail.split('\n'), hasLength(5));
     });
 
+    test('for Halo, lines of its columns', () {
+      final log = TranslateLog(
+        room: () => GlassesModel.halo.line(TranslateLog.width),
+      );
+      const text = 'Danger: pinch point, keep clear of the rollers';
+      log.translated(log.heard(text), text, withSource: false);
+      expect(
+        [for (var i = 0; i < log.length; i++) log[i].text],
+        ['Danger:', 'pinch', 'point, keep', 'clear of', 'the rollers'],
+      );
+    });
+
     test('empty', () {
       expect(TranslateLog().window(0, 4, follow: true), 'w:1:0:0:1');
       expect(TranslateLog().counted, 'n:1:0');
@@ -295,6 +308,22 @@ void main() {
       for (final c in calls())
         if (c.startsWith('w:')) c,
     ];
+
+    test("the log is wrapped for the glasses connected", () {
+      final t = make();
+      const text = 'Встречаемся в 137 кабинете на третьем этаже';
+      t.log.info(text);
+      final frame = t.log.length;
+      link.name = 'Halo 3C';
+      t.log.info(text);
+      expect(t.log.length - frame, greaterThan(frame));
+      for (var i = frame; i < t.log.length; i++) {
+        expect(
+          t.log[i].text.length,
+          lessThanOrEqualTo(GlassesModel.haloColumns),
+        );
+      }
+    });
 
     test('the tail asked for: the empty log', () {
       final t = make();
