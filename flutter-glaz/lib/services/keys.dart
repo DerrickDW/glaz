@@ -115,7 +115,7 @@ class KeyRemote extends ChangeNotifier with WidgetsBindingObserver {
         e.key,
   ];
 
-  /// The keys work with Glaz in the background too: the user has turned
+  /// The keys work with monkey-glaz in the background too: the user has turned
   /// on its accessibility service. Android only.
   bool background = false;
 
@@ -125,7 +125,7 @@ class KeyRemote extends ChangeNotifier with WidgetsBindingObserver {
   bool keyboard = false;
 
   /// The attached keyboard reaches the glasses: the service is on, and
-  /// Glaz is on screen ([shown]) or the background service takes the keys.
+  /// monkey-glaz is on screen ([shown]) or the background service takes the keys.
   bool drives({required bool shown}) =>
       keyboard && settings.serviceOn('keys') && (shown || background);
 
@@ -168,7 +168,7 @@ class KeyRemote extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get _typingInShell => _terminal?.takesKeys ?? false;
 
-  /// Back should not close Glaz by itself: it may be Keynote's echo.
+  /// Back should not close monkey-glaz by itself: it may be Keynote's echo.
   /// Listeners hear when it changes.
   bool holdsBack = false;
 
@@ -255,7 +255,7 @@ class KeyRemote extends ChangeNotifier with WidgetsBindingObserver {
 
   /// One key from the background service: `[action, key code, scan code,
   /// time in ms, character, meta state]`, action 0 down, 1 repeat, 2 up;
-  /// the character the key types, 0 for none. No text field to mind: Glaz
+  /// the character the key types, 0 for none. No text field to mind: monkey-glaz
   /// is not on screen.
   void fromBackground(List args) {
     final [action as int, code as int, scan as int, ms as int, ...rest] = args;

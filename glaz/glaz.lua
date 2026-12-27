@@ -84,7 +84,7 @@ local MENU = {
   { label = 'Settings', 'brightness', 'notifyset', 'sleep' },
   { label = 'Info',     'bluetooth', 'uptime', 'firmware', 'about' },
 }
-local ROOT_LABEL = 'Glaz'   -- first crumb of the breadcrumb
+local ROOT_LABEL = 'Menu'   -- first crumb of the breadcrumb
 local CRUMB_SEP  = ' > '
 
 -- Host -> Frame
@@ -199,10 +199,10 @@ local NOTICE_CHARS   = DL.notice_chars  -- characters per line, what
 local NET_TIMEOUT    = 20
 
 -- Startup banner. IDLE is a blank screen, which is indistinguishable from
--- "the app is not running" -- this is the sign of life: '<glaz>' in text.
+-- "the app is not running" -- this is the sign of life: '<name>' in text.
 -- The eye is drawn by the phone, while it uploads; a sprite here took the
 -- memory the app needs (it ran out at start with line numbers kept).
-local SPLASH_TEXT     = 'glaz'
+local SPLASH_TEXT     = 'monkey-glaz'
 local SPLASH_COLOR    = 'GREEN'
 local SPLASH_BRACKETS = 'RED'
 local SPLASH_SECONDS  = 3
@@ -348,7 +348,7 @@ local function try_require(name)
 end
 
 -- The modules on the glasses, by file name. The phone uploads only those
--- switched on (Glaz > Menu); MENU lists them all, and an entry with no file
+-- switched on (phone: Menu); MENU lists them all, and an entry with no file
 -- is left out of the menu. main.lua goes up compiled, so the phone cannot
 -- edit MENU itself.
 local present = nil
@@ -626,7 +626,7 @@ local function status_text()
          link_state() .. ' ' .. tostring(recording())
 end
 
--- 'Glaz > Settings > Brightness', cut to n characters: the leading
+-- 'Menu > Settings > Brightness', cut to n characters: the leading
 -- crumbs give way to '..', since the end of the path is what matters.
 local function crumbs_text(parts, n)
   local text = table.concat(parts, CRUMB_SEP)
@@ -667,7 +667,7 @@ local function draw_top_bar(last, crumbs)
 end
 
 -- A module's error, as its screen shows it: printed too, for the phone's
--- log (Glaz > More > Log), once -- not on every tick that repeats it.
+-- log (phone: More > Log), once -- not on every tick that repeats it.
 local last_err = nil
 local function err_text(e)
   local text = 'err: ' .. tostring(e)
@@ -1378,7 +1378,7 @@ function app_loop()
           if ok and #block >= 1 then try(eval, block, host) end
         end
 
-        -- The phone's remote (Glaz > Remote). It goes through the same
+        -- The phone's remote (phone: Remote). It goes through the same
         -- paths as the wearer: taps into the tap counter, already a whole
         -- gesture, classified below as soon as no further tap could join;
         -- a tilt into remote_dir, which steps 3 and 4 take like a finished

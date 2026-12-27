@@ -13,7 +13,7 @@
 -- pref (_M.host.pref 'instrument'): a module's locals go when it stops.
 --
 -- The glasses only draw. The phone hears and finds the pitch, from its own
--- microphone or from the glasses' (the setting 'mic', Glaz > Menu > Tuner),
+-- microphone or from the glasses' (the setting 'mic', phone: Menu > Tuner),
 -- and calls remote(arg) (MODULE_CALL 'tuner'):
 --   'p<pitch> <hz>' -- a note: pitch in hundredths of a semitone, MIDI
 --                      numbering (4512: A2 and 12 cents), hz in tenths

@@ -312,7 +312,7 @@ class TunerService {
       final now = _now();
       _zeroSince ??= now;
       if (now.difference(_zeroSince!) >= muted) {
-        _report('sopen glaz on the phone');
+        _report('sopen the app on the phone');
       }
       return;
     }

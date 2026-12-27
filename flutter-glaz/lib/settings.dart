@@ -124,7 +124,7 @@ class Settings extends ChangeNotifier {
   bool get assistantSpeaks => _prefs.getBool('agent.speak') ?? true;
   set assistantSpeaks(bool on) => _set('agent.speak', on);
 
-  /// Whether the agent may see Glaz's photos and recordings, and take a
+  /// Whether the agent may see monkey-glaz's photos and recordings, and take a
   /// photo with the glasses (services/agent_files.dart).
   bool get agentFiles => _prefs.getBool('agent.files') ?? true;
   set agentFiles(bool on) => _set('agent.files', on);

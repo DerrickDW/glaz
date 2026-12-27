@@ -58,7 +58,7 @@ with `_M.host` from [glaz.lua](../../glaz/glaz.lua). The code is
   position wttr.in names the place by its numbers, so the first line is
   `here, <lat>,<lon>`. An answer of another shape is shown as one line.
 - **Errors.** Any status but 200 shows `error <status>` and the body:
-  `403 not allowed: Glaz > Menu` when the module has no Internet
+  `403 not allowed: monkey-glaz > Menu` when the module has no Internet
   permission or the phone's network service is off; `0` and the error
   when the request got no answer (the phone gives up after 15 s, the
   glasses after `NET_TIMEOUT`, 20 s). Without a phone connected nothing
@@ -73,7 +73,7 @@ with `_M.host` from [glaz.lua](../../glaz/glaz.lua). The code is
 
 ### The phone
 
-Glaz > Menu > Weather ([glasses_menu.dart](../../flutter-glaz/lib/glasses_menu.dart)):
+monkey-glaz > Menu > Weather ([glasses_menu.dart](../../flutter-glaz/lib/glasses_menu.dart)):
 
 - **Internet** access for this module: without it every fetch is a 403.
 - **Location** access, optional: with it and no city set, the weather is

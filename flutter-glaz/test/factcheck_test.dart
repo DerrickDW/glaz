@@ -331,10 +331,10 @@ void main() {
   test('what goes wrong: no agent, no recognition, agent errors', () async {
     fc = FactCheckService(link, settings, transcriber, agent: (_) => null);
     fc.onMessage([recStart, 8, 8, forFactcheck]);
-    expect(lastCall(), 'e:Set up the AI agent: Glaz > More > Services');
+    expect(lastCall(), 'e:Set up the AI agent: monkey-glaz > More > Services');
     settings.setService('agent', false); // the AI agent service off
     fc.onMessage([recStart, 8, 8, forFactcheck]);
-    expect(lastCall(), 'e:The AI agent is off: Glaz > More > Services');
+    expect(lastCall(), 'e:The AI agent is off: monkey-glaz > More > Services');
     settings.setService('agent', true);
     expect(fc.listening, isFalse);
 
@@ -346,7 +346,7 @@ void main() {
     settings.setService('agent', false);
     fc = FactCheckService(link, settings, transcriber, agent: (_) => agent);
     fc.onMessage([recStart, 8, 8, forFactcheck]);
-    expect(lastCall(), 'e:The AI agent is off: Glaz > More > Services');
+    expect(lastCall(), 'e:The AI agent is off: monkey-glaz > More > Services');
     expect(fc.listening, isFalse);
     settings.setService('agent', true);
 

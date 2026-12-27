@@ -174,13 +174,13 @@ void main() {
     tmp.deleteSync(recursive: true);
   });
 
-  test('recordings go to the shared Recordings/Glaz', () {
+  test('recordings go to the shared Recordings/monkey-glaz', () {
     expect(
       sharedDir(
-        '/storage/emulated/0/Android/data/dev.glaz/files',
-        'Recordings/Glaz',
+        '/storage/emulated/0/Android/data/dev.monkeyglaz.app/files',
+        'Recordings/monkey-glaz',
       ),
-      '/storage/emulated/0/Recordings/Glaz',
+      '/storage/emulated/0/Recordings/monkey-glaz',
     );
   });
 }

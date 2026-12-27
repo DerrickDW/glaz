@@ -11,7 +11,7 @@ class FlipperPaired {
 }
 
 /// Android's Companion Device Manager (Companion.kt): pairs the phone
-/// with a Flipper running the Glaz app, found by the glaz service, and
+/// with a Flipper running the monkey-glaz app, found by the glaz service, and
 /// keeps the association, which holds the Flipper's address. Elsewhere,
 /// and in tests, there is none: nothing is paired.
 class FlipperCompanion {

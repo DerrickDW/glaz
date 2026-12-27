@@ -149,7 +149,7 @@ function D.sleep()
   frame.sleep()
 end
 
--- '<glaz>' centred, with the brackets in a second colour. Two overlapping
+-- '<name>' centred, with the brackets in a second colour. Two overlapping
 -- draws, not three adjacent ones. The whole string goes down in the
 -- bracket colour first, so the firmware computes every advance; then the
 -- word alone is drawn over it in the text colour, offset by the width of

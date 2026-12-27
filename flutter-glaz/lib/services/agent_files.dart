@@ -27,8 +27,8 @@ abstract class AgentQueries {
   Future<QueryResult> run(GlassesCommand command);
 }
 
-/// Glaz's photos and recordings for the agent, and a photo from the
-/// glasses taken for it, if the user allows (Glaz > Menu > Assistant).
+/// monkey-glaz's photos and recordings for the agent, and a photo from the
+/// glasses taken for it, if the user allows (monkey-glaz > Menu > Assistant).
 class GlazFiles implements AgentQueries {
   GlazFiles(
     this.link,

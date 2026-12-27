@@ -81,7 +81,7 @@ right eye. Measured at 60 cm; see [docs/PROTOCOL.md](../../docs/PROTOCOL.md),
 **The phone.** [`flutter-glaz/lib/services/photos.dart`](../../flutter-glaz/lib/services/photos.dart)
 receives the chunks, marks the JPEG as turned (the sensor is mounted at 90
 degrees) and files it as `photos/<day>/<day> <time>-<ms>.jpg`; on Android
-that is the shared `Pictures/Glaz`
+that is the shared `Pictures/monkey-glaz`
 ([`photo_dir.dart`](../../flutter-glaz/lib/services/photo_dir.dart)).
 The phone's own remote can also take a photo without this app
 (`PHOTO_TAKE`, handled by `glaz.lua`).

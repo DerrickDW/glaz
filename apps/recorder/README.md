@@ -81,7 +81,7 @@ not offered: it is more than the link carries.
 [`flutter-glaz/lib/services/recordings.dart`](../../flutter-glaz/lib/services/recordings.dart)
 writes the WAV as the sound comes in and fixes its sizes at `0x06` or a
 disconnect: `recordings/<day>/<day> <time>.wav`, on Android the shared
-`Recordings/Glaz`. It shows the state the glasses report: red from
+`Recordings/monkey-glaz`. It shows the state the glasses report: red from
 `REC_START` to `0x06`. Transcripts, kept inside the WAV, and the rest are
 in [docs/PROTOCOL.md](../../docs/PROTOCOL.md), "Recorder".
 

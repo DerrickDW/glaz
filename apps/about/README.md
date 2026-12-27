@@ -1,7 +1,7 @@
 # About
 
 The app's name, version and author, on the glasses. Use it to see which
-version of glaz is on them, for example after an Upload.
+version of monkey-glaz is on them, for example after an Upload.
 
 ## Screenshots
 
@@ -13,7 +13,7 @@ Halo:
 
 ![Halo](screens/halo.png)
 
-Where it is picked, Glaz > Info > About (Frame; made by
+Where it is picked, Menu > Info > About (Frame; made by
 `test_picked_in_the_menu_under_info` in
 [test_about.py](test_about.py)):
 
@@ -27,10 +27,11 @@ returns its text once, and the app clears the screen after
 `INFO_TIMEOUT`, 5 s. It has no `tick()`, no input hooks and no
 `remote()`, so the phone cannot call it (`MODULE_CALL`).
 
-- **Opening it.** Glaz > Info > About, a tap on the blank screen when it
+- **Opening it.** Menu > Info > About, a tap on the blank screen when it
   was the last app, or the phone's `APP_OPEN` (the Menu tab). An
   argument from the phone is ignored.
-- **The text.** Three lines: `glaz`, `version <VERSION>`, `by <AUTHOR>`.
+- **The text.** Three lines: `monkey-glaz`, `version <VERSION>`, `by <AUTHOR>`,
+  the fork's author (glaz's is credited in LICENSE and NOTICE).
   The version is `VERSION` in [about.lua](about.lua), bumped by hand with
   every change to the glasses' side (see AGENTS.md, Rules); it is not read
   from git, because the glasses never see the repository.
@@ -50,8 +51,8 @@ returns its text once, and the app clears the screen after
   top bar.
 - **Halo** ([about.halo.lua](about.halo.lua)): the round screen's text
   rows hold 14, 13 and 11 characters (`D.fit` in `glaz.halo.lua`), so the
-  part's `lines()` lays them out to fit: `glaz <version>`, then the author
-  split at the last space, `by Anton` and `Vasiljev`.
+  part's `lines()` lays them out to fit: `monkey-glaz`, `v<version>`, then
+  `by` and the author's last name, `by Welch`.
 
 See [DEVICES.md](../../docs/DEVICES.md) for how a module gets its part.
 

@@ -76,9 +76,9 @@ their tunings live only in the module. The phone side is
 Without Bluetooth the module shows `no phone`, and asks again when the link
 is back.
 
-**Setting: the microphone.** Glaz > Menu > Tuner, `mic`:
+**Setting: the microphone.** monkey-glaz > Menu > Tuner, `mic`:
 
-- `phone` (the default): the phone's own. glaz must be open on the phone,
+- `phone` (the default): the phone's own. monkey-glaz must be open on the phone,
   as Android gives an app in the background silence.
 - `glasses`: the module streams the glasses' microphone, 16 bit at 8 kHz,
   as Recorder does: `REC_START` with `for` = 3, then `AUDIO` packets of

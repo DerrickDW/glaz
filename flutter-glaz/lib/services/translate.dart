@@ -345,7 +345,7 @@ abstract class PhotoReader {
 /// ML Kit's text recognition and language identification, on the phone.
 /// No Cyrillic: ML Kit reads Latin, Chinese, Devanagari, Japanese and
 /// Korean, and the script is picked by the language the photo is likely
-/// in (the speaker's, Glaz > Menu > Translate); the others read Latin too.
+/// in (the speaker's, monkey-glaz > Menu > Translate); the others read Latin too.
 class MlKitPhotoReader extends PhotoReader {
   static TextRecognitionScript _script(TrLanguage l) => switch (l.mlkit) {
     'zh' => TextRecognitionScript.chinese,

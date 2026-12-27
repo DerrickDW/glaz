@@ -2,7 +2,7 @@ import 'proto.dart';
 
 export 'proto.dart' show FlipperKey;
 
-/// The Flipper's keys, the RPC's own (proto.dart), in the order the Glaz
+/// The Flipper's keys, the RPC's own (proto.dart), in the order the monkey-glaz
 /// app numbers them, from 1 (flipper-glaz/src/link.rs). Not the RPC's
 /// order: Left and Right are the other way round there.
 const glazKeys = [

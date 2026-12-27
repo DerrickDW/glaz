@@ -484,7 +484,7 @@ def test_no_text_on_the_phone_says_where_to_pick_one(glasses):
     glasses.advance(0.2)
     text = glasses.screen_text()
     assert "no text" in text
-    assert "text: Glaz > Menu" in text
+    assert "text: on the phone" in text
     assert "%" not in status(glasses)[-1]
     glasses.screenshot("reader-no-text")
     # a tap asks again

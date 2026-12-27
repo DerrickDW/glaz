@@ -3,7 +3,7 @@
 -- Name, version and author, one per line. The version is bumped by hand
 -- here; it is not read from git, because the glasses never see the repo.
 -- A part with lines() lays them out for its screen: Halo's round one
--- would cut the author's name short on its 11-character last row
+-- would cut the name and version, and the author, short on its rows
 -- (about.halo.lua).
 -- Frame's part is empty, so not uploaded: nil here.
 local D = select(2, ...) or {}
@@ -11,9 +11,9 @@ local _M = {}
 
 _M.label = 'About'
 
-local NAME    = 'glaz'
+local NAME    = 'monkey-glaz'
 local VERSION = '0.53.0'
-local AUTHOR  = 'Anton Vasiljev'
+local AUTHOR  = 'Derrick Welch'
 
 function _M.run()
   if D.lines then return D.lines(NAME, VERSION, AUTHOR) end

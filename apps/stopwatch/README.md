@@ -36,13 +36,13 @@ Stopwatch is an `app` module that can stay in the background
 - **A double tap** goes back to the menu. A running or paused stopwatch
   stays in the background, and the play icon shows in the top bar; a
   single tap on the blank screen brings it back. One at zero is closed
-  for good. The module decides this in `background()`, which glaz asks
+  for good. The module decides this in `background()`, which monkey-glaz asks
   each time it leaves the screen.
 - **The time** comes from `frame.time.utc()`: the moment it started and
   the seconds banked by earlier runs, not a count of ticks. So it stays
-  exact however rarely it is ticked; in the background glaz ticks it only
+  exact however rarely it is ticked; in the background monkey-glaz ticks it only
   once a second (`BG_TICK_PERIOD`).
-- **Timeout.** On screen, glaz closes it after `APP_TIMEOUT` (60 s)
+- **Timeout.** On screen, monkey-glaz closes it after `APP_TIMEOUT` (60 s)
   without a tap; a running or paused stopwatch goes to the background
   then, as with a double tap. Only one module runs in the background at a
   time: another app that goes to the background takes its place and stops

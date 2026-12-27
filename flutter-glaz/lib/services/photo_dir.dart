@@ -9,7 +9,7 @@ import 'recordings.dart';
 
 /// Where photos are kept.
 ///
-/// On Android: the shared Pictures/Glaz, not the app's own storage. Android
+/// On Android: the shared Pictures/monkey-glaz, not the app's own storage. Android
 /// deletes an app's own folders when it is uninstalled; shared media stays,
 /// and shows in the phone's gallery too. Since Android 11 an app may write
 /// there with no permission, and reads back what it wrote. Photos left by an
@@ -19,14 +19,19 @@ import 'recordings.dart';
 /// Elsewhere: the app's documents folder. So it is on Android too where
 /// the shared folder cannot be written, and what lands there moves to the
 /// shared one as soon as it can ([adoptInto]).
-Future<Directory> photoRoot() => _mediaRoot('Pictures/Glaz', 'photos', 'jpg');
+Future<Directory> photoRoot() =>
+    _mediaRoot('Pictures/monkey-glaz', 'photos', 'jpg');
 
-/// Where Recorder's recordings are kept: the shared Recordings/Glaz, the
+/// Where Recorder's recordings are kept: the shared Recordings/monkey-glaz, the
 /// same way as [photoRoot]. Shown in the phone's own recorder and music
 /// apps too. Their transcripts are inside them (recordings.dart,
 /// wavComment): Recordings/ takes no text files.
-Future<Directory> recordingRoot() =>
-    _mediaRoot('Recordings/Glaz', 'recordings', 'wav', before: foldTranscripts);
+Future<Directory> recordingRoot() => _mediaRoot(
+  'Recordings/monkey-glaz',
+  'recordings',
+  'wav',
+  before: foldTranscripts,
+);
 
 /// The app's own folder for transcripts a recording cannot hold
 /// (RecordingStore.notes).
@@ -110,13 +115,13 @@ Future<bool> _writable(Directory dir, String ext) async {
   }
 }
 
-/// The shared Pictures/Glaz of the storage volume holding [appExternal],
+/// The shared Pictures/monkey-glaz of the storage volume holding [appExternal],
 /// the app's own external folder:
 /// `/storage/emulated/0/Android/data/<id>/files` becomes
-/// `/storage/emulated/0/Pictures/Glaz`. Null for any other shape.
+/// `/storage/emulated/0/Pictures/monkey-glaz`. Null for any other shape.
 @visibleForTesting
 String? sharedPictures(String appExternal) =>
-    sharedDir(appExternal, 'Pictures/Glaz');
+    sharedDir(appExternal, 'Pictures/monkey-glaz');
 
 /// [sub] of the storage volume holding [appExternal]; null for any other
 /// shape.

@@ -179,9 +179,9 @@ def test_a_malformed_note_counts_as_nothing_heard(glasses):
 
 def test_the_phone_says_why_it_hears_nothing(glasses):
     tuning(glasses)
-    glasses.call("tuner", "sopen glaz on the phone")
-    assert "open glaz on the phone" in glasses.screen_text()
-    assert colour_of(glasses, "open glaz on the phone") == "YELLOW"
+    glasses.call("tuner", "sopen the app on the phone")
+    assert "open the app on the phone" in glasses.screen_text()
+    assert colour_of(glasses, "open the app on the phone") == "YELLOW"
     glasses.screenshot("tuner-status")
     glasses.call("tuner", "s")                   # listening again
     assert "play a string" in glasses.screen_text()

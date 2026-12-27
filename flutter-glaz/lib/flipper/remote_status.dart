@@ -6,7 +6,7 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import '../services/glaz_log.dart';
 import 'companion.dart';
 
-/// What the Flipper's Glaz app (flipper-glaz/) shows of the glasses.
+/// What the Flipper's monkey-glaz app (flipper-glaz/) shows of the glasses.
 /// Null: not known; no [name], no glasses connected.
 class GlassesStatus {
   const GlassesStatus({
@@ -65,11 +65,11 @@ String flipperLabel(String? name, String platformName, String address) =>
     ? platformName
     : address;
 
-/// A way to the Flipper's Glaz app: the status goes to it, its key
+/// A way to the Flipper's monkey-glaz app: the status goes to it, its key
 /// presses come back. The service is written against this, so tests give
 /// it a Flipper of their own.
 abstract class FlipperStatusPort {
-  /// Connects to a Flipper with the Glaz app open; false when there is
+  /// Connects to a Flipper with the monkey-glaz app open; false when there is
   /// none.
   Future<bool> open();
   Future<void> close();
@@ -86,11 +86,11 @@ abstract class FlipperStatusPort {
   Stream<void> get lost;
 }
 
-/// The glaz GATT service of the Flipper's Glaz app (flipper-glaz/src/
-/// link.rs), advertised under the name 'Glaz'. On Android the Flipper is
+/// The glaz GATT service of the Flipper's monkey-glaz app (flipper-glaz/src/
+/// link.rs), advertised under the name 'MGlaz'. On Android the Flipper is
 /// paired through the Companion Device Manager ([FlipperCompanion]) and
 /// found by the address it keeps; elsewhere it is looked for by the
-/// service while Glaz runs, and the system pairs on the first write.
+/// service while monkey-glaz runs, and the system pairs on the first write.
 class FlipperStatusBle implements FlipperStatusPort {
   FlipperStatusBle({FlipperCompanion? companion})
     : companion = companion ?? FlipperCompanion();
@@ -182,14 +182,14 @@ class FlipperStatusBle implements FlipperStatusPort {
     try {
       await d.connect(timeout: const Duration(seconds: 10));
     } catch (_) {
-      return false; // not in range, or not in the Glaz app
+      return false; // not in range, or not in the monkey-glaz app
     }
     try {
       if (Platform.isAndroid) await d.requestMtu(mtu);
       var glaz = _find(await d.discoverServices());
       if (glaz == null && Platform.isAndroid) {
         // Android keeps a paired device's services, as they were the
-        // first time: from Remote, or an older Glaz app. Ask afresh.
+        // first time: from Remote, or an older monkey-glaz app. Ask afresh.
         await d.clearGattCache();
         glaz = _find(await d.discoverServices());
       }
@@ -197,7 +197,7 @@ class FlipperStatusBle implements FlipperStatusPort {
           .where((c) => c.uuid == status)
           .firstOrNull;
       if (glaz == null || char == null) {
-        glazLog(LogKind.link, 'Flipper remote: $label has no Glaz');
+        glazLog(LogKind.link, 'Flipper remote: $label has no monkey-glaz');
         await d.disconnect();
         return false;
       }

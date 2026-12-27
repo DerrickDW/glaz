@@ -141,7 +141,7 @@ class TermService extends ChangeNotifier {
     _shown = null;
     _inFlight = null;
     if (!settings.serviceOn('term')) {
-      _status('Terminal is off in glaz');
+      _status('Terminal is off in monkey-glaz');
       return;
     }
     final host = hosts.selected;

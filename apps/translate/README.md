@@ -94,7 +94,7 @@ The phone ([translate.dart](../../flutter-glaz/lib/services/translate.dart))
 recognises speech and translates with ML Kit on the phone; the models
 download when first needed, then nothing goes to the Internet.
 
-**Settings** (Glaz > Menu > Translate, on the phone): `from` the
+**Settings** (monkey-glaz > Menu > Translate, on the phone): `from` the
 speaker's language (default `en`), `to` the wearer's (`ru`), `bits` 8 or
 16 (`16`), `source` the original text shown (`off`). Translate is also
 a service of its own on the phone, on by default.

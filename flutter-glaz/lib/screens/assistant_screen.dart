@@ -53,7 +53,7 @@ class _AssistantSettingsState extends State<AssistantSettings> {
                 ),
                 title: const Text('Photos and recordings'),
                 subtitle: const Text(
-                  "The agent may see Glaz's photos, read the recordings' "
+                  "The agent may see monkey-glaz's photos, read the recordings' "
                   'transcripts and take a photo with the glasses.',
                 ),
                 value: _settings.agentFiles,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run Lua on the glasses through the phone, without taking the link from it.
 
-The Glaz app's Lua console (More > Lua console) runs Lua inside the app on
+The monkey-glaz app's Lua console (More > Lua console) runs Lua inside the app on
 the glasses. With "Open to a computer" on, it also listens on the phone's
 own 127.0.0.1:8137; this forwards that port over adb and talks to it.
 

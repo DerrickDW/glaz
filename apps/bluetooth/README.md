@@ -66,7 +66,7 @@ back to the Info menu, three taps put the glasses to sleep
 stops it: it never runs in the background.
 
 **The phone.** Nothing is asked of it, and it has no `remote()`. The
-phone's own view of the link is Glaz > Connection details and the log
+phone's own view of the link is monkey-glaz > Connection details and the log
 (More > Log, kind `link`).
 
 ### Frame and Halo

@@ -1,5 +1,5 @@
 name: glaz
-description: "Companion app for glaz, the Frame smart-glasses app"
+description: "Companion app for monkey-glaz, the Halo and Frame smart-glasses app"
 publish_to: 'none'
 
 # Shown in the About tab too: keep lib/screens/about_screen.dart in step

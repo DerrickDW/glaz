@@ -49,7 +49,8 @@ part after starts at its right. Their widths come from the firmware
 font's table, kept in the module as strings (ASCII, Latin-1, Cyrillic).
 Under the rules: the speed, `paused` or `the end` in yellow, and how far
 through in percent. Instead of a word: `loading`, `no text` with
-`text: Glaz > Menu`, or `no phone` with `tap to retry` (a tap asks again).
+`text: on the phone` (monkey-glaz > Menu > Reader), or `no phone` with
+`tap to retry` (a tap asks again).
 
 **Timing.** The module is ticked every 0.02 s (`_M.period`). A word stays
 `60 / wpm` seconds: twice that at the end of a sentence, 1.5 times after a

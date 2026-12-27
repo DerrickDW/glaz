@@ -40,7 +40,7 @@ def test_frame_has_every_module_and_halo_only_its_own(tmp_path):
 def test_starts_without_errors(glasses):
     glasses.advance(1)
     glasses.assert_ok()
-    assert "glaz" in glasses.screen_text()       # <glaz>, the splash
+    assert "monkey-glaz" in glasses.screen_text()   # the splash
     assert glasses.lit() > 0
     glasses.screenshot("splash")
 
@@ -120,12 +120,12 @@ def test_a_tap_goes_into_a_submenu_and_a_double_tap_back(glasses):
     glasses.clear_sent()
     glasses.tap(1)
     text = glasses.screen_text()
-    assert "Glaz > Sensors" in text and "Battery" in text
+    assert "Menu > Sensors" in text and "Battery" in text
     assert glasses.sent(MENU_LEVEL)
     glasses.screenshot("menu-sensors")
     glasses.tap(2)
     assert "> Sensors" in glasses.screen_text()
-    assert "Glaz > Sensors" not in glasses.screen_text()
+    assert "Menu > Sensors" not in glasses.screen_text()
     glasses.assert_ok()
 
 
@@ -199,7 +199,7 @@ def pixels(g, rgb, outside=0):
 
 def test_halo_draws_the_cursor_on_a_bar_in_the_accent(tmp_path):
     g = halo_menu(tmp_path)
-    assert color_of(g, "Glaz") == 0x31A2F2       # the breadcrumb: SKYBLUE
+    assert color_of(g, "Menu") == 0x31A2F2       # the breadcrumb: SKYBLUE
     assert color_of(g, "> Apps >") == 0xFFFFFF   # WHITE, on the bar
     assert pixels(g, halved(SKYBLUE)) > 1500     # the bar, half as bright
     assert pixels(g, SKYBLUE, outside=119) == 0  # no ring unless asked
@@ -214,7 +214,7 @@ def test_halo_draws_the_cursor_on_a_bar_in_the_accent(tmp_path):
 def test_halo_takes_the_accent_and_the_ring_from_the_phone(tmp_path):
     g = halo_menu(tmp_path, settings={"glaz.accent": "PINK",
                                       "glaz.ring": "on"})
-    assert color_of(g, "Glaz") == 0xE06F8B
+    assert color_of(g, "Menu") == 0xE06F8B
     assert pixels(g, halved(PINK)) > 1500
     assert pixels(g, halved(SKYBLUE)) == 0
     assert pixels(g, PINK, outside=119) > 500    # the ring at the edge
@@ -222,7 +222,7 @@ def test_halo_takes_the_accent_and_the_ring_from_the_phone(tmp_path):
     g.settings({"glaz.accent": "SKYBLUE", "glaz.ring": "off"})
     g.tilt(1)                                    # the next screen has them
     assert pixels(g, PINK) == 0
-    assert color_of(g, "Glaz") == 0x31A2F2
+    assert color_of(g, "Menu") == 0x31A2F2
     g.assert_ok()
     g.stop()
 
@@ -231,7 +231,7 @@ def test_halo_takes_the_accent_and_the_ring_from_the_phone(tmp_path):
 def test_halo_falls_back_to_sky_blue_for_an_accent_it_cannot_draw(
         tmp_path, accent):
     g = halo_menu(tmp_path, settings={"glaz.accent": accent})
-    assert color_of(g, "Glaz") == 0x31A2F2
+    assert color_of(g, "Menu") == 0x31A2F2
     assert pixels(g, halved(SKYBLUE)) > 1500
     g.assert_ok()
     g.stop()
@@ -257,7 +257,7 @@ def test_frame_keeps_its_colours(frame):
     frame.advance(4)
     frame.tap(2)
     colors = {t.text: t.color for t in frame.texts()}
-    assert colors["Glaz"] == "SKYBLUE"
+    assert colors["Menu"] == "SKYBLUE"
     assert colors["> Apps >"] == "WHITE"
     frame.assert_ok()
 
@@ -323,7 +323,7 @@ def test_frame_wakes_from_a_triple_tap_to_the_last_app(frame):
     assert frame.until("Frame app is running", since=2)
     frame.advance(1)
     text = frame.screen_text()
-    assert "<glaz>" not in text                  # no banner after a wake
+    assert "monkey-glaz" not in text             # no banner after a wake
     assert "Stopwatch" in text                   # where it was
     frame.assert_ok()
 

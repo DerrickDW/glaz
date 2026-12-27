@@ -471,7 +471,7 @@ const glassesMenu = <MenuSection>[
           optionLabels: ["The phone's", "The glasses'"],
           help:
               "The phone's hears better and costs the glasses nothing; it "
-              'needs glaz open on the phone. The glasses send their sound '
+              'needs monkey-glaz open on the phone. The glasses send their sound '
               'over Bluetooth.',
         ),
       ],
@@ -532,13 +532,20 @@ const glassesMenu = <MenuSection>[
           'balalaika, under the pentatonic it grows from. Tilt to move up '
           'the neck; a remote\'s Up and Down, or a tap, pick the scale.',
       settings: [
-        ModuleSetting.choice(
-          'key',
-          'Key',
+        ModuleSetting.choice('key', 'Key', 'A', [
+          'C',
+          'C#',
+          'D',
+          'Eb',
+          'E',
+          'F',
+          'F#',
+          'G',
+          'Ab',
           'A',
-          ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'],
-          help: 'The root, drawn red.',
-        ),
+          'Bb',
+          'B',
+        ], help: 'The root, drawn red.'),
         ModuleSetting.choice(
           'view',
           'View',
