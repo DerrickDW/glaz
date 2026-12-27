@@ -132,26 +132,26 @@ it; `FIRMWARE_FEATURE=glaz/<topic>` adds a feature branch's build, after
 `firmware glaz/<topic>`), then `flutter build apk --debug`. The result is
 `flutter-glaz/build/app/outputs/flutter-apk/app-debug.apk` (about 170 MB).
 Gradle alone takes about 4 minutes, so give the command a 10-minute
-timeout. `apksigner verify --print-certs` (from
-`$ANDROID_HOME/build-tools/*/`, inside the shell) shows which key signed
-it.
+timeout. Check that the build used the fork's key and not the debug key:
+`apksigner verify --print-certs` (from `$ANDROID_HOME/build-tools/*/`,
+inside the shell) shows `CN=Derrick Welch`, not upstream's
+`CN=glaz, O=glaz`.
 
-**The signing key.** The `*.secret` files in `flutter-glaz/android/`
-(`glaz.jks`, `key.properties`, kept by
-[git-secret](https://sobolevn.me/git-secret/)) are upstream glaz's key,
-encrypted for upstream's GPG keys only: they do not decrypt here, and
-`reveal-key` says "no GPG key for it here; builds use the debug key".
-So until the fork has a keystore of its own, every build is signed with
-the machine's own debug key, and a build from another machine (or CI)
-needs the installed app uninstalled first. To give the fork its own key:
-make a keystore (`keytool -genkey`), write `key.properties` next to it
-(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), replace the
-git-secret files with ones for your GPG key (`git secret tell`, `git
-secret hide`), and set the CI secrets `ANDROID_KEYSTORE` (base64 of the
-keystore) and `ANDROID_KEY_PROPERTIES` (.github/workflows/release.yml).
-The app's devenv decrypts them (`reveal-key`) on entering the shell and
-before `apk`, when they are missing or older than their `.secret`, for
-those whose GPG key was added.
+**The signing key.** The phone app is signed with one key everywhere, so
+any build installs over any other: the fork's own keystore,
+`flutter-glaz/android/glaz.jks` (alias `upload`, `CN=Derrick Welch`), and
+its `key.properties`, kept encrypted by
+[git-secret](https://sobolevn.me/git-secret/) as `*.secret`. They are
+encrypted to Derrick's GPG key only (`git secret whoknows`), so only he
+can decrypt them; upstream glaz's key is gone. The app's devenv decrypts
+them (`reveal-key`) on entering the shell and before `apk`, when they are
+missing or older than their `.secret`, for those whose GPG key was added
+(`git secret tell`). Anywhere else `reveal-key` says "no GPG key for it
+here; builds use the debug key": such a build is signed with the
+machine's own debug key and will not install over a release. After
+changing the key: `git secret hide`, and update the CI secrets
+`ANDROID_KEYSTORE` (base64 of the keystore) and `ANDROID_KEY_PROPERTIES`
+(.github/workflows/release.yml).
 
 Without devenv, the host tools alone still work from a plain venv:
 

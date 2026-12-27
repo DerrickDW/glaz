@@ -120,8 +120,9 @@ apk                 # build the phone app (build/app/outputs/flutter-apk/)
 linux-app           # or build it as a Linux desktop app
 ```
 
-Without a signing key of its own, a build is signed with the machine's
-debug key (see [AGENTS.md](AGENTS.md), "Building the phone app").
+The fork's signing key decrypts only for Derrick, so his builds install
+over each other; anyone else's build is signed with their machine's debug key
+(see [AGENTS.md](AGENTS.md), "Building the phone app").
 
 The Linux desktop app is also a Nix flake:
 `nix run github:DerrickDW/glaz`.
