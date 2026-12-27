@@ -12,6 +12,7 @@ import 'package:glaz/screens/menu_screen.dart';
 import 'package:glaz/services/agent.dart';
 import 'package:glaz/services/module_settings.dart';
 import 'package:glaz/services/services.dart';
+import 'package:glaz/settings.dart';
 
 /// A phone's window: the tabs at the bottom, not in the wide rail.
 void phone(WidgetTester tester) {
@@ -374,6 +375,36 @@ void main() {
     await tester.tap(centre);
     await tester.pump();
     expect((settings.panX, settings.panY), (0, 0));
+    await tester.pump(SettingsSync.debounce); // the glasses' sync waits
+  });
+
+  testWidgets('the clock: as the phone, until 12 or 24 h is picked', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final phone24 = Settings.phone24Hour;
+    Settings.phone24Hour = () => true;
+    addTearDown(() => Settings.phone24Hour = phone24);
+    final settings = Services.instance.settings;
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AppSettingsScreen())),
+    );
+    expect(find.text('Clock on the glasses'), findsOneWidget);
+    expect(find.text('Phone\'s (24 h)'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Phone\'s (24 h)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Phone\'s (24 h)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12 h').last);
+    await tester.pumpAndSettle();
+    expect(settings.clockFormat, '12');
+    expect(settings.twelveHour, isTrue);
+    expect(find.text('12 h'), findsOneWidget);
+
+    settings.clockFormat = 'auto';
     await tester.pump(SettingsSync.debounce); // the glasses' sync waits
   });
 }

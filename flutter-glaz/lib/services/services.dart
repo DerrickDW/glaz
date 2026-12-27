@@ -12,6 +12,7 @@ import 'agent_history.dart';
 import 'app_check.dart';
 import 'app_stream.dart';
 import 'assistant.dart';
+import 'clock_format.dart';
 import 'factcheck.dart';
 import 'flipper.dart';
 import 'flipper_remote.dart';
@@ -194,6 +195,7 @@ class Services {
     LuaBridge(s, services.lua);
     SettingsSync(link, s);
     await PhoneBattery(link, s).attach();
+    ClockFormatSync(link, s);
     services.keys.attach();
     services.flipper.attach();
     services.flipperRemote.attach();

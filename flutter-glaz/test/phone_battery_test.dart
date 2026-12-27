@@ -38,6 +38,17 @@ void main() {
     expect(clockPayload(now, phoneBattery: 140)[6], 100);
   });
 
+  test('a 12-hour clock adds the flags, the battery 255 when not known', () {
+    final plain = clockPayload(now);
+    final twelve = clockPayload(now, phoneBattery: 37, twelveHour: true);
+    expect(twelve.length, 8);
+    expect(twelve.sublist(0, 7), clockPayload(now, phoneBattery: 37));
+    expect(twelve[7], clockTwelveHour);
+    final unknown = clockPayload(now, twelveHour: true);
+    expect(unknown.sublist(0, 6), plain);
+    expect(unknown.sublist(6), [255, clockTwelveHour]);
+  });
+
   group('a new percent', () {
     late Settings settings;
     late SentLink link;

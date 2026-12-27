@@ -65,6 +65,29 @@ class Settings extends ChangeNotifier {
   int get panY => _prefs.getInt('display.y') ?? 0;
   set panY(int px) => _set('display.y', px.clamp(-maxPan, maxPan));
 
+  /// The glasses' clock: '12' or '24' hours, or 'auto', the phone's own
+  /// (its 24-hour setting). It goes with the time (CLOCK_SET's flags,
+  /// services/clock_format.dart).
+  static const clockFormats = ['auto', '12', '24'];
+  String get clockFormat {
+    final f = _prefs.getString('clock.format');
+    return clockFormats.contains(f) ? f! : 'auto';
+  }
+
+  set clockFormat(String f) => _set('clock.format', f);
+
+  /// Whether the glasses show a 12-hour clock: as picked, or as the phone.
+  bool get twelveHour => switch (clockFormat) {
+    '12' => true,
+    '24' => false,
+    _ => !phone24Hour(),
+  };
+
+  /// The phone's own 24-hour setting, read each time it is asked; a test
+  /// puts its own.
+  static bool Function() phone24Hour = () =>
+      PlatformDispatcher.instance.alwaysUse24HourFormat;
+
   /// The bottom bar's tabs, in the user's order (by id); null until they
   /// rearrange it.
   List<String>? get tabOrder => _prefs.getStringList('tabs');

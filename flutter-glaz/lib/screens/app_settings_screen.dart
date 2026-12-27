@@ -123,6 +123,41 @@ class AppSettingsScreen extends StatelessWidget {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
+            child: Text('Clock', style: text.titleMedium),
+          ),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              title: const Text('Clock on the glasses'),
+              subtitle: const Text(
+                'The top bar, Halo\'s clock of a press, and the times in '
+                'notifications and Translate. 12 h shows 9:05, and PM '
+                'under the time on Halo\'s press.',
+              ),
+              trailing: DropdownButton<String>(
+                value: settings.clockFormat,
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final f in Settings.clockFormats)
+                    DropdownMenuItem(
+                      value: f,
+                      child: Text(switch (f) {
+                        '12' => '12 h',
+                        '24' => '24 h',
+                        _ =>
+                          'Phone\'s '
+                              '(${Settings.phone24Hour() ? 24 : 12} h)',
+                      }),
+                    ),
+                ],
+                onChanged: (f) {
+                  if (f != null) settings.clockFormat = f;
+                },
+              ),
+            ),
+          ),
         ],
       ),
     );

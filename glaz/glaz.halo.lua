@@ -165,18 +165,20 @@ local BATTERY_MID = 40
 
 -- bar: as in glaz.frame.lua's D.top_bar. The clock and the level are one
 -- line, centred, each in its colour: the font is as wide as it is high,
--- so where the level starts is a count of characters.
+-- so where the level starts is a count of characters. A 12-hour clock
+-- goes without its AM or PM here, as on a phone's status bar.
 function D.top_bar(bar)
+  local clock = string.match(bar.clock, '%S+')
   if bar.level then
     local level = bar.level .. '%'
-    local x = CX - ((#bar.clock + 2 + #level) * SMALL) // 2 + 1
+    local x = CX - ((#clock + 2 + #level) * SMALL) // 2 + 1
     disp.set_font(0, SMALL, 1)
-    disp.text(bar.clock, x, STATUS_Y, RGB.GREY)
-    disp.text(level, x + (#bar.clock + 2) * SMALL, STATUS_Y,
+    disp.text(clock, x, STATUS_Y, RGB.GREY)
+    disp.text(level, x + (#clock + 2) * SMALL, STATUS_Y,
               bar.low and RGB.RED or bar.level <= BATTERY_MID and RGB.YELLOW
               or RGB.LIGHTGREEN)
   else
-    D.text(bar.clock, 0, STATUS_Y, 'GREY', SMALL)
+    D.text(clock, 0, STATUS_Y, 'GREY', SMALL)
   end
   D.text(bar.path(D.fit(CRUMB_Y, SMALL)), 0, CRUMB_Y, accent(), SMALL)
   if bar.icon then icon(ICON_X, bar.icon) end
@@ -256,15 +258,24 @@ function D.taps(_, gesture)
   wire_input()
 end
 
--- With the phone's battery (bar.phone, sent with the time) each level is
--- named, the glasses' first.
+-- With the phone's battery (bar.phone, sent with the time; 255 when the
+-- phone does not know it) each level is named, the glasses' first. A
+-- 12-hour clock ('9:05 PM') has its AM or PM on a row under the time:
+-- beside it, '12:05 PM' would not fit the circle.
 local function draw_glance(bar)
   disp.clear()
   shown, away = true, false
   local phone = bar.phone
-  local y = CY - (GLANCE_SIZE + 12 + SIZE + (phone and SIZE + 8 or 0)) // 2
-  D.text(bar.clock, 0, y, 'WHITE', GLANCE_SIZE)
+  if phone and phone > 100 then phone = nil end
+  local time, half = string.match(bar.clock, '^(%S+) ?(%a*)')
+  local y = CY - (GLANCE_SIZE + 12 + SIZE + (half ~= '' and SIZE + 4 or 0)
+                  + (phone and SIZE + 8 or 0)) // 2
+  D.text(time, 0, y, 'WHITE', GLANCE_SIZE)
   y = y + GLANCE_SIZE + 12
+  if half ~= '' then
+    D.text(half, 0, y - 8, 'WHITE')
+    y = y + SIZE + 4
+  end
   if bar.level then
     D.text((phone and 'glasses ' or '') .. bar.level .. '%', 0, y,
            bar.low and 'RED' or 'GREY')

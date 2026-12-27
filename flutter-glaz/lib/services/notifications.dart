@@ -11,6 +11,7 @@ import '../frame/glyphs.dart';
 import '../frame/link.dart';
 import '../frame/protocol.dart';
 import '../settings.dart';
+import 'clock_format.dart';
 
 /// One notification kept for the glasses' list.
 class Notice {
@@ -173,9 +174,7 @@ class NotificationService extends ChangeNotifier {
     final i = _kept.indexWhere((n) => n.id == id);
     if (i < 0) return '$out\n(gone)';
     final n = _kept[i];
-    final at =
-        '${n.at.hour.toString().padLeft(2, '0')}:'
-        '${n.at.minute.toString().padLeft(2, '0')}';
+    final at = timeOfDay(n.at, twelveHour: settings.twelveHour);
     final room = line;
     final lines = [
       room.cut('$at  ${n.app}'),

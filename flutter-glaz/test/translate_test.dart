@@ -273,7 +273,7 @@ void main() {
     final clock = DateTime(2026, 10, 23, 13, 7);
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({'clock.format': '24'});
       settings = await Settings.load();
       link = SentLink();
       transcriber = FakeTranscriber();
@@ -356,6 +356,20 @@ void main() {
         t.onMessage([audioEnd]);
         async.flushMicrotasks();
         expect(t.listening, isFalse);
+      });
+    });
+
+    test('the time in the log is the glasses\' clock\'s, 12 h too', () {
+      fakeAsync((async) {
+        settings.clockFormat = '12';
+        settings.setConfig('translate', 'from', 'de');
+        final t = make();
+        t.onMessage(req(2, 0, 0, 4));
+        t.onMessage([recStart, 16, 8, forTranslate]);
+        async.flushMicrotasks();
+        expect(pushes().last, 'w:1:0:1:1\nI|de > ru 1:07 PM');
+        t.onMessage([audioEnd]);
+        async.flushMicrotasks();
       });
     });
 

@@ -245,8 +245,12 @@ What has a Halo part (docs/DEVICES.md):
   battery with the time (`CLOCK_SET`'s seventh byte, docs/PROTOCOL.md),
   again whenever the percent changes (`PhoneBattery.kt`,
   `services/phone_battery.dart`); from a phone that does not, or with the
-  Clock service off, the glasses' level alone, unnamed. Frame keeps the
-  byte and shows nothing of it. The screen is dark two ways, and the
+  Clock service off, the glasses' level alone, unnamed (a 12-hour clock
+  sends 255 there for a battery not known). Frame keeps the byte and
+  shows nothing of it. With a 12-hour clock (the phone's More >
+  Settings > Clock; `CLOCK_SET`'s flags, docs/PROTOCOL.md) the time is
+  `1:37` and its `PM` on a row under it: `12:37 PM` in one line would not
+  fit the circle at that size. The top bar shows `1:37` alone. The screen is dark two ways, and the
   press does the same in both:
   - *Away*: the menu or a module timed out (docs/PROTOCOL.md, "Activity")
     and the screen went blank, the phone still connected and the app
