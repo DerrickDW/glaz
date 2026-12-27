@@ -556,6 +556,33 @@ def test_halo_a_12_hour_clock_turns_at_noon_and_midnight(halo, hour, shown):
     halo.assert_ok()
 
 
+# The widest the clock of a press gets: five digits, under them its AM or
+# PM and both batteries, which push the time up where the circle is
+# narrower. Every pixel stays MARGIN inside the circle the text is cut to
+# (R in glaz.halo.lua), so the time is never cut, nor at the panel's edge.
+R, MARGIN = 118, 12
+
+
+@pytest.mark.parametrize("hour, minute, twelve, shown", [
+    (12, 59, True, ["12:59", "PM"]), (11, 3, True, ["11:03", "AM"]),
+    (23, 59, False, ["23:59"]), (0, 0, False, ["00:00"])])
+def test_halo_the_clock_of_a_press_is_never_cut(halo, hour, minute, twelve,
+                                               shown):
+    halo.set_clock(unix=NOW - (11 * 60 + 37) * 60 + (hour * 60 + minute) * 60,
+                   zone_minutes=0, phone=72, twelve=twelve)
+    away_halo(halo)
+    halo.button("single")
+    img = halo.screenshot(f"away-clock-widest-{hour:02d}{minute:02d}"
+                          f"{'-12h' if twelve else ''}")
+    lines = halo.screen_text().split("\n")
+    assert lines == shown + ["glasses 85%", "phone 72%"], lines
+    far = max(((x - 127.5) ** 2 + (y - 127.5) ** 2) ** 0.5
+              for x in range(img.width) for y in range(img.height)
+              if img.getpixel((x, y)) != (0, 0, 0))
+    assert far <= R - MARGIN, far
+    halo.assert_ok()
+
+
 def test_halo_12_hours_without_the_phone_battery_names_no_phone(halo):
     halo.set_clock(twelve=True)                   # its byte: 255, not known
     away_halo(halo)
