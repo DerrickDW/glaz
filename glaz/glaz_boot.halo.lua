@@ -17,9 +17,25 @@ local D = {
   BREAK = 'interrupted',
 }
 
+-- Sources held in memory, by file name, ahead of the files: the apps the
+-- phone streams (docs/HALO.md, "Thin client"), whose file here is only a
+-- stub. glaz_stream holds one's while it runs and lets them go when it
+-- stops: glaz_hold(file, text), nil text letting go of the file. The app
+-- started again lets go of them all, so none outlives the app that held
+-- it. Halo's only, and here, not in glaz_boot.lua or glaz.lua: Frame has
+-- no memory to spare for it.
+local held = {}
+
+function glaz_hold(file, text)
+  held[file] = text
+end
+
 -- The file compiled, not run: nil when there is no such file, nil and the
--- error when it does not compile.
+-- error when it does not compile. A source held in memory comes first.
 function D.load(file)
+  if file == 'glaz_app.lua' then held = {} end
+  local text = held[file]
+  if text then return load(text, '=' .. file, 't') end
   local ok, f = pcall(open, file, 'read')
   if not ok or not f then return nil end
   local parts = {}

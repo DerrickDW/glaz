@@ -44,6 +44,10 @@ const recDrop = 0x10;
 const luaResult = 0x09;
 const textGet = 0x0A;
 
+/// [0x33, piece (2), name...]: Halo wants that piece of an app the phone
+/// streams; answered with a MODULE_CALL (docs/PROTOCOL.md, "Streamed apps")
+const appFetch = 0x33;
+
 /// apps/gemini/gemini.lua: [op, page, n (2), top (2)] -- op 1 opens link n,
 /// op 2 asks for lines from n
 const geminiGet = 0x0D;
@@ -122,6 +126,7 @@ const codeNames = {
   handsOff: 'HANDS_OFF',
   appOpen: 'APP_OPEN',
   luaEval: 'LUA_EVAL',
+  appFetch: 'APP_FETCH',
   menuSelect: 'MENU_SELECT',
   menuCursor: 'MENU_CURSOR',
   menuOpen: 'MENU_OPEN',

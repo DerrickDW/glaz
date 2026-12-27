@@ -108,7 +108,18 @@ class AppCheck extends ChangeNotifier {
   /// Glasses tab does; then looks again.
   Future<void> upload() async {
     final model = link.model;
-    final files = await luaFiles(rootBundle, settings.installed, model: model);
+    final streamed = await uploadStreamed(
+      rootBundle,
+      model,
+      settings.installed,
+      settings.keepOnGlasses,
+    );
+    final files = await luaFiles(
+      rootBundle,
+      settings.installed,
+      model: model,
+      streamed: streamed,
+    );
     final parts = await GlassesParts.load(rootBundle);
     final sent = parts.sentTo(model, settings.installed);
     // Halo: refuse before the task starts so the dialog/snackbar can show
@@ -118,7 +129,7 @@ class AppCheck extends ChangeNotifier {
       needBytecode(files, model);
       link.taskDone =
           'Upload: ${await uploadApp(device, files, report, model: model)}';
-      // what the assistant may open (assistant.dart)
+      // what the assistant may open (assistant.dart): streamed ones too
       settings.setUploaded(model.name, sent);
     });
   }
