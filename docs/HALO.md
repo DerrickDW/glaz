@@ -201,8 +201,10 @@ What has a Halo part (docs/DEVICES.md):
   Every screen starts from `clear()`, since Halo keeps what was drawn.
   Taps come whole from Halo's firmware, `'single'`, `'double'` or
   `'triple'`, and go to the same gestures as Frame's counted ones. The
-  temple button matches them: single / double / long → 1 / 2 / 3 taps
-  (long opens the menu). Sleep is `standby()`, which keeps Bluetooth and
+  temple button matches them, single / double → 1 / 2 taps, and a long
+  press is the phone remote's Menu button: it shows or hides the menu,
+  from any state, and never sleeps (three taps on the arm do, as on
+  Frame). Sleep is `standby()`, which keeps Bluetooth and
   wakes on a tap or the button; `sleep()` would wake on the button only.
   Tap and button callbacks are set again after standby, as Santos does.
 - **The clock of a press.** A single press of the button on a dark
@@ -225,8 +227,8 @@ What has a Halo part (docs/DEVICES.md):
     standby (`D.sleep`).
 
   A tap or a press while the clock shows is one as on the blank screen:
-  the last module, or the menu; a double press opens the menu, a long
-  one sleeps. A single tap away still brings back the last module, but a
+  the last module, or the menu; a double or a long press opens the menu.
+  A single tap away still brings back the last module, but a
   moment late (`ECHO`, 0.6 s), in case it was the knock of a press.
 
   What the firmware does (FW `modules/halo/src/lua_button.c`,
@@ -374,7 +376,8 @@ than the firmware's today (`lua_file.c`, 0.8.22):
    - How long a streamed app takes to arrive, and whether 3 KB pieces
      keep within the receive buffer on the radio as in the emulator.
 3. **The app on Halo**, in `glaz.lua` and its parts:
-   - The temple button is wired (single/double/long as taps).
+   - The temple button is wired (single/double as taps, long as the
+     remote's Menu button).
    - The eye before sleep (`glaz_blink`, Frame's only).
    - Module text is cut to the round rows; modules that draw for
      themselves need Halo parts.

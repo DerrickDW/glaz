@@ -220,7 +220,11 @@ def emulator(sandbox: Path, print_handler=print):
         r = run_events(float(seconds), asleep=False)
         return None if r == "woke" else r
 
+    emu.standbys = 0   # how often the app went to standby(): a dark
+                       # screen alone does not tell asleep from away
+
     def standby(seconds=None):
+        emu.standbys += 1
         r = run_events(float(seconds) if seconds else None, asleep=True)
         return None if r == "woke" else r
 
