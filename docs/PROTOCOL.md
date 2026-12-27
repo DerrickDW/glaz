@@ -291,7 +291,9 @@ module's file name to `last.txt` on the way into `frame.sleep()`; the boot
 reads and deletes it, and on `frame.imu.woke_by_tap()` runs that module
 instead of showing the banner. Modules with `resume = false` (Sleep) are
 never the last one. On older firmware one tap wakes them and the banner
-shows.
+shows. Halo wakes from `standby()` on a tap, in place; a single press of
+its button only shows the clock for a few seconds (docs/HALO.md, "The
+clock while asleep").
 
 **Three taps put the glasses to sleep**, from any state: the module on
 screen stops, the menu closes, a background module is stopped too (as the
