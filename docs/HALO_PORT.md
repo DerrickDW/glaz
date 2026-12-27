@@ -41,7 +41,7 @@ call into `D`, not adding a runtime "if Halo" branch.
 
 - **`media_access.dart`:** `setState` uses a block body so the callback does not *return* a `Future` (fixes the Flutter error seen on Halo hardware in PR #15).
 - **Remote:** Photo and Record controls show only when the connected model has `photo` / `recorder` parts (both present on Halo now). Halo also gets a **Speaker beep** button (`HaloSpeaker`: LUA_EVAL `glaz_speaker` + GATT AUDIO RX, or a Lua preset if AUDIO RX is missing).
-- **Speaker:** `glaz_speaker.halo.lua` + `Link.writeHaloAudio` (GATT `7a230005`). Assistant answers are read on it: Android TTS to a WAV file, 8 kHz PCM, paced by `HaloSpeaker.play` (phone 4.28.0; [PROTOCOL.md](PROTOCOL.md), "Assistant").
+- **Speaker:** `glaz_speaker.halo.lua` + `Link.writeHaloAudio` (GATT `7a230005`). Assistant answers go over LE Audio when Android routes speech to Halo (phone 4.30.0), and on this speaker when it would not: Android TTS to a WAV file, 8 kHz PCM, paced by `HaloSpeaker.play` (phone 4.28.0; [PROTOCOL.md](PROTOCOL.md), "Assistant").
 - **Button:** Halo temple button is single/double → 1/2 taps (same as the arm), and long → the remote's Menu button, show or hide the menu (glasses 0.55.1; before, 3 taps: sleep); re-wired after standby with the tap callback. On a dark screen, a single press shows the clock instead (glasses 0.48.0; [HALO.md](HALO.md), "The clock of a press").
 
 ### Weather (already on Halo)

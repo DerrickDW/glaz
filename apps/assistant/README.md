@@ -6,9 +6,10 @@ glasses. The chats are kept on the phone and can be picked up again.
 
 Frame and Halo (`assistant.frame.lua` / `assistant.halo.lua`): mic and
 draw go through the part ([DEVICES.md](../../docs/DEVICES.md)). Halo
-clips long lines on the round panel. Spoken answers come out of Halo's
-own speaker, streamed by the phone; Frame has none, so its answers are
-read in headphones.
+clips long lines on the round panel. Spoken answers go to Halo over LE
+Audio, as to any headphones, or to its own speaker streamed by the phone
+when Android would not send them there; Frame has no speaker, so its
+answers are read in headphones.
 
 ## Screenshots
 
@@ -94,10 +95,11 @@ transcribes the sound with ML Kit, asks the AI agent (a server of your own, Open
 Anthropic: [AI.md](../../docs/AI.md)), keeps
 the newest 50 chats, runs the commands in the answer (`@open`,
 `@notify`, `@set`, `@press`) and the queries (`@photo`, `@photos`,
-`@getphoto`, `@recordings`, `@transcript`), and reads the answer aloud:
-on the glasses' speaker when they have one (Halo: Android's text to
-speech, 8 kHz PCM over Bluetooth, `HaloSpeaker`), else in headphones
-only. All of it, with the wire format, is in
+`@getphoto`, `@recordings`, `@transcript`), and reads the answer aloud
+where only the wearer hears it: headphones as Android routes speech
+(Halo over LE Audio among them), else the glasses' own speaker when they
+have one (Android's text to speech, 8 kHz PCM over Bluetooth,
+`HaloSpeaker`), else not at all. All of it, with the wire format, is in
 [PROTOCOL.md, Assistant](../../docs/PROTOCOL.md#assistant).
 
 **Settings** (monkey-glaz > Menu > Assistant, on the phone): the language

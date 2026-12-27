@@ -315,16 +315,21 @@ class AssistantService extends ChangeNotifier {
   /// Reads answers aloud, in headphones only; null where there is none.
   final Voice? voice;
 
-  /// The glasses' own speaker: when they have one, answers are read aloud
+  /// The glasses' own speaker: when Android would not send speech to
+  /// headphones (Halo itself over LE Audio among them), answers are read
   /// there instead, made by [voice] and streamed over Bluetooth.
   final HaloSpeaker? speaker;
 
   static const _onGlasses = Headphones(true, name: "the glasses' speaker");
 
   /// Where answers would be read aloud now; null where they cannot be.
-  Future<Headphones>? whereSpoken() => speaker?.available == true
-      ? Future.value(_onGlasses)
-      : voice?.headphones();
+  Future<Headphones>? whereSpoken() {
+    final v = voice;
+    if (v == null) return null;
+    return v.headphones().then(
+      (h) => h.ok || speaker?.available != true ? h : _onGlasses,
+    );
+  }
 
   void _hush() {
     voice?.stop();
@@ -805,36 +810,41 @@ class AssistantService extends ChangeNotifier {
     await _say(text, turn);
   }
 
-  /// [text] read aloud as well, if the user wants it: on the glasses' own
-  /// speaker when they have one, else only if headphones are what it would
-  /// come out of; said as the agent wrote it, not transliterated.
+  /// [text] read aloud as well, if the user wants it: where Android sends
+  /// speech if that is headphones (Halo over LE Audio is), else on the
+  /// glasses' own speaker if they have one; said as the agent wrote it,
+  /// not transliterated.
   Future<void> _say(String text, int turn) async {
     final v = voice;
     if (v == null || text.isEmpty || !settings.assistantSpeaks) return;
-    final s = speaker;
-    if (s != null && s.available) {
-      final wav = await v.synthesize(text, settings.assistantLanguage);
-      if (turn != _turn) return;
-      final pcm = wav == null
-          ? null
-          : await Isolate.run(() => pcmFromWav(wav, HaloSpeaker.speechRate));
-      if (turn != _turn) return;
-      if (pcm == null) {
-        glazLog(LogKind.assistant, 'not read aloud: no speech was made');
-        return;
+    final h = await v.headphones();
+    if (turn != _turn) return;
+    if (h.ok) {
+      if (await v.speak(text, settings.assistantLanguage)) {
+        glazLog(LogKind.assistant, 'read aloud in ${h.name ?? 'headphones'}');
       }
-      glazLog(LogKind.assistant, "read aloud on the glasses' speaker");
-      await s.play(pcm);
       return;
     }
-    final h = await v.headphones();
-    if (!h.ok) {
+    final s = speaker;
+    if (s == null || !s.available) {
       glazLog(LogKind.assistant, 'not read aloud: ${h.why ?? 'no headphones'}');
       return;
     }
-    if (await v.speak(text, settings.assistantLanguage)) {
-      glazLog(LogKind.assistant, 'read aloud in ${h.name ?? 'headphones'}');
+    final wav = await v.synthesize(text, settings.assistantLanguage);
+    if (turn != _turn) return;
+    final pcm = wav == null
+        ? null
+        : await Isolate.run(() => pcmFromWav(wav, HaloSpeaker.speechRate));
+    if (turn != _turn) return;
+    if (pcm == null) {
+      glazLog(LogKind.assistant, 'not read aloud: no speech was made');
+      return;
     }
+    glazLog(
+      LogKind.assistant,
+      "read aloud on the glasses' speaker (not ${h.why ?? 'headphones'})",
+    );
+    await s.play(pcm);
   }
 
   void _fail(AssistantTurn t, int turn, String why) {
