@@ -9,13 +9,16 @@ import '../settings.dart';
 /// Every module's settings as the glasses take them (SETTINGS_SET, see
 /// docs/PROTOCOL.md "Settings"): one 'module.key=value' line each, the
 /// module's default where the user set nothing. The whole set every time,
-/// so the glasses simply replace what they had.
+/// so the glasses simply replace what they had. The glasses' own come
+/// last, under 'display', a name no module has: the picture's pan.
 String settingsText(Settings settings) {
   final lines = <String>[
     for (final section in glassesMenu)
       for (final m in section.modules)
         for (final s in m.settings)
           '${m.id}.${s.key}=${_clean(settings.config(m.id, s.key) ?? s.initial)}',
+    'display.x=${settings.panX}',
+    'display.y=${settings.panY}',
   ];
   return lines.join('\n');
 }

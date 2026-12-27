@@ -50,10 +50,13 @@ class NotificationService extends ChangeNotifier {
   /// together in memory.
   static const maxAnswer = 900;
 
-  /// How wide a line of the list or of one opened may be, in px: the
-  /// screen from where the glasses draw a module's text (glaz.lua,
+  /// How wide a line of the list or of one opened may be on Frame, in px:
+  /// the screen from where the glasses draw a module's text (glaz.lua,
   /// LEFT_X) to its right edge, less a little.
   static const lineWidth = 560;
+
+  /// A line on the glasses connected (GlassesModel.line).
+  LineRoom get line => link.model.line(lineWidth);
 
   final _kept = <Notice>[];
   int _nextId = 1;
@@ -150,14 +153,14 @@ class NotificationService extends ChangeNotifier {
   /// 'l:from:total' and a line '\nid|app: title' each, from number from.
   String listAnswer(int from) {
     final out = StringBuffer('l:$from:${_kept.length}');
-    final room = lineWidth - textWidth('> ');
+    final room = line.after('> ');
     var bytes = out.length;
     for (final n in _kept.skip(from).take(window)) {
       final what = n.title.isNotEmpty ? n.title : n.text;
-      final line = '\n${n.id}|${cutToWidth('${n.app}: $what', room)}';
-      final size = utf8.encode(line).length;
+      final l = '\n${n.id}|${room.cut('${n.app}: $what')}';
+      final size = utf8.encode(l).length;
       if (bytes + size > maxAnswer) break;
-      out.write(line);
+      out.write(l);
       bytes += size;
     }
     return out.toString();
@@ -173,19 +176,20 @@ class NotificationService extends ChangeNotifier {
     final at =
         '${n.at.hour.toString().padLeft(2, '0')}:'
         '${n.at.minute.toString().padLeft(2, '0')}';
+    final room = line;
     final lines = [
-      cutToWidth('$at  ${n.app}', lineWidth),
-      ...wrapToWidth(n.title, lineWidth),
-      ...wrapToWidth(n.text, lineWidth),
+      room.cut('$at  ${n.app}'),
+      ...room.wrap(n.title),
+      ...room.wrap(n.text),
     ];
     var bytes = out.length;
-    for (final line in lines) {
-      final size = utf8.encode(line).length + 1;
+    for (final l in lines) {
+      final size = utf8.encode(l).length + 1;
       if (bytes + size > maxAnswer) {
         out.write('\n..');
         break;
       }
-      out.write('\n$line');
+      out.write('\n$l');
       bytes += size;
     }
     return out.toString();

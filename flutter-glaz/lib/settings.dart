@@ -47,6 +47,15 @@ class Settings extends ChangeNotifier {
   bool get remoteHandsOff => _prefs.getBool('remote.handsOff') ?? true;
   set remoteHandsOff(bool on) => _set('remote.handsOff', on);
 
+  /// Where the glasses' picture sits: moved from the middle by up to
+  /// [maxPan] each way, x and y as Halo's display.set_pan takes them, to
+  /// centre it for the wearer's eye. Frame has no pan.
+  static const maxPan = 50;
+  int get panX => _prefs.getInt('display.x') ?? 0;
+  set panX(int px) => _set('display.x', px.clamp(-maxPan, maxPan));
+  int get panY => _prefs.getInt('display.y') ?? 0;
+  set panY(int px) => _set('display.y', px.clamp(-maxPan, maxPan));
+
   /// The bottom bar's tabs, in the user's order (by id); null until they
   /// rearrange it.
   List<String>? get tabOrder => _prefs.getStringList('tabs');
@@ -131,6 +140,7 @@ class Settings extends ChangeNotifier {
 
   void _set(String key, Object value) {
     if (value is bool) _prefs.setBool(key, value);
+    if (value is int) _prefs.setInt(key, value);
     if (value is String) _prefs.setString(key, value);
     if (value is List<String>) _prefs.setStringList(key, value);
     notifyListeners();

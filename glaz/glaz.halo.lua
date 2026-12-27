@@ -17,7 +17,8 @@ local SIZE, SMALL = 16, 8         -- rows; the top bar
 -- Rows of 16 px text, 30 px apart, five of them around the middle where
 -- the circle is widest; x is ignored (text is centred). The top and
 -- bottom rows hold 11 characters, the middle ones 13 or 14 (fit()), so
--- notifications are wrapped at 11.
+-- notifications are wrapped at 11, and so is the text the phone wraps for
+-- Halo (haloColumns in flutter-glaz/lib/frame/model.dart).
 D.layout = {
   row_h = 30, top_y = 62, left_x = 0,
   visible_rows = 5, text_rows = 3,
@@ -83,6 +84,16 @@ end
 -- The panel on or off (power_save keeps what is drawn).
 function D.power(on)
   pcall(disp.power_save, not on)
+end
+
+-- The picture moved by the phone's display.x and display.y (host: the
+-- settings under 'display'), each -50..50 as set_pan takes them, for the
+-- wearer's eye.
+function D.pan(host)
+  local function at(k)
+    return math.max(-50, math.min(50, math.floor(host.setting(k, 0))))
+  end
+  pcall(disp.set_pan, at('x'), at('y'))
 end
 
 -- The top bar: the clock and the battery in one centred line near the top

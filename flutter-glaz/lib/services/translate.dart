@@ -120,20 +120,25 @@ class _Segment {
 }
 
 /// Everything Translate has heard and translated, as lines for the
-/// glasses: wrapped to [width] px, in what their font has. The lines of a
+/// glasses: wrapped to [room], in what their font has. The lines of a
 /// segment still being translated come after those that are done, and
 /// what is being heard now is the last line; so only the end of the log
 /// ever changes, and a line's number before it stays what it is.
 class TranslateLog {
-  TranslateLog({this.maxLines = 5000});
+  TranslateLog({this.maxLines = 5000, LineRoom Function()? room})
+    : _room = room ?? (() => const LineRoom.px(width));
 
   /// More than this many lines and the oldest [drop] go.
   final int maxLines;
   static const drop = 1000;
 
   /// As gemini.dart's lineWidth: from where apps/translate/translate.lua draws
-  /// text to the screen's right edge, less a little.
+  /// text to Frame's right edge, less a little.
   static const width = 530;
+
+  /// The line of the glasses that lines added are wrapped to: those there
+  /// already stay as they were.
+  final LineRoom Function() _room;
 
   /// The log the glasses hold lines of, 1..255: another one when lines
   /// before theirs went, so they take it from the end again.
@@ -153,8 +158,8 @@ class TranslateLog {
   TrLine operator [](int i) =>
       i < _frozen.length ? _frozen[i] : _end[i - _frozen.length];
 
-  static List<TrLine> _wrap(TrKind kind, String text) => [
-    for (final l in wrapToWidth(forGlasses(text), width)) TrLine(kind, l),
+  List<TrLine> _wrap(TrKind kind, String text) => [
+    for (final l in _room().wrap(forGlasses(text))) TrLine(kind, l),
   ];
 
   /// A line of its own: which languages, when.
@@ -482,7 +487,9 @@ class TranslateService extends ChangeNotifier {
   final PhotoReader? reader;
   final DateTime Function() _now;
 
-  final log = TranslateLog();
+  late final log = TranslateLog(
+    room: () => link.model.line(TranslateLog.width),
+  );
 
   /// At most one push of the log's end this often while the glasses
   /// follow it, and one count while they read back.

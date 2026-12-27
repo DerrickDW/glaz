@@ -186,8 +186,19 @@ void main() {
       expect(lines, contains('timeseries.interval=4'));
       expect(lines, contains('weather.city=Minsk BY'));
       expect(lines, contains('weather.country='));
+      expect(lines, containsAll(['display.x=0', 'display.y=0']));
     },
   );
+
+  test('the display pan goes too, kept within 50 each way', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await Settings.load();
+    settings
+      ..panX = -12
+      ..panY = 137;
+    final lines = settingsText(settings).split('\n');
+    expect(lines, containsAll(['display.x=-12', 'display.y=50']));
+  });
 
   group('location', () {
     final fix = (

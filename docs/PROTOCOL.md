@@ -1544,7 +1544,15 @@ photo.quality=HIGH
 timeseries.interval=4
 weather.city=Minsk
 weather.country=BY
+display.x=0
+display.y=0
 ```
+
+The last two are the glasses' own, under `display`, a name no module
+has: the picture's offset for the wearer's eye, -50 to 50 each (More >
+Settings on the phone). glaz.lua hands them to `D.pan` at start and after
+every `SETTINGS_SET`; Halo's part calls `display.set_pan`, Frame's has no
+pan and does nothing.
 
 The glasses replace what they had with it and write the text to
 `settings.txt`, so the settings hold after a reboot without the phone. A

@@ -1142,6 +1142,9 @@ local function tap_gesture(n)
 end
 
 D.taps(tap_hit, tap_gesture)
+-- the picture where the wearer's eye has its middle: the phone's display.x
+-- and display.y, kept in settings.txt, read through a host for 'display'
+D.pan(host_api('display'))
 
 local function draw_splash()
   set_display(true)
@@ -1297,6 +1300,7 @@ function app_loop()
           local text = data.app_data[SETTINGS_SET]
           data.app_data[SETTINGS_SET] = nil
           store_settings(text)
+          D.pan(host_api('display'))
         end
 
         if data.app_data[CLOCK_SET] ~= nil then
