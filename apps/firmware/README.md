@@ -32,7 +32,7 @@ opening; the app clears the screen after `INFO_TIMEOUT`, 5 s.
   it was the last app, or the phone's `APP_OPEN` (the Menu tab). An
   argument from the phone is ignored.
 - **Input.** A single tap, a tilt and the remote's arrows leave it on
-  screen as it is; a tap does not keep it longer than `INFO_TIMEOUT`. A
+  screen as it is; a tap keeps it another `INFO_TIMEOUT`. A
   double tap (the arm's or the remote's Back) goes back to the menu it was
   picked from, or to Info when the phone opened it; the remote's Menu
   shows the menu; three taps put the glasses to sleep

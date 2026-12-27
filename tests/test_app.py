@@ -380,6 +380,7 @@ def test_halo_a_press_while_asleep_shows_the_clock(halo):
 def test_halo_a_tap_on_the_clock_wakes_it(halo):
     asleep_halo(halo)
     halo.button("single")
+    halo.advance(1)
     halo.tap(1)
     halo.advance(1)
     text = halo.screen_text()
@@ -390,14 +391,10 @@ def test_halo_a_tap_on_the_clock_wakes_it(halo):
 
 
 def test_halo_a_second_press_on_the_clock_wakes_it(halo):
-    # the firmware hands the waking press to button.single as well, a
-    # moment later: that one is not a second press
+    # the firmware hands the waking press to button.single as well
+    # (halo_sandbox.py): that one is not a second press
     asleep_halo(halo)
-    halo.emu.inject_button_single()
-    halo.emu.settle()
-    halo.advance(0.1)
-    halo.emu.inject_button_single()              # the firmware's echo
-    halo.emu.settle()
+    halo.button("single")
     halo.advance(1)
     assert "13:37" in halo.screen_text()
     assert "Apps" not in halo.screen_text()
@@ -407,14 +404,25 @@ def test_halo_a_second_press_on_the_clock_wakes_it(halo):
     halo.assert_ok()
 
 
-def test_halo_a_double_press_while_asleep_wakes_it_at_once(halo):
-    # the firmware's callback says which press woke it; the emulator's
-    # wake does not, so the test sends it as the firmware does
+def test_halo_a_press_that_knocks_first_still_shows_the_clock(halo):
+    # the press knocks the arm: a tap wakes Halo, the press comes once the
+    # button knows it was a single one
     asleep_halo(halo)
-    halo.emu.inject_button_double()
+    halo.emu.inject_imu_tap("single")
     halo.emu.settle()
-    halo.emu.inject_button_double()
-    halo.emu.settle()
+    halo.advance(0.4)
+    halo.button("single")
+    halo.advance(1)
+    text = halo.screen_text()
+    assert "13:37" in text and "Apps" not in text
+    halo.advance(6)
+    assert halo.asleep and halo.running()
+    halo.assert_ok()
+
+
+def test_halo_a_double_press_while_asleep_wakes_it_at_once(halo):
+    asleep_halo(halo)
+    halo.button("double")
     halo.advance(1)
     assert "Apps" in halo.screen_text()
     assert "13:37" in halo.screen_text()         # in the top bar
@@ -427,6 +435,93 @@ def test_halo_a_tap_while_asleep_still_wakes_it(halo):
     halo.advance(1)
     assert "Apps" in halo.screen_text()
     halo.assert_ok()
+
+
+# ------------------------------------------------- the blank screen, away
+
+def away_halo(halo):
+    """Halo awake with the phone, About shown and gone by itself: the
+    screen blank, About the last app."""
+    halo.open_app("about")
+    halo.advance(6)                              # INFO_TIMEOUT
+    assert not halo.screen_text() and halo.lit() == 0
+
+
+def test_halo_a_press_on_the_blank_screen_shows_the_clock(halo):
+    away_halo(halo)
+    halo.button("single")
+    text = halo.screen_text()
+    assert "13:37" in text and "%" in text
+    assert "glaz" not in text.lower()            # not About again
+    halo.screenshot("away-clock")
+    halo.advance(6)                              # the clock goes by itself
+    assert not halo.screen_text() and halo.lit() == 0
+    halo.assert_ok()
+
+
+def test_halo_a_press_on_that_clock_opens_the_last_app(halo):
+    away_halo(halo)
+    halo.button("single")
+    halo.advance(1)
+    halo.button("single")
+    halo.advance(1)
+    assert "glaz" in halo.screen_text().lower()  # About, as a tap would
+    halo.assert_ok()
+
+
+def test_halo_the_knock_of_a_press_on_the_blank_screen_is_no_tap(halo):
+    away_halo(halo)
+    halo.emu.inject_imu_tap("single")            # the knock, then the press
+    halo.emu.settle()
+    halo.advance(0.3)
+    halo.button("single")
+    halo.emu.inject_imu_tap("single")            # and a knock after it
+    halo.emu.settle()
+    halo.advance(1)
+    text = halo.screen_text()
+    assert "13:37" in text and "glaz" not in text.lower()
+    halo.assert_ok()
+
+
+def test_halo_a_tap_on_the_blank_screen_still_opens_the_last_app(halo):
+    away_halo(halo)
+    halo.tap(1)
+    halo.advance(0.5)
+    assert "glaz" in halo.screen_text().lower()
+    halo.assert_ok()
+
+
+def test_halo_a_double_press_on_the_blank_screen_opens_the_menu(halo):
+    away_halo(halo)
+    halo.button("double")
+    halo.advance(1)
+    assert "Apps" in halo.screen_text()
+    halo.assert_ok()
+
+
+# --------------------------------------------- input keeps the screen up
+
+def test_a_tap_keeps_an_info_module_up(glasses):
+    glasses.open_app("about")
+    glasses.advance(3)
+    glasses.tap(1)                               # About has no on_tap
+    glasses.advance(3)                           # past INFO_TIMEOUT from
+    assert "glaz" in glasses.screen_text().lower()   # its start
+    glasses.advance(6)
+    assert not glasses.screen_text()             # then it goes
+    glasses.assert_ok()
+
+
+def test_a_held_tilt_keeps_the_menu_up(glasses):
+    glasses.tap(2)
+    glasses.advance(8)
+    glasses.set_direction(roll=-20.0)            # tilted, and held there
+    glasses.advance(5)                           # past MENU_TIMEOUT
+    assert "Apps" in glasses.screen_text()
+    glasses.advance(10)
+    assert "Apps" not in glasses.screen_text()   # then it goes
+    glasses.set_direction(0.0)
+    glasses.assert_ok()
 
 
 # ---------------------------------------------------------------- notices

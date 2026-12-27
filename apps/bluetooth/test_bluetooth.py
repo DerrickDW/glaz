@@ -190,7 +190,7 @@ def test_up_time_is_refreshed_while_open(glasses):
     glasses.advance(60)                      # utc() past 50 on every device
     glasses.open_app("bluetooth")
     lua(glasses, "glaz_link.since = frame.time.utc() - 50")
-    glasses.advance(1)
+    glasses.advance(1.3)                     # a tick (0.25 s) past 51 s
     assert lines(glasses)[0].startswith("up 51s  drops")
     glasses.advance(10)                      # past a minute
     assert lines(glasses)[0].startswith("up 1m0")

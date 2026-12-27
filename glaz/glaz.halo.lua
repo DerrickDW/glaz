@@ -104,11 +104,21 @@ end
 -- Drawn already: nothing to put on the screen.
 function D.show() end
 
+-- What the screen is, for the button (D.taps, D.idle): shown, something
+-- drawn; away, blank with the app idling (D.idle); lit, the panel on for
+-- the clock of a press while away (glance), off again with it. want: a
+-- press asked for that clock; held: utc() of a tap held back while away,
+-- in case a press follows it (the press's knock); glance_at, glance_until:
+-- when that clock came, and when it goes.
+local shown, away, lit, want, held = true, false, false, false, nil
+local glance_at, glance_until = -1, nil
+
 -- A screen begins: the panel keeps what was drawn, so it is cleared; with
 -- glaz.ring on, a thin ring in the accent goes round it, just outside
 -- the text's circle.
 function D.begin()
   disp.clear()
+  shown, away, want, held, glance_until = true, false, false, nil, nil
   if D.pref and D.pref('glaz', 'ring', 'off', true) == 'on' then
     pcall(disp.circle, CX, CY, EDGE, accent(), false)
   end
@@ -116,6 +126,11 @@ end
 
 function D.blank()
   disp.clear()
+  shown = false
+  if lit then
+    lit = false
+    pcall(disp.power_save, true)
+  end
 end
 
 -- The panel on or off (power_save keeps what is drawn).
@@ -180,7 +195,18 @@ end
 local TAPS = { single = 1, double = 2, triple = 3 }
 local on_tap = nil   -- the callback, wired again after standby
 local on_button = nil
+local fire = nil     -- glaz.lua's gesture(n)
 local stirred = nil  -- the last input: 'tap', or the press, 'single' ...
+
+-- The clock of a press: the time large in the middle, the battery under
+-- it. bar: clock, level (percent or nil), low.
+local GLANCE_SIZE = 40   -- 5 characters across the middle
+local GLANCE = 5         -- seconds it stays up
+-- The firmware says a press is a single one only once no second press
+-- can follow, and a press knocks the arm, which can come as a tap first
+-- or after: input this close to the press is the same press.
+local ECHO = 0.6         -- seconds
+local SETTLE = 0.8       -- seconds after waking for the press to come
 
 local function wire_input()
   if on_tap then pcall(frame.imu.tap_callback, on_tap) end
@@ -191,17 +217,32 @@ local function wire_input()
   end
 end
 
+-- Away (the screen blank, the app idling): a single press asks for the
+-- clock (D.idle) and is not a tap, which would open the last module; a
+-- single tap waits ECHO for a press it may be the knock of. On the clock,
+-- a tap or a press is one as on the blank screen: the last module, or the
+-- menu. Asleep, D.sleep decides.
 function D.taps(_, gesture)
+  fire = gesture
   on_tap = function(kind)
     local n = TAPS[kind]
-    if n then
-      stirred = 'tap'
-      gesture(n)
+    if not n then return end
+    stirred = 'tap'
+    local now = frame.time.utc()
+    if now - glance_at < ECHO then return end   -- the press's knock
+    if away and n == 1 then
+      held = now
+      return
     end
+    gesture(n)
   end
   local function press(kind, n)
     return function()
       stirred = kind
+      if away and n == 1 then
+        want, held = true, nil
+        return
+      end
       gesture(n)
     end
   end
@@ -213,14 +254,9 @@ function D.taps(_, gesture)
   wire_input()
 end
 
--- The clock woken to by the button: the time large in the middle, the
--- battery under it. bar: clock, level (percent or nil), low.
-local GLANCE_SIZE = 40   -- 5 characters across the middle
-local GLANCE = 5         -- seconds it stays up
-local ECHO = 0.5         -- seconds the waking press may still come in
-
 local function draw_glance(bar)
   disp.clear()
+  shown, away = true, false
   local y = CY - (GLANCE_SIZE + 12 + SIZE) // 2
   D.text(bar.clock, 0, y, 'WHITE', GLANCE_SIZE)
   if bar.level then
@@ -228,26 +264,39 @@ local function draw_glance(bar)
   end
 end
 
--- The clock up for GLANCE seconds; true once it is over with no input,
--- false when a tap or another press wakes the glasses. The firmware also
--- hands the press that woke them to its callback, a moment later, so
--- the first single press within ECHO is that one (the emulator sends
--- none).
+-- The loop's wait while nothing is on screen (glaz.lua, IDLE): the clock
+-- a press asked for, up for GLANCE seconds; a held tap that no press
+-- followed, as the tap it was. status: glaz.lua's status_bar.
+function D.idle(period, status)
+  local now = frame.time.utc()
+  if want then
+    want, lit = false, true
+    glance_at, glance_until = now, now + GLANCE
+    pcall(disp.power_save, false)
+    draw_glance(status())
+  elseif glance_until and now >= glance_until then
+    glance_until = nil
+    D.blank()
+  elseif held and now - held >= ECHO then
+    held = nil
+    fire(1)
+  end
+  away = not shown
+  frame.sleep(period)
+end
+
+-- Asleep: the clock up for GLANCE seconds; true once it is over with no
+-- input, false when a tap or another press wakes the glasses. Input
+-- within ECHO is the press that brought it.
 local function glance(status)
   local woke = frame.time.utc()
   D.power(true)
   draw_glance(status())
-  local echo = true
+  stirred = nil
   while frame.time.utc() < woke + GLANCE do
     local s = stirred
     stirred = nil
-    if s then
-      if echo and s == 'single' and frame.time.utc() < woke + ECHO then
-        echo = false
-      else
-        return false
-      end
-    end
+    if s and frame.time.utc() >= woke + ECHO then return false end
     frame.sleep(0.05)
   end
   disp.clear()
@@ -259,18 +308,28 @@ end
 -- tap, the button or sound. sleep() would drop Bluetooth, and only the
 -- button would wake the glasses. Tap and button callbacks are set again
 -- after it: Santos (docs/HALO.md) found taps gone after waking from standby.
--- A single press of the button only shows the clock (glance; status()
--- gives the top bar's clock, level and low), then back to standby; a tap
--- or a press while it shows wakes them. A double or long press, a tap,
--- sound or the phone wake them at once.
+-- The firmware hands what woke them to its callback too (lua_button.c,
+-- lua_imu.c): a press comes once the button knows it is a single one,
+-- so up to SETTLE after a tap of its knock. A single press only shows the
+-- clock (glance; status() gives the top bar's clock, level and low), then
+-- back to standby; a tap or a press while it shows wakes them. A double
+-- or long press, a tap, sound or the phone wake them at once.
 function D.sleep(status)
+  away, want, held = false, false, nil
   repeat
     stirred = nil
     frame.standby()
     wire_input()
     local ok, source = pcall(frame.wakeup_source)
-    local single = ok and source == 'button'
-                   and (stirred == nil or stirred == 'single')
+    local button = ok and source == 'button'
+    if button or ok and source == 'imu' then
+      local t = frame.time.utc() + SETTLE
+      while (stirred == nil or stirred == 'tap') and frame.time.utc() < t do
+        frame.sleep(0.05)
+      end
+    end
+    local s = stirred
+    local single = s == 'single' or button and (s == nil or s == 'tap')
   until not (single and status and glance(status))
 end
 
@@ -278,6 +337,7 @@ end
 -- character, so the word drawn alone, centred too, lands inside them.
 function D.splash(word, color, brackets)
   disp.clear()   -- over whatever was drawn: a notification, say
+  shown, away = true, false
   local y = CY - SIZE // 2
   D.text('<' .. word .. '>', 0, y, brackets)
   D.text(word, 0, y, color)

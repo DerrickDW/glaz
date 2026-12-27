@@ -1216,7 +1216,10 @@ function app_loop()
       if dir ~= 0 and dir == roll_dir then
         roll_hold = roll_hold + 1
         if roll_hold >= ROLL_HOLD_SAMPLES then
+          -- a held tilt is the wearer at work, even one that never comes
+          -- back level: the menu and the module stay
           armed, roll_hold = dir, 0
+          last_act, run_at = now, now
         end
       else
         roll_dir = dir
@@ -1323,7 +1326,7 @@ function app_loop()
                                            NOTICE_SECONDS)
             notice_at = now
             splash_until = 0
-            last_act = now
+            last_act, run_at = now, now   -- what it covers waits under it
             render()
           end
         end
@@ -1338,6 +1341,7 @@ function app_loop()
             -- is no longer in the table: the answer is dropped
             if r and r.status == nil then
               r.status, r.body = status, string.sub(block, 4)
+              run_at = now   -- the answer is news on screen: read it
             end
           end
         end
@@ -1532,6 +1536,10 @@ function app_loop()
       elseif tap_n > 0 and now - tap_at > TAP_WINDOW then
         local n = tap_n
         tap_n = 0
+        -- every gesture is the wearer at work, whatever it ends up doing
+        -- (on an 'info' module, under a notification): the menu, the
+        -- module on screen and deep sleep all wait again
+        last_act, run_at = now, now
 
         if now < tap_mute then
           tap_mute = tap_at + TAP_WINDOW
@@ -1560,18 +1568,14 @@ function app_loop()
             -- the tree. A background one is still running; a sleeping one
             -- starts again.
             splash_until = 0
-            last_act = now
             run_module(last)
           elseif not running then
             -- Nothing launched yet. The tap is the sign of life: flash the
             -- banner, then fall back to blank on its own.
             draw_splash()
             splash_until = frame.time.utc() + SPLASH_SECONDS
-            last_act = now   -- a tap postpones deep sleep
           elseif mods[running] and mods[running].on_tap then
             module_input(mods[running].on_tap)
-          elseif mods[running] and mods[running].mode == 'app' then
-            run_at = now     -- a tap keeps an 'app' module alive
           end
         elseif n == 2 then
           -- back, one level up: inside the module, while it has a level
@@ -1764,6 +1768,10 @@ function app_loop()
         splash_until = 0
         if last then run_module(last) else open_menu(true) end
 
+      elseif D.idle then
+        -- the part waits instead (Halo: a press while blank shows the
+        -- clock, status_bar's)
+        D.idle(IDLE_PERIOD, status_bar)
       else
         frame.sleep(IDLE_PERIOD)
       end
