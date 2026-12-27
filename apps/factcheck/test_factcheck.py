@@ -479,10 +479,6 @@ def test_opened_without_a_phone_it_waits_for_one(frame):
     frame.assert_ok()
 
 
-# The Lua console (glaz_lua) compiled over the running app: source with
-# its debug information leaves it no room here by a few hundred bytes;
-# Frame's bytecode has it (docs/TESTING.md, "Memory")
-@pytest.mark.heap(2)
 def test_a_microphone_that_does_not_start_says_so(frame):
     frame.send(0x30, b"\x07real_start = frame.microphone.start\n"
                b"frame.microphone.start = function() error('no mic') end")
