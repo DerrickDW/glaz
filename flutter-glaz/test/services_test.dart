@@ -131,6 +131,24 @@ void main() {
       );
     });
 
+    test('plain http on the LAN only', () async {
+      settings.setNetAllowed('weather', true);
+      final net = service((_) => http.Response('hi', 200));
+      final (status, body) = await net.answer(
+        'weather',
+        'GET',
+        'http://example.com/',
+        '',
+      );
+      expect(status, 400);
+      expect(ascii.decode(body), contains('https://'));
+      expect(seen, isEmpty);
+      expect(
+        (await net.answer('weather', 'GET', 'http://192.168.1.20/', '')).$1,
+        200,
+      );
+    });
+
     test('fetches when allowed, body cut to 4 KB', () async {
       settings.setNetAllowed('weather', true);
       final net = service((_) => http.Response('y' * 10000, 200));
