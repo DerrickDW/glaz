@@ -158,7 +158,8 @@ def test_a_second_tap_stops_and_tells_what_was_sent(halo):
     halo.tap(1)
     assert marks(halo) == [b"\x01", b"\x00"]
     n = len(frames(halo))
-    assert f"sent {n} frames" in halo.screen_text()
+    # 3-digit frame counts wrap across two rows in Dogica 16
+    assert f"sent {n} frames" in " ".join(halo.screen_text().split())
     halo.advance(2)
     assert len(frames(halo)) == n                # no more after the end
     assert bytes([VIDEO, 0]) == halo.sent()[-1]  # the end comes last
