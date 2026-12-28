@@ -58,22 +58,22 @@ def test_halo_previews_keeps_and_cancels_via_brightness_percent(halo):
     halo.open_app("brightness")
     halo.advance(1)
     assert "50% (0)" in halo.screen_text()
-    assert halo.emu.display._brightness_percent == 50
+    assert halo.emu._display._brightness_percent == 50
 
     halo.tilt(1)
     assert "75% (1)" in halo.screen_text()
-    assert halo.emu.display._brightness_percent == 75
+    assert halo.emu._display._brightness_percent == 75
     halo.tap(1)  # keep 75%
-    assert halo.emu.display._brightness_percent == 75
+    assert halo.emu._display._brightness_percent == 75
 
     halo.open_app("brightness")
     halo.advance(1)
     assert "75% (1)" in halo.screen_text()
     halo.tilt(1)
     assert "100% (2)" in halo.screen_text()
-    assert halo.emu.display._brightness_percent == 100
+    assert halo.emu._display._brightness_percent == 100
     halo.tap(2)  # cancel back to 75%
-    assert halo.emu.display._brightness_percent == 75
+    assert halo.emu._display._brightness_percent == 75
     halo.assert_ok()
 
 
