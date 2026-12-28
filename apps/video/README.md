@@ -48,14 +48,16 @@ and is closed when stopped
   needs the phone: with none, nothing happens.
 - **Recording.** Each `tick()` takes a frame and sends it: `PHOTO_FROM`
   `[0x1A, 254]`, then the JPEG in `0x07` chunks and a final `0x08`, as
-  Camera's photos go. The capture blocks the loop while it runs; at `Max`
-  frame rate there is no pause between frames and Halo requests a 7.5 ms
-  BLE connection interval while recording (restored on stop), so the link
-  and camera set the rate. Smaller resolutions downscale on Halo in
-  `libmpix` (`resize_subsample`) before JPEG encode for faster frame
-  rates. The glasses keep nothing; each chunk is let go as it is sent
-  (`collectgarbage('step')` in `glaz_cam.halo.lua`), so the heap does not
-  grow with the clip (`test_its_memory_does_not_grow_with_the_clip`).
+  Camera's photos go. At `Max` frame rate, Video pipelines capture and
+  Bluetooth send: once a JPEG is ready it is read into Halo's RAM, the
+  next capture is triggered immediately on Halo's camera thread, and the
+  current JPEG streams over a 7.5 ms BLE connection interval (restored on
+  stop) while the next frame is already capturing. The display refreshes
+  once a second while recording so OLED redraws do not stall frames.
+  Smaller resolutions downscale on Halo in `libmpix` (`resize_subsample`)
+  before JPEG encode for higher frame rates. Each frame is released after
+  sending (`collectgarbage('step')`), so the heap does not grow with the
+  clip (`test_its_memory_does_not_grow_with_the_clip`).
 - **A double tap** goes back. A clip going on stays in the background,
   with the red dot in the top bar; glaz ticks it once a second there
   (`BG_TICK_PERIOD`), so a clip off screen has a frame a second. On
@@ -97,12 +99,13 @@ and is closed when stopped
   above them.
 - **Settings**, monkey-glaz > Menu > Video
   ([glasses_menu.dart](../../flutter-glaz/lib/glasses_menu.dart)):
-  - `resolution`: `640x480 (full)` (default, sensor max), `480x352 (faster)`,
-    or `320x240 (fastest)`, downscaled in `libmpix` before JPEG encode.
+  - `resolution`: `640x480 (full)` (default, sensor max),
+    `480x352 (faster)`, `320x240 (fast)`, or `192x144 (potato)`,
+    downscaled in `libmpix` before JPEG encode.
   - `quality`: Very low, Low, Medium (default), High, or Very high.
     Higher is sharper; lower sends more frames a second.
-  - `fps`: `Max (fastest BLE)` (default, 0 ms gap + 7.5 ms BLE interval),
-    `2 fps`, `1 fps`, or `0.5 fps`.
+  - `fps`: `Max (fastest BLE)` (default, pipelined capture + 7.5 ms BLE
+    interval), `2 fps`, `1 fps`, or `0.5 fps`.
 - **Services**: *Videos* in monkey-glaz > More > Services switches the saving
   off; the frames are then dropped.
 

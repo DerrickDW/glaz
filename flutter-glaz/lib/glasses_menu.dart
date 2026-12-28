@@ -455,8 +455,13 @@ const glassesMenu = <MenuSection>[
           'resolution',
           'Resolution',
           '640',
-          ['640', '480', '320'],
-          optionLabels: ['640x480 (full)', '480x352 (faster)', '320x240 (fastest)'],
+          ['640', '480', '320', '192'],
+          optionLabels: [
+            '640x480 (full)',
+            '480x352 (faster)',
+            '320x240 (fast)',
+            '192x144 (potato)',
+          ],
           help:
               'Halo\'s camera sensor max is 640x480. Smaller sizes downscale '
               'on the glasses before JPEG encode for higher frame rates.',

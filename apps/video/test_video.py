@@ -130,7 +130,7 @@ def test_the_phone_sets_the_quality(halo, given, taken):
 
 
 @pytest.mark.parametrize("res, scaled", [
-    ("640", False), ("480", True), ("320", True), ("bad", False),
+    ("640", False), ("480", True), ("320", True), ("192", True), ("bad", False),
 ])
 def test_the_phone_sets_the_resolution(halo, res, scaled):
     halo.settings({"video.resolution": res})

@@ -48,11 +48,24 @@ end
 -- sensor capture is always 640 (Halo firmware); width/height downscale via
 -- libmpix resize_subsample before JPEG encode. A firmware without mpix
 -- keeps its own pipeline.
-function M.capture_and_send(args)
+function M.start(args)
   local q = args and args.quality or 'MEDIUM'
   pcall(set_pipeline, args and args.denoise,
         args and args.width, args and args.height)
   frame.camera.capture({ resolution = 640, quality = q })
+end
+
+function M.send(jpeg)
+  local n = frame.bluetooth.max_length() - 1
+  for pos = 1, #jpeg, n do
+    send_data(string.char(CHUNK) .. string.sub(jpeg, pos, pos + n - 1))
+    collectgarbage('step')
+  end
+  send_data(string.char(END))
+end
+
+function M.capture_and_send(args)
+  M.start(args)
   while not frame.camera.image_ready() do
     frame.sleep(0.005)
   end
