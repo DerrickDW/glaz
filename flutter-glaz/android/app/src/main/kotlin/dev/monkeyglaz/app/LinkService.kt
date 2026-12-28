@@ -65,7 +65,7 @@ class LinkService : Service() {
         private val main = Handler(Looper.getMainLooper())
         private var linger: Runnable? = null
 
-        private fun wanted() = flipper && paired && (present || flipperConnected || glasses)
+        private fun wanted() = glasses || (flipper && paired && (present || flipperConnected))
 
         /** Started if there is something to hold, else stopped a little later. */
         fun update(context: Context) {
@@ -209,7 +209,8 @@ class LinkService : Service() {
         return when {
             !wanted() -> "Nothing connected"
             flipperConnected && glasses -> "$f and $g connected"
-            glasses -> "$g connected, waiting for the Flipper"
+            glasses && flipper && paired -> "$g connected, waiting for the Flipper"
+            glasses -> "$g connected"
             flipperConnected -> "$f connected, glasses not"
             else -> "Flipper near, connecting"
         }

@@ -32,6 +32,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- The link service's notification, asked for on Android 13+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Short partial wake lock while forwarding a notification over BLE in Doze -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:label="monkey-glaz"
         android:name="${applicationName}"
@@ -60,7 +62,8 @@
             </intent-filter>
         </activity>
         <!-- Reads the phone's notifications for the glasses, once the user
-             allows it in the system settings (notification_listener_service). -->
+             allows it in the system settings (NotificationListener.kt). Keeps
+             the original component name so existing grants stay intact. -->
         <service
             android:label="monkey-glaz"
             android:name="notification.listener.service.NotificationListener"

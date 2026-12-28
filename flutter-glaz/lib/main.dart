@@ -160,13 +160,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     Services.instance.keys.addListener(_handsOff);
     Services.instance.flipperRemote.addListener(_handsOff);
     Services.instance.appCheck.addListener(_offerUpload);
-    // the paired Flipper is known a moment after the start
+    // the paired Flipper or connected glasses are known a moment after start
     Services.instance.flipperRemote.addListener(_askNotifications);
+    Services.instance.link.addListener(_askNotifications);
   }
 
   @override
   void dispose() {
     Services.instance.appCheck.removeListener(_offerUpload);
+    Services.instance.link.removeListener(_askNotifications);
     Services.instance.flipperRemote.removeListener(_askNotifications);
     Services.instance.settings.removeListener(_handsOff);
     Services.instance.keys.removeListener(_handsOff);
@@ -183,19 +185,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // nudge overnight/background reconnect if the glasses are awake or
     // already reconnected at the OS Bluetooth level (e.g. Halo LE Audio)
     Services.instance.link.onResume();
+    // refresh Notification Access state after returning from system settings
+    Services.instance.notifications.refresh();
     // what was put off while glaz ran with no screen
     _offerUpload();
     _askNotifications();
   }
 
-  // the notification that says glaz holds the links, with a Flipper
-  // paired and its remote on: asked once a run, on screen
+  // the notification that says glaz holds the links, when glasses connect or
+  // a Flipper is paired: asked once a run, on screen
   void _askNotifications() {
     final s = Services.instance;
+    final hasFlipper =
+        s.settings.serviceOn('flipper_remote') &&
+        s.flipperRemote.paired.isNotEmpty;
     if (_askedNotifications ||
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
-        !s.settings.serviceOn('flipper_remote') ||
-        s.flipperRemote.paired.isEmpty) {
+        (!s.link.connected && !hasFlipper)) {
       return;
     }
     _askedNotifications = true;

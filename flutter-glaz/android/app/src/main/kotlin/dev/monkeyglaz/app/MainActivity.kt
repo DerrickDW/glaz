@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import notification.listener.service.NotificationListener
 
 /**
  * Shows the one engine, GlazEngine: made here if the Flipper or the link
@@ -27,9 +28,10 @@ class MainActivity : FlutterActivity() {
         if (GlazEngine.activity === this) GlazEngine.activity = null
     }
 
-    /** The Flipper chooser's answer goes to Companion, the rest to Flutter. */
+    /** The Flipper chooser's and notification settings' answers. */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (GlazEngine.companion?.onActivityResult(requestCode, resultCode, data) == true) return
+        if (NotificationListener.onActivityResult(requestCode)) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 

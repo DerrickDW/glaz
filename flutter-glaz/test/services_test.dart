@@ -70,6 +70,36 @@ void main() {
       expect(NotificationService.appName('org.telegram.messenger'), 'Telegram');
       expect(NotificationService.appName('com.spotify.music'), 'Spotify');
     });
+
+    test('onPosted filters self, empty, disabled, and duplicates', () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = await Settings.load();
+      final n = NotificationService(FrameLink(), settings);
+
+      // disabled by default
+      n.onPosted('com.google.android.apps.messaging', 'Sam', 'Before enable');
+      expect(n.kept, isEmpty);
+
+      settings.setService('notifications', true);
+      n.onPosted('dev.monkeyglaz.app', 'Self', 'ignored');
+      n.onPosted('com.example.chat', '', '');
+      expect(n.kept, isEmpty);
+
+      n.onPosted('com.google.android.apps.messaging', 'Sam', 'On my way');
+      expect(n.kept, hasLength(1));
+      expect(n.kept.first.app, 'Messages');
+      expect(n.kept.first.title, 'Sam');
+      expect(n.kept.first.text, 'On my way');
+
+      // duplicate within remember window ignored
+      n.onPosted('com.google.android.apps.messaging', 'Sam', 'On my way');
+      expect(n.kept, hasLength(1));
+
+      // disabled service ignored
+      settings.setService('notifications', false);
+      n.onPosted('com.google.android.apps.messaging', 'Sam', 'Second msg');
+      expect(n.kept, hasLength(1));
+    });
   });
 
   group('network', () {
