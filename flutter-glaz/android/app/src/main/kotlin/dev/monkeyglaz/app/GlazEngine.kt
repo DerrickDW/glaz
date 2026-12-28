@@ -1,8 +1,10 @@
 package dev.monkeyglaz.app
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
 import android.util.Log
 import io.flutter.embedding.engine.FlutterEngine
@@ -85,6 +87,18 @@ object GlazEngine {
                     result.success(null)
                 }
                 "background" -> result.success(KeyRemoteService.running)
+                "backgroundSupported" -> {
+                    val supported = try {
+                        app.packageManager.getServiceInfo(
+                            ComponentName(app, KeyRemoteService::class.java),
+                            0,
+                        )
+                        true
+                    } catch (_: PackageManager.NameNotFoundException) {
+                        false
+                    }
+                    result.success(supported)
+                }
                 "keyboard" -> result.success(keyboards.attached)
                 "settings" -> {
                     val from: Context = activity ?: app

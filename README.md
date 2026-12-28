@@ -127,7 +127,9 @@ GitHub Actions automatically:
   (`.github/workflows/tests.yml`)
 - Builds a signed Android APK artifact on pushes to `halo-apps` / `main`
   (`.github/workflows/android-build.yml`)
-- Publishes GitHub Releases with signed `.apk`, Google Play `.aab`, Linux
+- Publishes GitHub Releases with signed direct `.apk` (includes optional
+  background Bluetooth keyboard & JX-05 ring remote), Google Play `play`
+  `.aab` (no `AccessibilityService` or broad media permissions), Linux
   desktop bundle, and Frame firmware zips (`.github/workflows/release.yml`)
 
 To build locally with [devenv](https://devenv.sh):

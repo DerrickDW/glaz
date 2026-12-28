@@ -98,9 +98,9 @@ jobs:
         run: |
           version=$(sed -n 's/^version: *\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml)
           sha=$(git rev-parse --short HEAD)
-          flutter build apk --release
+          flutter build apk --release --flavor direct
           mkdir -p ../dist
-          cp build/app/outputs/flutter-apk/app-release.apk "../dist/monkey-glaz-$version-$sha.apk"
+          cp build/app/outputs/flutter-apk/app-direct-release.apk "../dist/monkey-glaz-$version-$sha.apk"
           ls -lh ../dist
 
       - uses: actions/upload-artifact@v7

@@ -113,7 +113,7 @@ in
     apk.exec = ''
       reveal-key
       ${appAssets}
-      flutter build apk --debug "$@"
+      flutter build apk --debug --flavor direct "$@"
     '';
     # The same app for the Linux desktop, talking to the glasses through
     # the laptop's own Bluetooth (BlueZ). A failed first configure leaves

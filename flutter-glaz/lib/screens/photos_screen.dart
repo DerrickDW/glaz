@@ -3,10 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../services/photo_dir.dart';
 import '../services/photos.dart';
 import '../services/services.dart';
-import '../widgets/media_access.dart';
 import 'videos_screen.dart' show VideosTile;
 
 const _months = [
@@ -84,17 +82,6 @@ class _PhotosScreenState extends State<PhotosScreen> {
               sliver: SliverMainAxisGroup(
                 slivers: [
                   const SliverToBoxAdapter(child: VideosTile()),
-                  SliverToBoxAdapter(
-                    child: MediaAccess(
-                      check: photoAccess,
-                      icon: Icons.photo_library_outlined,
-                      title: 'Show older photos',
-                      why:
-                          'Photos from an earlier install of the app stay in '
-                          'Pictures/monkey-glaz. Allow access to see them here too.',
-                      onGranted: _store.refresh,
-                    ),
-                  ),
                   if (days.isEmpty) const SliverToBoxAdapter(child: _Empty()),
                   for (final day in days) ..._day(context, day, now, singles),
                 ],

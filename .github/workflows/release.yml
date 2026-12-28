@@ -179,10 +179,17 @@ jobs:
         run: |
           mkdir -p ../dist
           if [ "${{ matrix.target }}" = apk ]; then
-            flutter build apk --release
-            cp build/app/outputs/flutter-apk/app-release.apk "../dist/monkey-glaz-$VERSION.apk"
-            flutter build appbundle --release
-            cp build/app/outputs/bundle/release/app-release.aab "../dist/monkey-glaz-$VERSION.aab"
+            flutter build apk --release --flavor direct
+            cp build/app/outputs/flutter-apk/app-direct-release.apk "../dist/monkey-glaz-$VERSION.apk"
+            flutter build appbundle --release --flavor play
+            # Verify Play bundle declares no AccessibilityService or broad media permissions
+            manifest=build/app/intermediates/merged_manifest/playRelease/processPlayReleaseMainManifest/AndroidManifest.xml
+            if grep -qE 'android:(name|permission)="android\.permission\.(BIND_ACCESSIBILITY_SERVICE|READ_MEDIA_IMAGES|READ_MEDIA_AUDIO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)"' "$manifest"; then
+              echo "::error::Play manifest contains disallowed Play Store permission!"
+              grep -nE 'android:(name|permission)="android\.permission\.(BIND_ACCESSIBILITY_SERVICE|READ_MEDIA_|.*EXTERNAL_STORAGE)"' "$manifest"
+              exit 1
+            fi
+            cp build/app/outputs/bundle/playRelease/app-play-release.aab "../dist/monkey-glaz-$VERSION-play.aab"
           else
             flutter build linux --release
             tar -C build/linux/x64/release/bundle -czf \
@@ -219,8 +226,8 @@ jobs:
 
           Android packages:
 
-          - \`monkey-glaz-$VERSION.apk\` -- direct Android install
-          - \`monkey-glaz-$VERSION.aab\` -- Google Play App Bundle
+          - \`monkey-glaz-$VERSION.apk\` -- direct Android install (includes background keyboard/ring remote)
+          - \`monkey-glaz-$VERSION-play.aab\` -- Google Play App Bundle (no AccessibilityService)
 
           Firmware, for Glasses > Firmware in the app or for nRF Connect:
 

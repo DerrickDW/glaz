@@ -68,6 +68,19 @@ android {
             signingConfig = glaz
         }
     }
+
+    // Two store flavors sharing dev.monkeyglaz.app and the same signing key:
+    // - direct: GitHub APK, keeps KeyRemoteService (background BT keyboard + JX-05 ring)
+    // - play: Google Play AAB, removes KeyRemoteService (zero AccessibilityService permission)
+    flavorDimensions += "store"
+    productFlavors {
+        create("direct") {
+            dimension = "store"
+        }
+        create("play") {
+            dimension = "store"
+        }
+    }
 }
 
 kotlin {
