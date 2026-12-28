@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Shown in the About tab too: keep lib/screens/about_screen.dart in step
 # (test/version_test.dart checks it).
-version: 4.40.0+111
+version: 4.40.1+112
 
 environment:
   sdk: ^3.13.3
@@ -27,7 +27,6 @@ dependencies:
   # photos for the assistant's agent are turned upright with it: models do
   # not read Exif (services/agent_files.dart)
   image: ^4.12.0
-  notification_listener_service: ^1.0.0
   path_provider: ^2.1.6
   permission_handler: ^12.0.1
   pinenacl: ^0.6.0

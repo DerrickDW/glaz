@@ -3,8 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:notification_listener_service/notification_event.dart';
-import 'package:notification_listener_service/notification_listener_service.dart';
+import 'package:flutter/services.dart';
 
 import '../frame/font.dart';
 import '../frame/glyphs.dart';
@@ -27,14 +26,16 @@ class Notice {
 /// Forwards the phone's notifications to the glasses (docs/PROTOCOL.md,
 /// "Notifications"), and keeps the last [keep] for their list (Apps >
 /// Notifications), which they read a few at a time. Android only: iOS
-/// gives apps no access to other apps' notifications. Runs while monkey-glaz
-/// runs; it is not a background service yet.
+/// gives apps no access to other apps' notifications. Delivered directly
+/// in-process from Kotlin `NotificationListener.kt` over [channel].
 class NotificationService extends ChangeNotifier {
   NotificationService(this.link, this.settings) {
     link.events
         .where((m) => m.isNotEmpty && m[0] == noticesGet)
         .listen(onRequest);
   }
+
+  static const channel = MethodChannel('glaz/notifications');
 
   final FrameLink link;
   final Settings settings;
@@ -69,8 +70,6 @@ class NotificationService extends ChangeNotifier {
   bool permission = false;
   int forwarded = 0;
 
-  StreamSubscription<ServiceNotificationEvent>? _sub;
-
   /// How long a forwarded notification is remembered, so that a re-post of
   /// it is not forwarded again.
   static const remember = Duration(minutes: 30);
@@ -78,32 +77,57 @@ class NotificationService extends ChangeNotifier {
 
   Future<void> init() async {
     if (!supported) return;
-    permission = await NotificationListenerService.isPermissionGranted();
-    if (permission) _listen();
-    notifyListeners();
+    channel.setMethodCallHandler(_onPlatformCall);
+    await refresh();
+  }
+
+  /// Re-checks whether Notification Access is granted (e.g. on app resume).
+  Future<void> refresh() async {
+    if (!supported) return;
+    try {
+      final granted = await channel.invokeMethod<bool>('isGranted') ?? false;
+      if (granted != permission) {
+        permission = granted;
+        notifyListeners();
+      }
+    } on MissingPluginException {
+      // tests or non-Android
+    } on PlatformException {
+      // ignore transient errors
+    }
   }
 
   /// Opens the system page where the user lets monkey-glaz read notifications.
   Future<bool> requestPermission() async {
     if (!supported) return false;
-    permission = await NotificationListenerService.requestPermission();
-    if (permission) _listen();
+    try {
+      permission =
+          await channel.invokeMethod<bool>('requestPermission') ?? false;
+    } on MissingPluginException {
+      permission = false;
+    } on PlatformException {
+      permission = false;
+    }
     notifyListeners();
     return permission;
   }
 
-  void _listen() {
-    _sub ??= NotificationListenerService.notificationsStream.listen(_onEvent);
+  Future<void> _onPlatformCall(MethodCall call) async {
+    if (call.method != 'posted') return;
+    final args = call.arguments;
+    if (args is! Map) return;
+    onPosted(
+      (args['pkg'] as String?) ?? '',
+      (args['title'] as String?) ?? '',
+      (args['text'] as String?) ?? '',
+    );
   }
 
-  void _onEvent(ServiceNotificationEvent e) {
-    // removals, and ongoing ones (music, navigation) that update constantly
-    if (e.hasRemoved || e.onGoing) return;
+  /// Handles a posted notification from the Android listener.
+  @visibleForTesting
+  void onPosted(String pkg, String title, String text) {
     if (!settings.serviceOn('notifications')) return;
-    final pkg = e.packageName;
-    if (pkg == 'dev.monkeyglaz.app') return;
-    final title = e.title;
-    final text = e.content;
+    if (pkg.isEmpty || pkg == 'dev.monkeyglaz.app') return;
     if (title.isEmpty && text.isEmpty) return;
     if (!isNew(pkg, title, text, DateTime.now())) return;
     send(appName(pkg), title, text);

@@ -11,6 +11,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
 import io.flutter.plugin.common.MethodChannel
+import notification.listener.service.NotificationListener
 
 /**
  * The one Flutter engine, and so the one Dart: the glasses' link and the
@@ -118,6 +119,7 @@ object GlazEngine {
         battery = PhoneBattery(app, messenger)
         companion = Companion(app, messenger).also { it.activity = activity }
         LinkService.attach(app, messenger)
+        NotificationListener.attach(app, messenger)
     }
 
     private fun closed() {
@@ -138,6 +140,7 @@ object GlazEngine {
         KeyRemoteService.taken = emptySet()
         KeyRemoteService.takeAll = false
         LinkService.detach()
+        NotificationListener.detach()
         FlutterEngineCache.getInstance().remove(ID)
         why = null
     }
