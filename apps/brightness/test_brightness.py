@@ -50,7 +50,30 @@ def test_halo_opens_the_scale(halo):
     assert halo.sent(APP_START)
     text = halo.screen_text()
     assert "Brightness" in text
-    assert "1 (-2..2)" in text
+    assert "50% (0)" in text
+    halo.assert_ok()
+
+
+def test_halo_previews_keeps_and_cancels_via_brightness_percent(halo):
+    halo.open_app("brightness")
+    halo.advance(1)
+    assert "50% (0)" in halo.screen_text()
+    assert halo.emu._display._brightness_percent == 50
+
+    halo.tilt(1)
+    assert "75% (1)" in halo.screen_text()
+    assert halo.emu._display._brightness_percent == 75
+    halo.tap(1)  # keep 75%
+    assert halo.emu._display._brightness_percent == 75
+
+    halo.open_app("brightness")
+    halo.advance(1)
+    assert "75% (1)" in halo.screen_text()
+    halo.tilt(1)
+    assert "100% (2)" in halo.screen_text()
+    assert halo.emu._display._brightness_percent == 100
+    halo.tap(2)  # cancel back to 75%
+    assert halo.emu._display._brightness_percent == 75
     halo.assert_ok()
 
 
@@ -61,7 +84,7 @@ def test_opens_on_the_scale_at_the_boot_level(glasses):
     text = glasses.screen_text()
     assert "Brightness" in text
     if glasses.device == "halo":
-        assert "1 (-2..2)" in text
+        assert "50% (0)" in text
     else:
         assert AT_BOOT in text
     glasses.screenshot("brightness")

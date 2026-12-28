@@ -69,18 +69,23 @@ has not been measured
 
 ### Frame and Halo
 
-Brightness has a Frame part only ([brightness.frame.lua](brightness.frame.lua),
-empty): `brightness.lua` uses Frame's API as it is. Without a Halo part
-the phone neither uploads it to Halo nor lists it there, and Halo ignores
-the phone's `APP_OPEN` for it ([DEVICES.md](../../docs/DEVICES.md)). Halo
-has `set_brightness(-2..2)` as well
-([HALO.md](../../docs/HALO.md)); bringing Brightness there needs a Halo
-part.
+Brightness runs on both Frame and Halo:
+
+- [brightness.frame.lua](brightness.frame.lua) calls Frame's
+  `frame.display.set_brightness(-2..2)` and tracks the level in RAM on
+  `frame.display.glaz_brightness` (boot default `1`).
+- [brightness.halo.lua](brightness.halo.lua) maps `-2..2` to
+  `10 / 25 / 50 / 75 / 100%`, calls `frame.display.brightness(pct)` so the
+  VGA020 panel updates live and persists to NVS (Halo's `set_brightness`
+  only writes NVS without updating the panel immediately), reads the
+  persisted level on open via `frame.display.brightness()`, and displays
+  compact percentage labels like `50% (0)`.
 
 ## Files
 
-- [brightness.lua](brightness.lua) -- the module.
-- [brightness.frame.lua](brightness.frame.lua) -- Frame's part, empty.
+- [brightness.lua](brightness.lua) -- the shared module.
+- [brightness.frame.lua](brightness.frame.lua) -- Frame's part.
+- [brightness.halo.lua](brightness.halo.lua) -- Halo's part.
 - [test_brightness.py](test_brightness.py) -- the
-  tests, on emulated Frame (and that Halo has no Brightness): preview,
-  keep, cancel on every way out, the remote, the boot level.
+  tests, on emulated Frame and Halo: preview, keep, cancel on every way
+  out, the remote, the boot level.
