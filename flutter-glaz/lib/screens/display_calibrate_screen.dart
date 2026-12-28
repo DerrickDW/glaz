@@ -19,6 +19,7 @@ String haloCalibrationLua({
   required int scale,
   required bool showRing,
   int accentRgb = 0x31A2F2,
+  bool applyPan = true,
 }) {
   final sc = scale.clamp(Settings.minHudScale, Settings.maxHudScale);
   final px = panX.clamp(-Settings.maxPan, Settings.maxPan);
@@ -32,9 +33,12 @@ String haloCalibrationLua({
   final iconY = 128 + ((206 - 128) * sc) ~/ 100;
   final ringHex = (accentRgb & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
   final innerRing = showRing ? 'd.circle(128,128,$r,0x444444,false)' : '';
+  // set_pan writes /lfs/settings NVS and VGA020 I2C registers: only include
+  // it when the offset actually changed, never on Size/Font/Ring redraws.
+  final setPan = applyPan ? 'pcall(d.set_pan,$px,$py) ' : '';
   return 'local d=frame.display '
       'pcall(d.power_save,false) '
-      'pcall(d.set_pan,$px,$py) '
+      '$setPan'
       'd.clear() '
       'd.circle(128,128,$edge,0x$ringHex,false) '
       '$innerRing '
@@ -83,7 +87,10 @@ class DisplayCalibrateScreen extends StatefulWidget {
 }
 
 class _DisplayCalibrateScreenState extends State<DisplayCalibrateScreen> {
-  static const _throttle = Duration(milliseconds: 140);
+  static const _drawThrottle = Duration(milliseconds: 220);
+  // Match Noa's 600 ms debounce for set_pan so rapid nudges never hammer
+  // Halo's /lfs/settings NVS or VGA020 pan registers.
+  static const _panDebounce = Duration(milliseconds: 600);
   static const _fontReloadDelay = Duration(milliseconds: 900);
 
   Timer? _sendTimer;
@@ -91,12 +98,20 @@ class _DisplayCalibrateScreenState extends State<DisplayCalibrateScreen> {
   bool _sending = false;
   bool _dirty = false;
   bool _hidMenu = false;
+  int? _sentPanX;
+  int? _sentPanY;
+  // Live drag preview offset (committed to Settings & Halo on release).
+  int? _dragPanX;
+  int? _dragPanY;
   String? _error;
 
   Services get _services => Services.instance;
   Settings get _settings => _services.settings;
   bool get _haloLive =>
       _services.link.connected && _services.link.model == GlassesModel.halo;
+
+  int get _displayPanX => _dragPanX ?? _settings.panX;
+  int get _displayPanY => _dragPanY ?? _settings.panY;
 
   int get _accentRgb =>
       _accentHex[_settings.config('glaz', 'accent') ?? 'SKYBLUE'] ?? 0x31A2F2;
@@ -106,6 +121,8 @@ class _DisplayCalibrateScreenState extends State<DisplayCalibrateScreen> {
   @override
   void initState() {
     super.initState();
+    _sentPanX = _settings.panX;
+    _sentPanY = _settings.panY;
     _settings.addListener(_onSettingsChanged);
     _services.link.addListener(_onLinkChanged);
     if (_haloLive) {
@@ -145,7 +162,7 @@ class _DisplayCalibrateScreenState extends State<DisplayCalibrateScreen> {
     _scheduleDraw(immediate: true);
   }
 
-  void _scheduleDraw({bool immediate = false}) {
+  void _scheduleDraw({bool immediate = false, bool panChanged = false}) {
     if (!_haloLive) return;
     _dirty = true;
     if (immediate) {
@@ -154,7 +171,16 @@ class _DisplayCalibrateScreenState extends State<DisplayCalibrateScreen> {
       _flushDraw();
       return;
     }
-    _sendTimer ??= Timer(_throttle, () {
+    if (panChanged) {
+      // Debounce pan changes by 600 ms (reset timer on each nudge).
+      _sendTimer?.cancel();
+      _sendTimer = Timer(_panDebounce, () {
+        _sendTimer = null;
+        _flushDraw();
+      });
+      return;
+    }
+    _sendTimer ??= Timer(_drawThrottle, () {
       _sendTimer = null;
       _flushDraw();
     });
@@ -164,15 +190,23 @@ class _DisplayCalibrateScreenState extends State<DisplayCalibrateScreen> {
     if (_sending || !_dirty || !_haloLive) return;
     _sending = true;
     _dirty = false;
+    final px = _settings.panX;
+    final py = _settings.panY;
+    final panChanged = px != _sentPanX || py != _sentPanY;
     final lua = haloCalibrationLua(
-      panX: _settings.panX,
-      panY: _settings.panY,
+      panX: px,
+      panY: py,
       scale: _settings.hudScale,
       showRing: _ringOn,
       accentRgb: _accentRgb,
+      applyPan: panChanged,
     );
     try {
       final ans = await _services.lua.run(lua);
+      if (ans.ok && panChanged) {
+        _sentPanX = px;
+        _sentPanY = py;
+      }
       if (mounted) {
         setState(() => _error = ans.ok ? null : ans.text);
       }
@@ -188,7 +222,7 @@ class _DisplayCalibrateScreenState extends State<DisplayCalibrateScreen> {
     _settings
       ..panX = _settings.panX + dx
       ..panY = _settings.panY + dy;
-    _scheduleDraw();
+    _scheduleDraw(panChanged: true);
   }
 
   void _setFont(HaloFont font) {
@@ -212,8 +246,8 @@ class _DisplayCalibrateScreenState extends State<DisplayCalibrateScreen> {
     final text = Theme.of(context).textTheme;
     final mono = text.bodyMedium?.copyWith(fontFamily: monoFamily);
     final accent = Color(0xFF000000 | _accentRgb);
-    final panX = _settings.panX;
-    final panY = _settings.panY;
+    final panX = _displayPanX;
+    final panY = _displayPanY;
     final scale = _settings.hudScale;
 
     return Scaffold(
@@ -241,11 +275,45 @@ class _DisplayCalibrateScreenState extends State<DisplayCalibrateScreen> {
             child: Column(
               children: [
                 GestureDetector(
+                  onPanStart: (_) {
+                    _dragPanX = _settings.panX;
+                    _dragPanY = _settings.panY;
+                  },
                   onPanUpdate: (d) {
-                    // 220 px preview represents 256 px panel
+                    // 220 px preview represents 256 px panel; update locally
+                    // and send one set_pan to Halo on release.
                     final dx = (d.delta.dx * 256 / 220).round();
                     final dy = (d.delta.dy * 256 / 220).round();
-                    if (dx != 0 || dy != 0) _nudge(dx, dy);
+                    if (dx != 0 || dy != 0) {
+                      setState(() {
+                        _dragPanX = ((_dragPanX ?? _settings.panX) + dx).clamp(
+                          -Settings.maxPan,
+                          Settings.maxPan,
+                        );
+                        _dragPanY = ((_dragPanY ?? _settings.panY) + dy).clamp(
+                          -Settings.maxPan,
+                          Settings.maxPan,
+                        );
+                      });
+                    }
+                  },
+                  onPanEnd: (_) {
+                    final x = _dragPanX;
+                    final y = _dragPanY;
+                    _dragPanX = null;
+                    _dragPanY = null;
+                    if (x != null && y != null) {
+                      _settings
+                        ..panX = x
+                        ..panY = y;
+                      _scheduleDraw(immediate: true);
+                    }
+                  },
+                  onPanCancel: () {
+                    setState(() {
+                      _dragPanX = null;
+                      _dragPanY = null;
+                    });
                   },
                   child: Container(
                     width: 220,
