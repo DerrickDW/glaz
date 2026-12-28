@@ -12,7 +12,7 @@ name: tests
 
 on:
   push:
-    branches: [main]
+    branches: [halo-apps, main]
     paths:
       - 'glaz/**'
       - 'apps/**'

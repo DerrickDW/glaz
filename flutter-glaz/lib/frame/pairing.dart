@@ -1,3 +1,5 @@
+import 'model.dart';
+
 /// When the pairing between the phone and the glasses no longer holds, and
 /// whose side has to forget it.
 ///
@@ -74,3 +76,25 @@ PairingTrouble pairingTrouble({
 /// A scan tells Android what they are.
 bool scanFirst({required bool hasId, required bool? bonded}) =>
     !hasId || bonded == false;
+
+/// Picks the glasses from the OS's already-connected BLE devices
+/// ([FlutterBluePlus.systemDevices]), preferring [knownId] when present.
+/// On Android, systemDevices ignores the service filter and returns every
+/// connected BLE device (watch, earbuds, ...), so [filterByName] narrows
+/// unknown devices to Halo/Frame names ("Halo XX" / "Frame XX").
+/// Returns the matching device's id, or null when none match.
+String? pickSystemGlasses(
+  List<({String id, String name})> devices, {
+  String? knownId,
+  required bool filterByName,
+}) {
+  if (knownId != null) {
+    for (final d in devices) {
+      if (d.id.toLowerCase() == knownId.toLowerCase()) return d.id;
+    }
+  }
+  for (final d in devices) {
+    if (!filterByName || GlassesModel.fromName(d.name) != null) return d.id;
+  }
+  return null;
+}

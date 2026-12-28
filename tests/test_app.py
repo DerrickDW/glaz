@@ -448,6 +448,23 @@ def test_halo_menu_rows_follow_hud_scale(tmp_path):
     g.stop()
 
 
+def test_halo_splash_does_not_truncate_with_hud_scale(tmp_path):
+    g = halo_menu(tmp_path)
+    g.settings({"glaz.scale": "80"})
+    g.advance(0.2)
+    g.stop()
+    # Reboot with persisted glaz.scale=80: splash steps down to 8 px
+    # so '<monkey-glaz>' and 'monkey-glaz' both draw untruncated.
+    g = Glasses("halo", tmp_path / "halo")
+    g.start()
+    g.advance(0.2)
+    shown = [t.text for t in g.texts()]
+    assert "<monkey-glaz>" in shown, shown
+    assert "monkey-glaz" in shown, shown
+    g.assert_ok()
+    g.stop()
+
+
 def test_halo_glance_clock_shows_time_with_clean_font_and_hud_scale(tmp_path):
     g = halo_menu(tmp_path)
     g.font("clean")

@@ -200,8 +200,14 @@ class FrameLink extends ChangeNotifier {
   StreamSubscription<BluetoothAdapterState>? _adapter;
   BluetoothAdapterState _adapterState = BluetoothAdapterState.unknown;
   Timer? _retry;
+  Timer? _systemPoll;
   Future<void>? _trying;
   Future<void>? _bringing;
+
+  /// While waiting in autoConnect (overnight sleep), poll the OS's local
+  /// connected-device table this often (zero BLE scanning / zero radio TX)
+  /// so an OS-level Halo reconnect (LE Audio / ANCS) is attached promptly.
+  static const systemPollEvery = Duration(seconds: 15);
 
   /// The gaps between direct attempts, each at most [attemptTimeout]. Past
   /// the last the phone waits for the glasses instead (Android's
@@ -282,6 +288,7 @@ class FrameLink extends ChangeNotifier {
       if (_wanted) _kick();
     } else if (s == BluetoothAdapterState.off) {
       _retry?.cancel();
+      _stopSystemPoll();
       nextAttempt = null;
       waitingForGlasses = false;
       if (_wanted) error = 'Bluetooth is off';
@@ -289,11 +296,46 @@ class FrameLink extends ChangeNotifier {
     }
   }
 
+  /// Called when the app returns to the foreground: if the link is wanted
+  /// and down (e.g. after overnight sleep while Android held a stale
+  /// autoConnect or reconnected Halo over LE Audio), check immediately
+  /// instead of waiting out [waitAgain].
+  void onResume() {
+    if (_off || connected || _trying != null || _bringing != null) return;
+    if (waitingForGlasses || nextAttempt != null) {
+      glazLog(LogKind.link, 'app resumed: checking glasses link');
+      if (waitingForGlasses) attempt = 0;
+      _kick();
+    }
+  }
+
+  void _startSystemPoll() {
+    _systemPoll?.cancel();
+    _systemPoll = Timer.periodic(systemPollEvery, (_) async {
+      if (_off || connected || !waitingForGlasses ||
+          _trying != null || _bringing != null) {
+        return;
+      }
+      final sys = await _findSystemConnected(knownId);
+      if (sys != null && waitingForGlasses && !_off && !connected) {
+        _stopSystemPoll();
+        attempt = 0;
+        _kick();
+      }
+    });
+  }
+
+  void _stopSystemPoll() {
+    _systemPoll?.cancel();
+    _systemPoll = null;
+  }
+
   Future<void> connect() async {
     _wanted = true;
     _released = false;
     error = null;
     attempt = 0;
+    _stopSystemPoll();
     onRemember?.call(knownId, knownName, true);
     if (waitingForGlasses) {
       // Android's wait taken back, or a direct connect would meet it
@@ -330,8 +372,35 @@ class FrameLink extends ChangeNotifier {
     attempt++;
     try {
       await BrilliantBluetooth.requestPermission();
-      BluetoothDevice dev;
       final id = knownId;
+      // Halo (LE Audio on Android, ANCS on iOS) is often reconnected by the
+      // OS as soon as it wakes from sleep. Once connected at the OS level,
+      // Halo stops advertising so scans never find it and autoConnect can
+      // stall: attach directly to the existing system link instead.
+      final sys = await _findSystemConnected(id);
+      if (_off) return;
+      if (sys != null) {
+        _remember(sys.remoteId.str);
+        _watch(sys);
+        _set(LinkState.connecting);
+        if (waitingForGlasses) {
+          waitingForGlasses = false;
+          _stopSystemPoll();
+          try {
+            await sys.disconnect();
+          } catch (_) {}
+          if (_off) return;
+        }
+        glazLog(
+          LogKind.link,
+          'attempt $attempt: already connected to the phone (${sys.remoteId}), attaching',
+        );
+        await sys.connect(timeout: attemptTimeout, mtu: null);
+        if (_off) return;
+        await _bringUp(sys);
+        return;
+      }
+      BluetoothDevice dev;
       final bonded = id == null ? null : await _bonded(id);
       if (_off) return;
       if (scanFirst(hasId: id != null, bonded: bonded)) {
@@ -385,6 +454,7 @@ class FrameLink extends ChangeNotifier {
           'attempt $attempt: waiting for the glasses to show up',
         );
         waitingForGlasses = true;
+        _startSystemPoll();
         notifyListeners();
         await dev.connect(autoConnect: true, mtu: null);
         if (dev.isConnected) await _bringUp(dev);
@@ -432,13 +502,15 @@ Future<void> _bring(BluetoothDevice dev) async {
   Future<void> reconnect(Duration timeout) async {
     _released = false;
     _retry?.cancel();
+    _stopSystemPoll();
     _set(LinkState.scanning);
     try {
-      final scanned = await _scanForApp(timeout);
-      _watch(scanned.device);
+      final sys = await _findSystemConnected(knownId);
+      final dev = sys ?? (await _scanForApp(timeout)).device;
+      _watch(dev);
       _set(LinkState.connecting);
-      await scanned.device.connect(timeout: attemptTimeout, mtu: null);
-      await _bringUp(scanned.device);
+      await dev.connect(timeout: attemptTimeout, mtu: null);
+      await _bringUp(dev);
     } catch (_) {
       _set(LinkState.disconnected);
       if (_wanted) _kick(retryGaps.first);
@@ -452,6 +524,7 @@ Future<void> _bring(BluetoothDevice dev) async {
   void hold() {
     _released = true;
     _retry?.cancel();
+    _stopSystemPoll();
     nextAttempt = null;
     waitingForGlasses = false;
   }
@@ -576,6 +649,25 @@ Future<void> _bring(BluetoothDevice dev) async {
     }
   }
 
+  static Future<BluetoothDevice?> _findSystemConnected(String? id) async {
+    try {
+      final list = await FlutterBluePlus.systemDevices([
+        Guid('7a230001-5475-a6a4-654c-8431f6ad49c4'),
+      ]);
+      if (list.isEmpty) return null;
+      final picked = pickSystemGlasses(
+        [for (final d in list) (id: d.remoteId.str, name: d.platformName)],
+        knownId: id,
+        filterByName: defaultTargetPlatform != TargetPlatform.iOS,
+      );
+      if (picked == null) return null;
+      for (final d in list) {
+        if (d.remoteId.str.toLowerCase() == picked.toLowerCase()) return d;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static Future<BrilliantScannedDevice> _scanForApp(Duration timeout) async {
     final found = Completer<BrilliantScannedDevice>();
     final sub = FlutterBluePlus.onScanResults.listen((results) {
@@ -631,6 +723,7 @@ Future<void> _bring(BluetoothDevice dev) async {
     attempt = 0;
     nextAttempt = null;
     waitingForGlasses = false;
+    _stopSystemPoll();
     error = null;
     mtu = device.device.mtuNow;
     _retry?.cancel();
@@ -872,6 +965,7 @@ Future<void> _bring(BluetoothDevice dev) async {
     _wanted = false;
     onRemember?.call(knownId, knownName, false);
     _retry?.cancel();
+    _stopSystemPoll();
     nextAttempt = null;
     waitingForGlasses = false;
     attempt = 0;

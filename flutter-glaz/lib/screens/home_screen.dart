@@ -31,7 +31,7 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 4),
         Center(
           child: Text(
-            'companion for Frame glasses',
+            'companion for Halo & Frame glasses',
             style: text.bodyMedium?.copyWith(color: FrameColors.grey),
           ),
         ),
@@ -122,8 +122,14 @@ class _ConnectionCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 'They connect by themselves once in range and awake. '
-                'Asleep, a tap on the arm wakes them.',
+                'Asleep, a tap on the arm or temple button wakes them.',
                 style: muted,
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: link.connect,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Try connecting now'),
               ),
             ] else if (!link.connected) ...[
               const SizedBox(height: 12),
