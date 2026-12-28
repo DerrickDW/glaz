@@ -36,4 +36,38 @@ void main() {
     expect(scanFirst(hasId: true, bonded: true), isFalse); // straight there
     expect(scanFirst(hasId: true, bonded: null), isFalse); // not Android
   });
+
+  test('picks system-connected Halo/Frame over other BLE accessories', () {
+    const others = [
+      (id: 'AA:BB:CC:DD:EE:01', name: 'Pixel Watch'),
+      (id: 'AA:BB:CC:DD:EE:02', name: 'Buds Pro'),
+    ];
+    expect(
+      pickSystemGlasses(others, knownId: null, filterByName: true),
+      isNull,
+    );
+    const withHalo = [...others, (id: '11:22:33:44:55:66', name: 'Halo 3C')];
+    expect(
+      pickSystemGlasses(withHalo, knownId: null, filterByName: true),
+      '11:22:33:44:55:66',
+    );
+    // knownId matches even if Android has no cached platformName yet
+    expect(
+      pickSystemGlasses(
+        [...others, (id: '11:22:33:44:55:66', name: '')],
+        knownId: '11:22:33:44:55:66',
+        filterByName: true,
+      ),
+      '11:22:33:44:55:66',
+    );
+    // iOS already filtered by service UUID, so any returned device matches
+    expect(
+      pickSystemGlasses(
+        const [(id: 'uuid-1', name: '')],
+        knownId: null,
+        filterByName: false,
+      ),
+      'uuid-1',
+    );
+  });
 }

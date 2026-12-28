@@ -1,0 +1,112 @@
+# Builds a signed Android APK artifact (and runs Flutter analyze + unit tests)
+# on every push to halo-apps / main that touches the phone app or glasses Lua.
+#
+# Full GitHub Releases (with .apk, Google Play .aab, Linux bundle, and Frame
+# firmware zips) are handled by release.yml when pubspec.yaml's minor bumps.
+name: android-build
+
+on:
+  push:
+    branches: [halo-apps, main]
+    paths:
+      - 'flutter-glaz/**'
+      - 'glaz/**'
+      - 'apps/**'
+      - 'sprites/**'
+      - '.github/workflows/android-build.yml'
+  pull_request:
+    paths:
+      - 'flutter-glaz/**'
+      - '.github/workflows/android-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FIRMWARE_REPO: antono/frame-codebase
+  FIRMWARE_REF: glaz/stable
+  FLUTTER_VERSION: 3.47.4
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.FIRMWARE_REPO }}
+          ref: ${{ env.FIRMWARE_REF }}
+          path: frame-codebase
+
+      - name: Lua 5.4 (for Flutter Lua tests)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4
+          mkdir -p "$HOME/bin"
+          ln -s "$(command -v lua5.4)" "$HOME/bin/lua"
+          ln -s "$(command -v luac5.4)" "$HOME/bin/luac"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Compile Frame Lua bytecode
+        working-directory: flutter-glaz
+        env:
+          FRAME_CODEBASE: ${{ github.workspace }}/frame-codebase
+        run: |
+          tool/compile_lua.sh
+          mkdir -p assets/firmware
+
+      - name: Flutter analyze & tests
+        working-directory: flutter-glaz
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Signing key
+        if: github.event_name != 'pull_request'
+        working-directory: flutter-glaz/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEY_PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+        run: |
+          if [ -n "$KEYSTORE" ] && [ -n "$KEY_PROPERTIES" ]; then
+            echo "$KEYSTORE" | base64 -d > glaz.jks
+            printf '%s\n' "$KEY_PROPERTIES" > key.properties
+          else
+            echo "::warning::ANDROID_KEYSTORE or ANDROID_KEY_PROPERTIES not set; APK signed with debug key"
+          fi
+
+      - name: Build release APK
+        if: github.event_name != 'pull_request'
+        working-directory: flutter-glaz
+        run: |
+          version=$(sed -n 's/^version: *\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' pubspec.yaml)
+          sha=$(git rev-parse --short HEAD)
+          flutter build apk --release
+          mkdir -p ../dist
+          cp build/app/outputs/flutter-apk/app-release.apk "../dist/monkey-glaz-$version-$sha.apk"
+          ls -lh ../dist
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: monkey-glaz-apk
+          path: dist/*.apk
+          retention-days: 30
+          if-no-files-found: error

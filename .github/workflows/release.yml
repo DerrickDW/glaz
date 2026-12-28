@@ -6,7 +6,8 @@
 # version whose minor has no release yet, after a failed run say.
 #
 # The release carries:
-#   monkey-glaz-<version>.apk              the phone app (firmware inside)
+#   monkey-glaz-<version>.apk              the phone app (direct Android install)
+#   monkey-glaz-<version>.aab              the phone app (Google Play App Bundle)
 #   monkey-glaz-<version>-linux-x64.tar.gz the same app for the Linux desktop
 #   frame-firmware-<official>.zip          the newest official firmware
 #   frame-firmware-v<yy.ddd.HHMM>-glaz.zip ours, built from branch glaz/stable
@@ -25,7 +26,7 @@ name: release
 
 on:
   push:
-    branches: [main]
+    branches: [halo-apps, main]
     paths: [flutter-glaz/pubspec.yaml]
   workflow_dispatch:
 
@@ -180,6 +181,8 @@ jobs:
           if [ "${{ matrix.target }}" = apk ]; then
             flutter build apk --release
             cp build/app/outputs/flutter-apk/app-release.apk "../dist/monkey-glaz-$VERSION.apk"
+            flutter build appbundle --release
+            cp build/app/outputs/bundle/release/app-release.aab "../dist/monkey-glaz-$VERSION.aab"
           else
             flutter build linux --release
             tar -C build/linux/x64/release/bundle -czf \
@@ -213,6 +216,11 @@ jobs:
           glasses=$(sed -n "s/^local VERSION *= *'\(.*\)'/\1/p" apps/about/about.lua)
           cat > notes.md <<EOF
           Phone app $VERSION, glasses app $glasses (uploaded by the phone app).
+
+          Android packages:
+
+          - \`monkey-glaz-$VERSION.apk\` -- direct Android install
+          - \`monkey-glaz-$VERSION.aab\` -- Google Play App Bundle
 
           Firmware, for Glasses > Firmware in the app or for nRF Connect:
 

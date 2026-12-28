@@ -180,6 +180,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _shown = _showing(state);
     _handsOff();
     if (state != AppLifecycleState.resumed) return;
+    // nudge overnight/background reconnect if the glasses are awake or
+    // already reconnected at the OS Bluetooth level (e.g. Halo LE Audio)
+    Services.instance.link.onResume();
     // what was put off while glaz ran with no screen
     _offerUpload();
     _askNotifications();

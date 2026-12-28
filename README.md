@@ -4,19 +4,20 @@
 
 # monkey-glaz
 
-**[Download the Android APK from the releases page](https://github.com/DerrickDW/glaz/releases/latest)**
+**[Download the latest Android APK](https://github.com/DerrickDW/monkey-glaz/releases/latest)** · **[Privacy Policy (Zero Data Collected)](PRIVACY.md)**
 
-A menu of small apps for
-[Brilliant Labs Halo](https://brilliant.xyz/products/halo) smart glasses,
-with a companion app for your phone.
-[Brilliant Labs Frame](https://brilliant.xyz/products/frame) is still
-supported. monkey-glaz is based on
-[glaz](https://github.com/antono/glaz); see [NOTICE](NOTICE) for what
-it takes from glaz and from Brilliant Labs' Noa, and what was changed. It
-is not made or endorsed by the authors of glaz or by Brilliant Labs.
+An open-source, Halo-first on-glasses app suite and companion phone app for
+[Brilliant Labs Halo](https://brilliant.xyz/products/halo) smart glasses
+(with [Brilliant Labs Frame](https://brilliant.xyz/products/frame) still
+supported).
 
-The phone app installs next to glaz, not over it: its Android id is
-`dev.monkeyglaz.app`.
+monkey-glaz is based on [glaz](https://github.com/antono/glaz); see
+[NOTICE](NOTICE) for full attributions to glaz, Brilliant Labs' Noa, and Noto
+Sans. It is an independent community project and is not made or endorsed by
+the authors of glaz or by Brilliant Labs.
+
+The Android app uses package id `dev.monkeyglaz.app` so it installs alongside
+upstream glaz without overwriting it.
 
 <p align="center">
   <img src="apps/weather/screens/halo.png" height="256"
@@ -27,137 +28,160 @@ The phone app installs next to glaz, not over it: its Android id is
        alt="A phone notification on Halo (emulator)">
 </p>
 
-## What it does
+## What works on Halo
 
-On the glasses, a menu of apps that you drive by tapping and tilting your
-head. On the phone, the companion app keeps your photos and recordings,
-sends your notifications to the glasses, and lets the apps on them use
-the internet.
+Tested in Brilliant Labs' Halo emulator and on physical Halo hardware
+(see [docs/HALO.md](docs/HALO.md) and [docs/HALO_PORT.md](docs/HALO_PORT.md)):
 
-| Gesture | What it does |
+### Display, Fonts & Live HUD Calibration
+- **Round-screen layout:** Every line wraps to the circle's chord at its row
+  height, with per-model text wrapping on the phone and multi-page
+  notifications.
+- **Clean Noto Sans fonts:** Choose **Clean small (12 px)**, **Clean (15 px,
+  default)**, or **Clean large (18 px)** anti-aliased Noto Sans fonts sent
+  from the phone (0 bytes of Halo flash), alongside Halo's built-in Dogica
+  **Small (8 px)** and **Large (16 px)**.
+- **Live HUD Calibration & Scale:** Adjust display pan offset (`-50..50` X/Y)
+  and usable HUD bounds scale (**75%–100%**) live on Halo from **More >
+  Settings > Display > Calibrate** (rendered over `LUA_EVAL`, 0 bytes of Halo
+  flash).
+- **Halo colour:** Pick an accent colour for the cursor highlight bar,
+  breadcrumbs, and optional outer edge ring; battery text colours
+  green/yellow/red by level.
+- **Quick-glance clock:** While Halo is asleep or away, a single press of the
+  temple button shows the time (12h or 24h) plus glasses and phone battery
+  for 5 seconds, then returns to sleep.
+
+### Hybrid Thin Client (Every App Fits)
+Halo's `/lfs` flash is 128 KB (~100 KB usable). Small standalone apps stay
+resident on Halo while larger and phone-dependent apps (Assistant,
+Factchecker, Translate, Video, Camera, Time series, Notifications, Weather)
+stay on the phone and stream into Halo's RAM on demand — so **every Halo app
+fits at once with ~14 KB free**. You can pin or unpin individual apps in the
+phone's **Menu** tab.
+
+### Apps on Halo
+- **Assistant:** Ask aloud, hear answers on **Halo's bone-conduction speaker**
+  (AUDIO RX with LE Audio coexistence) or headphones, and read along on the
+  lens. Works with **any AI provider** ([docs/AI.md](docs/AI.md)):
+  - Self-hosted (Hermes Agent, Ollama, LM Studio, on-phone AI Edge Gallery)
+  - OpenAI, OpenRouter, Google Gemini, Anthropic, DeepSeek, or any custom
+    OpenAI-compatible endpoint
+  - Per-provider API keys, custom HTTP headers, extra JSON body, editable
+    system prompt, live camera vision (`@photo`), and optional glasses control
+    (`@open`, `@set`, `@notify`, `@press`).
+- **Factchecker:** Listens in the background; tap to check claims with your
+  AI agent (true green, false red, partly yellow).
+- **Translate:** Live voice translation and upright photo OCR translation,
+  offline once ML Kit language packs download.
+- **Camera & Time series:** Upright 640×480 photos using Noa's `libmpix`
+  colour pipeline (`debayer_2x2`, black level, white balance) plus optional
+  3×3 median denoise, saved to `Pictures/monkey-glaz`.
+- **Video (Halo-only):** Pipelined JPEG-to-MP4 recording (`192×144` potato,
+  `320×240`, `480×352`, or `640×480`; `VERY_LOW` to `VERY_HIGH` quality; `Max`
+  pipelined capture with 7.5 ms BLE interval or paced 2/1/0.5 fps), exported
+  upright to `Movies/monkey-glaz`.
+- **Notifications:** Phone notifications forwarded to the glasses and
+  browsable newest-first.
+- **Recorder:** Voice recorder with on-device transcription, saved to
+  `Recordings/monkey-glaz`.
+- **Stopwatch, Weather, Files, Battery, Tilt, Brightness, Notification
+  settings, Sleep, Bluetooth, Uptime, Firmware, About.**
+
+### Controls
+
+| Gesture | Action |
 | --- | --- |
-| Tilt your head to a shoulder and back | Scroll the menu up or down |
-| One tap | Select, or bring back the last app you used |
-| Two taps | Go back, also one level up inside an app; wake the glasses up from sleep |
-| Three taps | Go to sleep, from anywhere |
-
-On Halo, the temple button works too: a press, a double press and a long
-press (see [docs/HALO.md](docs/HALO.md)).
-
-### On Halo
-
-These run on Halo (tried in Brilliant Labs' Halo emulator, and on
-physical Halo as listed in [docs/HALO_PORT.md](docs/HALO_PORT.md)):
-
-- **Apps:** Assistant, Factchecker, Translate, Notifications, Camera,
-  Time series, Recorder, Stopwatch, Files, Weather
-- **Sensors:** Battery, Tilt
-- **Settings:** Brightness, Notifications, Sleep
-- **Info:** Bluetooth, Uptime, Firmware, About
-
-Halo's file system holds 128 KB, so a full menu does not fit as source:
-switch off the apps you don't need in the phone's Menu tab before
-Upload. The phone checks the room first and refuses a set that is too
-big. Some text is still cut short on the round screen. See
-[docs/HALO.md](docs/HALO.md) for the hardware, its Lua and what differs
-from Frame.
+| Tilt head toward a shoulder and back | Scroll menu / pages up or down |
+| Single tap (or Halo single button press) | Select, or reopen last app (button press while asleep/away shows the glance clock) |
+| Double tap (or Halo double press) | Go back one level; wake from sleep |
+| Triple tap | Sleep from anywhere |
+| Halo long press | Toggle the menu from anywhere (never sleeps) |
 
 ### On Frame
+All core apps above (except Halo-only Video), plus **Gemini** (small web),
+**Reader** (speed reading), **Tuner**, **Scales**, **Flipper** (Flipper Zero
+screen), **Terminal** (SSH), and **Tap tune**. Some features use the extended
+Frame firmware ([docs/FIRMWARE.md](docs/FIRMWARE.md)).
 
-Everything above, plus Gemini (the small web), Reader (speed reading),
-Tuner, Scales, Flipper (a Flipper Zero's screen), Terminal (SSH) and Tap
-tune. Some features need the extended Frame firmware; see
-[docs/FIRMWARE.md](docs/FIRMWARE.md).
+### On the Phone
+`flutter-glaz` runs on Android and Linux desktop:
+- Seamless BLE reconnection (including attaching directly when Android's OS
+  reconnects Halo over LE Audio after sleep)
+- App uploader, Lua console, live remote, keyboard/ring/Flipper Zero remote
+  support, photo/video/recording galleries, and diagnostic log
 
-### The apps
+## Privacy & Open Source
 
-- **Assistant**: ask a question out loud and read the answer on the
-  glasses. The AI agent behind it is a server of your own (Hermes Agent,
-  Ollama, LM Studio), OpenAI, OpenRouter, Google Gemini, Anthropic, or
-  any server that speaks the OpenAI chat API ([docs/AI.md](docs/AI.md)).
-  Chats are kept on the phone.
-- **Factchecker**: listens to a conversation; tap when you hear a claim,
-  and an AI agent checks it. True in green, false in red, partly true in
-  yellow.
-- **Translate**: what the other person says, translated as it is said,
-  offline once the languages are downloaded; or the text on a photo.
-- **Notifications**: your phone's notifications, newest first.
-- **Camera** and **Time series**: a photo, or one every 1 to 60 seconds;
-  they are saved on the phone.
-- **Recorder**: a voice recorder; the phone writes a transcript.
-- **Stopwatch**, **Files** (the files on the glasses), **Weather** (from
-  wttr.in).
-- Each app has its own README in `apps/<name>/`, with screenshots.
+- **Free & zero data collection:** No analytics, no telemetry, no crash
+  reporters, no ads, no accounts, no developer servers. See
+  [PRIVACY.md](PRIVACY.md).
+- **Inspect the code:** Everything is open source under the
+  [BSD 3-Clause License](LICENSE) (see [NOTICE](NOTICE) for third-party
+  attributions).
 
-### On the phone
+## Building & CI
 
-The companion app, `flutter-glaz`, runs on Android and on the Linux
-desktop. It connects to the glasses and tells Halo from Frame, uploads
-the menu and the apps you pick, keeps photos and recordings, holds each
-app's settings, and has a remote, a Lua console and a log. See
-[flutter-glaz/README.md](flutter-glaz/README.md).
+GitHub Actions automatically:
+- Runs static Lua checks and the full ~2,100-test emulated Frame & Halo suite
+  (`.github/workflows/tests.yml`)
+- Builds a signed Android APK artifact on pushes to `halo-apps` / `main`
+  (`.github/workflows/android-build.yml`)
+- Publishes GitHub Releases with signed `.apk`, Google Play `.aab`, Linux
+  desktop bundle, and Frame firmware zips (`.github/workflows/release.yml`)
 
-## Building
-
-You need [devenv](https://devenv.sh), which installs everything else.
-There are two shells: the repository root has Lua 5.4 and the Python
-tools, and `flutter-glaz/` has its own with Flutter and the Android SDK.
+To build locally with [devenv](https://devenv.sh):
 
 ```sh
-git clone https://github.com/DerrickDW/glaz.git monkey-glaz
+git clone https://github.com/DerrickDW/monkey-glaz.git
 cd monkey-glaz
-devenv shell        # Lua and Python
+devenv shell        # Lua 5.4 and Python tools
 check               # static checks; no glasses needed
 tests               # every app on emulated Frame and Halo
 ```
 
-The phone app, from its own shell:
+Phone & desktop app:
 
 ```sh
 cd flutter-glaz
-devenv shell        # the first run downloads the Android SDK; this takes a while
-apk                 # build the phone app (build/app/outputs/flutter-apk/)
-linux-app           # or build it as a Linux desktop app
+devenv shell        # Flutter + Android SDK
+apk                 # signed debug APK (build/app/outputs/flutter-apk/)
+linux-app           # Linux desktop app
 ```
 
-The fork's signing key decrypts only for Derrick, so his builds install
-over each other; anyone else's build is signed with their machine's debug key
-(see [AGENTS.md](AGENTS.md), "Building the phone app").
+The fork's release/upload signing key is encrypted via `git-secret` to
+Derrick's GPG key (and stored in GitHub Actions secrets); other contributors'
+local builds automatically fall back to their machine's debug key (see
+[AGENTS.md](AGENTS.md)).
 
-The Linux desktop app is also a Nix flake:
-`nix run github:DerrickDW/glaz`.
+The Linux desktop app is also available as a Nix flake:
+`nix run github:DerrickDW/monkey-glaz`.
 
 ## Documentation
 
-- [docs/HALO.md](docs/HALO.md): Brilliant Labs Halo: its hardware,
-  Bluetooth and Lua next to Frame's, and what runs on it.
-- [docs/HALO_PORT.md](docs/HALO_PORT.md): the Halo port, app by app.
-- [docs/DEVICES.md](docs/DEVICES.md): each file's parts for Frame and
-  Halo, and what goes to which glasses.
-- [docs/FRAME.md](docs/FRAME.md): connecting to Frame, the Lua API, and
-  known gotchas.
-- [docs/PROTOCOL.md](docs/PROTOCOL.md): how the menu works, and how the
-  phone and the glasses talk to each other.
-- [docs/TESTING.md](docs/TESTING.md): the emulators of Frame and Halo,
-  and the tests.
-- [docs/PLATFORM.md](docs/PLATFORM.md), [docs/FIRMWARE.md](docs/FIRMWARE.md),
-  [docs/RECOVERY.md](docs/RECOVERY.md), [docs/BATTERY.md](docs/BATTERY.md):
-  Frame's hardware and firmware, recovery, and the battery.
-- [docs/AI.md](docs/AI.md): the AI agent behind the Assistant and
-  Factchecker, provider by provider.
-- [docs/REMOTE.md](docs/REMOTE.md), [docs/FLIPPER.md](docs/FLIPPER.md):
-  remotes, and the Flipper Zero.
-- [AGENTS.md](AGENTS.md): the rules for contributing (also used by coding
-  agents).
+- [docs/HALO.md](docs/HALO.md) — Halo hardware, Bluetooth, LE Audio, fonts,
+  thin client, and Lua differences
+- [docs/HALO_PORT.md](docs/HALO_PORT.md) — Halo port status, app by app
+- [docs/AI.md](docs/AI.md) — AI providers, self-hosted Hermes/Ollama/LM
+  Studio, headers, extra body, and system prompt
+- [docs/DEVICES.md](docs/DEVICES.md) — Frame vs Halo parts
+- [docs/PROTOCOL.md](docs/PROTOCOL.md) — wire protocol, states, memory
+- [docs/TESTING.md](docs/TESTING.md) — Frame & Halo emulators and tests
+- [docs/FRAME.md](docs/FRAME.md), [docs/PLATFORM.md](docs/PLATFORM.md),
+  [docs/FIRMWARE.md](docs/FIRMWARE.md), [docs/RECOVERY.md](docs/RECOVERY.md),
+  [docs/BATTERY.md](docs/BATTERY.md)
+- [docs/REMOTE.md](docs/REMOTE.md), [docs/FLIPPER.md](docs/FLIPPER.md),
+  [docs/SCALES.md](docs/SCALES.md)
+- [PRIVACY.md](PRIVACY.md) — privacy policy
+- [AGENTS.md](AGENTS.md) — contributor & agent guidelines
 
-## Problems
+## Issues & License
 
-Report bugs in [GitHub issues](https://github.com/DerrickDW/glaz/issues).
+Report bugs or feature requests on
+[GitHub Issues](https://github.com/DerrickDW/monkey-glaz/issues).
 
-## License
-
-[BSD 3-Clause](LICENSE), the license of glaz, which monkey-glaz is based
-on; [NOTICE](NOTICE) has the credits. `data.min.lua` and `camera.min.lua`
-in `flutter-glaz/assets/lua/lib/` come from
-[frame-msg](https://github.com/CitizenOneX/frame_msg_python) and keep its
+Licensed under the [BSD 3-Clause License](LICENSE). See [NOTICE](NOTICE) for
+glaz, Noa, and Noto Sans credits; `data.min.lua` and `camera.min.lua` in
+`flutter-glaz/assets/lua/lib/` come from
+[frame-msg](https://github.com/CitizenOneX/frame_msg_python) and keep their
 copyright.

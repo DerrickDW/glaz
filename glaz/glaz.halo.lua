@@ -729,14 +729,15 @@ function D.sleep(status)
   until not (single and status and glance(status))
 end
 
--- '<name>' centred, the brackets in a second colour: one width for every
--- character, so the word drawn alone, centred too, lands inside them.
-function D.splash(word, color, brackets)
-  disp.clear()   -- over whatever was drawn: a notification, say
+-- '<name>' centred, the brackets in a second colour; steps to 8 px when
+-- HUD scale narrows the circle so the brackets never truncate over word.
+function D.splash(w, c, b)
+  disp.clear()
   shown, away = true, false
-  local y = CY - SIZE // 2
-  D.text('<' .. word .. '>', 0, y, brackets, SIZE)
-  D.text(word, 0, y, color, SIZE)
+  local f = '<' .. w .. '>'
+  local s = chord(CY - 8, SIZE) >= #f * SIZE and SIZE or SMALL
+  local y = CY - s // 2
+  D.text(f, 0, y, b, s); D.text(w, 0, y, c, s)
 end
 
 -- The screen for the modules' Halo parts that draw for themselves
