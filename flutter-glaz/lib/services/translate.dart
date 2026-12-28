@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import '../frame/font.dart';
 import '../frame/glyphs.dart';
 import '../frame/link.dart';
+import '../frame/model.dart';
 import '../frame/protocol.dart';
 import '../settings.dart';
 import 'clock_format.dart';
@@ -637,7 +638,10 @@ class TranslateService extends ChangeNotifier {
     _status('reading photo..');
     List<String> blocks;
     try {
-      blocks = await r.read(withOrientation(jpeg), hint);
+      final upright = link.model == GlassesModel.frame
+          ? withOrientation(jpeg)
+          : jpeg;
+      blocks = await r.read(upright, hint);
     } catch (e) {
       glazLog(LogKind.translate, 'photo not read: $e', problem: true);
       _status(_short(e));

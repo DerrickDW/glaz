@@ -119,7 +119,7 @@ def test_each_frame_goes_through_noas_pipeline(halo):
 
 @pytest.mark.parametrize("given, taken", [
     ("LOW", "LOW"), ("VERY_LOW", "VERY_LOW"), ("MEDIUM", "MEDIUM"),
-    ("HIGH", "MEDIUM"),                          # too slow for a clip
+    ("HIGH", "HIGH"), ("VERY_HIGH", "VERY_HIGH"),
     ("best", "MEDIUM"),
 ])
 def test_the_phone_sets_the_quality(halo, given, taken):
@@ -129,12 +129,37 @@ def test_the_phone_sets_the_quality(halo, given, taken):
     halo.assert_ok()
 
 
+@pytest.mark.parametrize("res, scaled", [
+    ("640", False), ("480", True), ("320", True), ("bad", False),
+])
+def test_the_phone_sets_the_resolution(halo, res, scaled):
+    halo.settings({"video.resolution": res})
+    record(halo, 0.5)
+    assert halo.emu.captures
+    want = ("debayer_2x2", "correct_black_level", "correct_white_balance",
+            "resize_subsample", "jpeg_encode") if scaled else (
+            "debayer_2x2", "correct_black_level", "correct_white_balance",
+            "jpeg_encode")
+    for _, ops in halo.emu.captures:
+        assert ops == want
+    halo.assert_ok()
+
+
+def test_the_phone_sets_the_frame_rate(halo):
+    halo.settings({"video.fps": "1"})
+    record(halo, 3.0)
+    # 1 fps over ~3 s: around 3 frames, far fewer than max
+    assert 2 <= len(frames(halo)) <= 5
+    halo.assert_ok()
+
+
 def test_a_second_tap_stops_and_tells_what_was_sent(halo):
     record(halo)
     halo.tap(1)
     assert marks(halo) == [b"\x01", b"\x00"]
     n = len(frames(halo))
-    assert f"sent {n} frames" in halo.screen_text()
+    # 3-digit frame counts wrap across two rows in Dogica 16
+    assert f"sent {n} frames" in " ".join(halo.screen_text().split())
     halo.advance(2)
     assert len(frames(halo)) == n                # no more after the end
     assert bytes([VIDEO, 0]) == halo.sent()[-1]  # the end comes last

@@ -214,9 +214,8 @@ local TAP_WINDOW = 0.75  -- max gap between taps belonging to one multi-tap
 local TAP_TOGGLE = 3     -- taps that sleep, or the remote's Menu
 
 -- Layout, from this glasses' part (glaz.frame.lua, .halo.lua): the
--- list's rows, the first at TOP_Y, ROW_H apart, drawn at LEFT_X.
-local ROW_H        = DL.row_h
-local TOP_Y        = DL.top_y
+-- list's rows, the first at DL.top_y, DL.row_h apart, drawn at LEFT_X
+-- (read from DL so Halo's HUD scale updates take effect live).
 local LEFT_X       = DL.left_x
 local VISIBLE_ROWS = DL.visible_rows
 local TEXT_ROWS    = DL.text_rows  -- lines of module output: rows 3..5
@@ -689,7 +688,7 @@ local function render()
     if mod and mod.draw then
       local ok, e = try(mod.draw)
       if not ok then
-        draw(err_text(e), LEFT_X, TOP_Y, 'WHITE')
+        draw(err_text(e), LEFT_X, DL.top_y, 'WHITE')
       end
       if mod.quiet then
         show()
@@ -718,7 +717,7 @@ local function render()
 
   if #items == 0 then
     draw_top_bar()
-    draw('empty', LEFT_X, TOP_Y + ROW_H * 2, 'GREY')
+    draw('empty', LEFT_X, DL.top_y + DL.row_h * 2, 'GREY')
     show()
     return
   end
@@ -734,7 +733,7 @@ local function render()
 
   local row = 0
   for i = lv.top, math.min(lv.top + VISIBLE_ROWS - 1, #items) do
-    local y = TOP_Y + row * ROW_H
+    local y = DL.top_y + row * DL.row_h
     local label = items[i].label
     if items[i].items then label = label .. ' >' end   -- a submenu
     if i == lv.sel then
@@ -793,7 +792,7 @@ local function say_goodnight()
   if ok then ok, err = try(blink, show) end
   if not ok then
     blank()   -- whatever half a frame got drawn
-    draw('sleeping...', LEFT_X, TOP_Y + ROW_H)
+    draw('sleeping...', LEFT_X, DL.top_y + DL.row_h)
     show()
     local t = frame.time.utc() + 1
     while frame.time.utc() < t do frame.sleep(0.05) end

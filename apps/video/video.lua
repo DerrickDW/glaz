@@ -31,8 +31,13 @@ local VIDEO      = 0x34
 local PHOTO_FROM = 0x1A
 local FRAME      = 254
 local QUALITY    = 'MEDIUM'
-local QUALITIES  = { VERY_LOW = true, LOW = true, MEDIUM = true }
-local PERIOD     = 0.05   -- the tick while recording: the next frame at once
+local QUALITIES  = {
+  VERY_LOW = true, LOW = true, MEDIUM = true, HIGH = true, VERY_HIGH = true,
+}
+-- Halo's sensor is always 640x480; smaller sizes downscale in libmpix
+-- before JPEG encode for smaller frames and higher frame rates.
+local SIZES = { ['640'] = {}, ['480'] = { 480, 352 }, ['320'] = { 320, 240 } }
+local FPS   = { max = 0, ['2'] = 0.5, ['1'] = 1, ['0.5'] = 2 }
 
 local started = nil       -- utc() when the clip began; nil when not
 local frames  = 0         -- frames sent
@@ -63,6 +68,11 @@ local function screen()
   return text .. 'tap = stop'
 end
 
+local function fps_setting()
+  local f = _M.host.setting('fps', 'max')
+  return FPS[f] ~= nil and f or 'max'
+end
+
 -- One frame, taken and sent; the loop waits meanwhile.
 local function shoot()
   if not send(string.char(PHOTO_FROM, FRAME)) then
@@ -71,7 +81,9 @@ local function shoot()
   end
   local q = _M.host.setting('quality', QUALITY)
   if not QUALITIES[q] then q = QUALITY end
-  if pcall(D.capture_and_send, { quality = q }) then
+  local sz = SIZES[_M.host.setting('resolution', '640')] or SIZES['640']
+  _M.period = FPS[fps_setting()]
+  if pcall(D.capture_and_send, { quality = q, width = sz[1], height = sz[2] }) then
     frames = frames + 1
   else
     lost = lost + 1
@@ -86,7 +98,9 @@ local function begin()
   started = frame.time.utc()
   frames, lost = 0, 0
   _M.rec = true
-  _M.period = PERIOD
+  local f = fps_setting()
+  _M.period = FPS[f]
+  if f == 'max' and D.fast_link then pcall(D.fast_link, true) end
 end
 
 local function finish()
@@ -95,6 +109,7 @@ local function finish()
   started = nil
   _M.rec = false
   _M.period = nil
+  if D.fast_link then pcall(D.fast_link, false) end
 end
 
 -- Keeps recording off screen; stopped for good otherwise.

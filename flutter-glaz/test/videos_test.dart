@@ -100,13 +100,13 @@ void main() {
     final (frames, end) = maker.asked.single;
     expect(frames.map((f) => f.at.inMilliseconds), [400, 900, 1400]);
     expect(end, const Duration(seconds: 2));
-    // the frames go once it is made; the poster, the first upright, stays
+    // the frames go once it is made; the poster, the first frame as-is, stays
     expect(
       Directory('${tmp.path}/frames/2026-12-26 22-50-01').existsSync(),
       isFalse,
     );
     final poster = store.poster(start).readAsBytesSync();
-    expect(poster, withOrientation(jpeg(grey: 0)));
+    expect(poster, jpeg(grey: 0));
 
     final clips = await store.list();
     expect(clips.single.at, start);
@@ -254,7 +254,7 @@ void main() {
       expect(clip.made, isTrue);
       final length = clip.length!;
       expect(length.inMilliseconds, closeTo(2500, 150));
-      // turned upright: the camera's 64 x 48 is shown 48 x 64
+      // Halo's camera is upright: 64 x 48 stays 64 x 48
       final probe = await Process.run('ffprobe', [
         '-v',
         'error',
@@ -266,7 +266,7 @@ void main() {
         'csv=p=0',
         clip.file!.path,
       ]);
-      expect((probe.stdout as String).trim(), '48,64');
+      expect((probe.stdout as String).trim(), '64,48');
     });
   });
 

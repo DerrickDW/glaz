@@ -433,6 +433,21 @@ def test_halo_hud_scale_shrinks_circle_bounds(tmp_path):
     g.stop()
 
 
+def test_halo_menu_rows_follow_hud_scale(tmp_path):
+    g = halo_menu(tmp_path)
+    g.settings({"glaz.scale": "80", "glaz.font": "large"})
+    g.advance(0.3)
+    texts = g.texts()
+    crumb = next(t for t in texts if "Menu" in t.text)
+    items = [t for t in texts if "Apps" in t.text or "Sensors" in t.text]
+    assert len(items) == 2
+    # At 80% scale: CRUMB_Y = 60 (ends at 68), TOP_Y = 74, ROW_H = 24
+    assert items[0].y >= crumb.y + 8 + 4, (crumb, items)
+    assert items[1].y - items[0].y == 24, items
+    g.assert_ok()
+    g.stop()
+
+
 def test_halo_glance_clock_shows_time_with_clean_font_and_hud_scale(tmp_path):
     g = halo_menu(tmp_path)
     g.font("clean")

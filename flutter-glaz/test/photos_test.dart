@@ -65,6 +65,25 @@ void main() {
     expect((upright.width, upright.height), (2, 4));
   });
 
+  test('Halo photos are kept upright without Frame Exif rotation', () async {
+    final link = FrameLink()..name = 'Halo AC';
+    final haloPhotos = PhotoService(
+      link,
+      settings,
+      PhotoStore(root),
+      now: () => clock,
+    );
+    haloPhotos.onMessage([0x1A, 0]);
+    haloPhotos.onMessage([0x07, ...jpeg.sublist(0, 10)]);
+    haloPhotos.onMessage([0x08, ...jpeg.sublist(10)]);
+    await haloPhotos.flush();
+    final saved = (await haloPhotos.store.days()).single.photos.single
+        .readAsBytesSync();
+    expect(saved, jpeg);
+    final decoded = img.decodeJpg(saved)!;
+    expect((decoded.width, decoded.height), (4, 2));
+  });
+
   test('a photo for Translate is not kept', () async {
     receive(255);
     await photos.flush();

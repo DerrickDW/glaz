@@ -18,13 +18,16 @@ local function send_data(packet)
   error('Error sending photo data')
 end
 
-local function set_pipeline(denoise)
+local function set_pipeline(denoise, w, h)
   local mpix = frame.camera.mpix
   local op, p = mpix.op, {}
   op.debayer_2x2(p)
   op.correct_black_level(p)
   op.correct_white_balance(p)
   if denoise then op.kernel_denoise_3x3(p) end
+  if w and h and op.resize_subsample then
+    op.resize_subsample(p, w, h)
+  end
   op.jpeg_encode(p)
   mpix.set_pipeline(p)
 end
@@ -41,11 +44,14 @@ function M.warmup()
   -- Halo has no frame.camera.auto; nothing to settle here.
 end
 
--- args: { quality = 'MEDIUM', denoise = false, ... }; resolution ignored
--- (always 640). A firmware without mpix keeps its own pipeline.
+-- args: { quality = 'MEDIUM', denoise = false, width = nil, height = nil };
+-- sensor capture is always 640 (Halo firmware); width/height downscale via
+-- libmpix resize_subsample before JPEG encode. A firmware without mpix
+-- keeps its own pipeline.
 function M.capture_and_send(args)
   local q = args and args.quality or 'MEDIUM'
-  pcall(set_pipeline, args and args.denoise)
+  pcall(set_pipeline, args and args.denoise,
+        args and args.width, args and args.height)
   frame.camera.capture({ resolution = 640, quality = q })
   while not frame.camera.image_ready() do
     frame.sleep(0.005)

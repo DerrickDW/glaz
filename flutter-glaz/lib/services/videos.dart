@@ -9,7 +9,6 @@ import '../frame/link.dart';
 import '../frame/protocol.dart';
 import '../settings.dart';
 import 'glaz_log.dart';
-import 'photos.dart' show withOrientation;
 
 String _two(int n) => n.toString().padLeft(2, '0');
 String _day(DateTime t) => '${t.year}-${_two(t.month)}-${_two(t.day)}';
@@ -141,10 +140,8 @@ abstract class VideoMaker {
   }
 }
 
-/// The camera is mounted turned by 90 degrees: the picture is turned back
-/// by 90 counterclockwise to be shown, as the photos' Exif says
-/// (photos.dart, withOrientation).
-const videoRotation = 270;
+/// Halo's camera is mounted upright (640x480 landscape): no rotation needed.
+const videoRotation = 0;
 
 /// "glaz/video" (android/.../VideoMaker.kt): MediaCodec's H.264 encoder
 /// and MediaMuxer. Android's own, so nothing added to the APK; the
@@ -215,7 +212,7 @@ class FfmpegVideoMaker implements VideoMaker {
         '-i',
         list.path,
         '-vf',
-        'transpose=2,scale=trunc(iw/2)*2:trunc(ih/2)*2',
+        'scale=trunc(iw/2)*2:trunc(ih/2)*2',
         '-fps_mode',
         'vfr',
         '-pix_fmt',
@@ -282,7 +279,7 @@ class VideoStore extends ChangeNotifier {
       if (start != null) {
         final p = poster(start);
         await p.parent.create(recursive: true);
-        await p.writeAsBytes(withOrientation(jpeg));
+        await p.writeAsBytes(jpeg);
       }
     }
     return file;
