@@ -449,16 +449,37 @@ const glassesMenu = <MenuSection>[
       ModuleKind.background,
       Icons.videocam,
       'Halo only. Tap to record, tap again to stop: the phone makes an MP4 '
-          'of the frames, in Photos > Videos. About 1 to 3 frames a '
-          'second, no sound.',
+          'of the frames, in Photos > Videos. No sound.',
       settings: [
+        ModuleSetting.choice(
+          'resolution',
+          'Resolution',
+          '640',
+          ['640', '480', '320'],
+          optionLabels: ['640x480 (full)', '480x352 (faster)', '320x240 (fastest)'],
+          help:
+              'Halo\'s camera sensor max is 640x480. Smaller sizes downscale '
+              'on the glasses before JPEG encode for higher frame rates.',
+        ),
         ModuleSetting.choice(
           'quality',
           'Quality',
           'MEDIUM',
-          ['VERY_LOW', 'LOW', 'MEDIUM'],
-          optionLabels: ['Very low', 'Low', 'Medium'],
-          help: 'JPEG quality of each frame. Lower sends more frames a second.',
+          _qualities,
+          optionLabels: _qualityLabels,
+          help:
+              'JPEG quality of each frame. Higher is sharper; lower sends '
+              'more frames a second.',
+        ),
+        ModuleSetting.choice(
+          'fps',
+          'Frame rate',
+          'max',
+          ['max', '2', '1', '0.5'],
+          optionLabels: ['Max (fastest BLE)', '2 fps', '1 fps', '0.5 fps'],
+          help:
+              'Max removes the frame gap and requests a 7.5 ms BLE interval '
+              'while recording. Lower rates save battery.',
         ),
       ],
     ),

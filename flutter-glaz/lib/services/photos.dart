@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 
 import '../frame/link.dart';
+import '../frame/model.dart';
 import '../frame/protocol.dart';
 import '../settings.dart';
 
@@ -222,7 +223,11 @@ class PhotoService extends ChangeNotifier {
   Future<void> flush() => _saving;
 
   Future<void> _save(Uint8List jpeg, int from, DateTime at) async {
-    final upright = withOrientation(jpeg);
+    // Frame's camera is mounted sideways (+90 deg) and needs Exif Orientation 8;
+    // Halo's camera is already upright (640x480 landscape, as Noa's upright: isFrame).
+    final upright = link.model == GlassesModel.frame
+        ? withOrientation(jpeg)
+        : jpeg;
     if (from == 0) {
       last = await store.saveSingle(upright, at);
     } else {
