@@ -439,7 +439,7 @@ def test_halo_glance_clock_shows_time_with_clean_font_and_hud_scale(tmp_path):
     g.set_clock(phone=72, twelve=True)
     g.settings({"glaz.scale": "80", "glaz.font": "clean"})
     g.advance(12)                                # menu times out -> away
-    g.press("single")
+    g.button("single")
     shown = g.screen_text()
     assert "1:37" in shown, shown                # Dogica clock, not Clean/cut
     assert "PM" in shown, shown
