@@ -7,7 +7,7 @@ import '../theme.dart';
 import '../widgets/pixel_logo.dart';
 
 /// Kept equal to `version:` in pubspec.yaml by test/version_test.dart.
-const appVersion = '4.40.1';
+const appVersion = '4.40.2';
 
 const _repoUrl = 'https://github.com/DerrickDW/monkey-glaz';
 const _privacyUrl = '$_repoUrl/blob/halo-apps/PRIVACY.md';
