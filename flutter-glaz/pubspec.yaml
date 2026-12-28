@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Shown in the About tab too: keep lib/screens/about_screen.dart in step
 # (test/version_test.dart checks it).
-version: 4.39.1+110
+version: 4.40.0+111
 
 environment:
   sdk: ^3.13.3
@@ -22,6 +22,8 @@ dependencies:
   google_mlkit_text_recognition: ^0.17.1
   google_mlkit_translation: ^0.15.1
   http: ^1.6.0
+  # optional Google Play Billing tip jar in About (lib/services/tips.dart)
+  in_app_purchase: ^3.2.0
   # photos for the assistant's agent are turned upright with it: models do
   # not read Exif (services/agent_files.dart)
   image: ^4.12.0

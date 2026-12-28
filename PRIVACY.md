@@ -48,6 +48,10 @@ that connects to a service you choose:
   you grant Location permission).
 - **Gemini browser (Frame):** Connects only to Gemini capsule servers you open.
 - **Terminal (Frame):** Connects only to SSH servers you configure.
+- **Optional tips (Google Play):** If you choose to leave a voluntary tip in
+  **More > About > Support monkey-glaz**, the transaction is processed
+  entirely by Google Play Billing. monkey-glaz receives no payment details
+  and stores no personal information.
 
 ## Permissions Used
 
@@ -65,12 +69,16 @@ Each Android permission is used solely for its corresponding glasses feature:
 - **Location (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`):** Optional;
   used only if you allow the Weather app to look up local weather (and on
   Android 11 and older for Bluetooth scanning).
-- **Media / Storage (`READ_MEDIA_IMAGES`, `READ_MEDIA_AUDIO`):** Displays the
-  photos and recordings saved in `Pictures/monkey-glaz` and
-  `Recordings/monkey-glaz`.
-- **Accessibility (`KeyRemoteService`):** Optional and off by default; lets a
-  Bluetooth ring or keyboard drive the glasses while the app is in the
-  background if you explicitly enable it in Android Accessibility settings.
+- **Accessibility (`KeyRemoteService`, direct GitHub APK only):** Not included
+  in the Google Play build. In the direct GitHub APK, this is optional and
+  off by default; it lets a Bluetooth ring or keyboard drive the glasses
+  while the app is in the background if you explicitly enable it in Android
+  Accessibility settings.
+
+No broad photo, video, or audio read permissions (`READ_MEDIA_*` /
+`READ_EXTERNAL_STORAGE`) are requested: Android 11+ scoped storage lets
+monkey-glaz save and view the photos, videos, and recordings it creates
+without accessing any other media on your phone.
 
 ## Contact
 

@@ -116,8 +116,12 @@ class KeyRemote extends ChangeNotifier with WidgetsBindingObserver {
   ];
 
   /// The keys work with monkey-glaz in the background too: the user has turned
-  /// on its accessibility service. Android only.
+  /// on its accessibility service. Android direct flavor only.
   bool background = false;
+
+  /// Whether this build includes KeyRemoteService (true on the direct APK,
+  /// false on the Google Play build and non-Android platforms).
+  bool backgroundSupported = false;
 
   /// A keyboard remote is attached to the phone (Keyboards.kt): while one
   /// is, and drives the glasses ([drives]), their own gestures are off but
@@ -217,12 +221,14 @@ class KeyRemote extends ChangeNotifier with WidgetsBindingObserver {
     refresh();
   }
 
-  /// Asks Android whether the background service is on, and whether a
-  /// keyboard is attached.
+  /// Asks Android whether the background service is available and on, and
+  /// whether a keyboard is attached.
   Future<void> refresh() async {
     _keyboard(await _call<bool>('keyboard') ?? false);
-    final on = await _call<bool>('background') ?? false;
-    if (on == background) return;
+    final supported = await _call<bool>('backgroundSupported') ?? false;
+    final on = supported && (await _call<bool>('background') ?? false);
+    if (on == background && supported == backgroundSupported) return;
+    backgroundSupported = supported;
     background = on;
     notifyListeners();
   }

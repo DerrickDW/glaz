@@ -2,23 +2,19 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import 'glaz_log.dart';
 import 'recordings.dart';
 
 /// Where photos are kept.
 ///
-/// On Android: the shared Pictures/monkey-glaz, not the app's own storage. Android
-/// deletes an app's own folders when it is uninstalled; shared media stays,
-/// and shows in the phone's gallery too. Since Android 11 an app may write
-/// there with no permission, and reads back what it wrote. Photos left by an
-/// earlier install belong to that install, though: reading them takes the
-/// photos permission ([photoAccess]).
+/// On Android 11+: the shared Pictures/monkey-glaz, not the app's own storage.
+/// Android deletes an app's own folders when it is uninstalled; shared media
+/// stays and shows in the phone's gallery too. Scoped storage lets this app
+/// write and read back its own files there with zero storage/media permissions.
 ///
-/// Elsewhere: the app's documents folder. So it is on Android too where
-/// the shared folder cannot be written, and what lands there moves to the
-/// shared one as soon as it can ([adoptInto]).
+/// Elsewhere (and Android 10 and older): the app's documents folder. What
+/// lands there moves to the shared one as soon as it can ([adoptInto]).
 Future<Directory> photoRoot() =>
     _mediaRoot('Pictures/monkey-glaz', 'photos', 'jpg');
 
@@ -143,25 +139,4 @@ String? sharedDir(String appExternal, String sub) {
   final i = appExternal.indexOf('/Android/data/');
   if (i <= 0) return null;
   return '${appExternal.substring(0, i)}/$sub';
-}
-
-/// Whether the app may read photos it did not write itself -- those of an
-/// earlier install. [request] asks the user.
-Future<bool> photoAccess({bool request = false}) async {
-  if (kIsWeb || !Platform.isAndroid) return true;
-  final status = request
-      ? await Permission.photos.request()
-      : await Permission.photos.status;
-  // Android 14+ "selected photos only" still shows what was picked
-  return status.isGranted || status.isLimited;
-}
-
-/// Whether the app may read recordings it did not write itself, as
-/// [photoAccess].
-Future<bool> recordingAccess({bool request = false}) async {
-  if (kIsWeb || !Platform.isAndroid) return true;
-  final status = request
-      ? await Permission.audio.request()
-      : await Permission.audio.status;
-  return status.isGranted;
 }

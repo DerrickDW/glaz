@@ -10,17 +10,10 @@
          needs it on every version, so it has no maxSdkVersion. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Photos go to the shared Pictures/monkey-glaz so they outlive the app
-         (lib/services/photo_dir.dart). Writing there needs nothing from
-         Android 11 on; before it, the storage permissions below. Reading
-         back the photos of an earlier install needs READ_MEDIA_IMAGES, its
-         recordings in Recordings/monkey-glaz READ_MEDIA_AUDIO. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="29" />
+    <!-- Photos go to Pictures/monkey-glaz, videos to Movies/monkey-glaz, and
+         recordings to Recordings/monkey-glaz. Android 11+ scoped storage lets
+         this app write and read back its own files there with zero media
+         permissions; Android 10 and older fall back to app-private storage. -->
     <!-- The Internet service fetches pages for apps on the glasses. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Transcripts (Speech.kt): ML Kit's recognizer will not run without
@@ -43,7 +36,6 @@
         android:label="monkey-glaz"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:requestLegacyExternalStorage="true"
         android:networkSecurityConfig="@xml/network_security">
         <activity
             android:name=".MainActivity"

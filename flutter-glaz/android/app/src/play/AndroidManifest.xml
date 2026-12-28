@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Google Play flavor: strips the background key accessibility service so
+         the bundle complies with Play's Accessibility policy. Foreground
+         keyboard remote, Flipper BLE remote, and phone Remote tab still work;
+         the direct GitHub APK keeps KeyRemoteService. -->
+    <application>
+        <service
+            android:name=".KeyRemoteService"
+            tools:node="remove" />
+    </application>
+</manifest>

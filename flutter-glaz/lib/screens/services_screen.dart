@@ -221,11 +221,13 @@ class ServicesScreen extends StatelessWidget {
     ];
   }
 
-  /// The keyboard remote is on but works only with monkey-glaz on screen.
+  /// The keyboard remote is on, this build includes the background service,
+  /// and the user has not enabled it in Accessibility yet.
   static bool _keysForeground(Services s) =>
       defaultTargetPlatform == TargetPlatform.android &&
       !kIsWeb &&
       s.settings.serviceOn('keys') &&
+      s.keys.backgroundSupported &&
       !s.keys.background;
 
   static String _subtitle(Services s, GlazService service) {
@@ -236,10 +238,17 @@ class ServicesScreen extends StatelessWidget {
             : 'Assistant and Factchecker ask '
                   '${AgentLink.state(true, s.settings.agentUrl)}';
       case 'keys':
-        return _keysForeground(s)
-            ? 'Only with monkey-glaz on screen: turn it on in Accessibility '
-                  'for the background'
-            : service.description;
+        if (_keysForeground(s)) {
+          return 'Only with monkey-glaz on screen: turn it on in Accessibility '
+              'for the background';
+        }
+        if (defaultTargetPlatform == TargetPlatform.android &&
+            !kIsWeb &&
+            s.settings.serviceOn('keys') &&
+            !s.keys.backgroundSupported) {
+          return 'Works while monkey-glaz is on screen';
+        }
+        return service.description;
       case 'flipper_remote':
         if (!s.settings.serviceOn('flipper_remote')) {
           return service.description;
